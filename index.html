@@ -894,6 +894,16 @@ button.tp-dchip{cursor:pointer}button.tp-dchip:hover{filter:brightness(.96)}
 .tpqv-paper .r{text-align:right}
 .tpqv-paper .int{background:#fff8e6!important;color:#7a3e00}.tpqv-paper th.int{background:#ffefc4!important}
 .tpqv-paper .tot td{font-weight:700;border-bottom:0}
+.tpqv-paper tr.flagrow td{background:#fff5f5}
+.tpqv-paper td.int.flag{background:#ffe1df!important;color:#b42318;font-weight:700}
+.tpqv-paper td.int.fill{font-style:italic;color:#8a5a00}
+.tpqv-note{font-size:11px;color:#b42318;margin-top:2px}.tpqv-note.soft{color:#9a6700}
+.tpqv-paper td.int.drift{background:#ffefc4!important;color:#9a6700;font-weight:700}
+.tpqv-fix.soft{background:#fff8e6;border-color:#f5d48f;color:#6b3700}.tpqv-fix.soft .tpqv-fixbtn{background:#b45309!important;border-color:#b45309!important}
+.tpqv-fix{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;background:#fff1f0;border:1px solid #f6c1bc;border-radius:10px;padding:9px 12px;color:#7a1a12;font-size:12.5px}
+.tpqv-fix span{flex:1;min-width:200px}
+.tpqv-fixbtn{background:#cf222e!important;border-color:#cf222e!important;color:#fff!important;font-weight:700}
+.tpq-why.bad{background:var(--red-dim);align-items:center}
 .tpqv-f{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:12px 16px;background:var(--surface);border-top:1px solid var(--border)}
 .tpqv-f .tpq-acts{margin:0}
 .tpqv-nav{display:flex;gap:6px}
@@ -9377,7 +9387,8 @@ function openSalesModal(id='',prefJobId='',docType=''){
   accountingAttachments.sales=null;
   updateAttachmentPreview('sales',null);
   setAccountingStatus('sales',inv?.file_url?'มีไฟล์แนบเดิมใน URL แล้ว':'','');
-  salesDraftItems=inv?salesInvoiceItems.filter(x=>x.sales_invoice_id===inv.id).sort((a,b)=>Number(a.line_no||0)-Number(b.line_no||0)).map(x=>({...x})):[blankSalesItem()];
+  // ต้นทุน/ราคาแยก 4 ช่องเก็บเป็น "ยอดรวมแถว" → ในฟอร์มใช้ "ต่อหน่วย" (ตอนบันทึก × จำนวน) · เดิมไม่หาร = คูณจำนวนซ้ำทุกครั้งที่เปิดแก้แล้วบันทึก (แก้ 2026-11-30)
+  salesDraftItems=inv?salesInvoiceItems.filter(x=>x.sales_invoice_id===inv.id).sort((a,b)=>Number(a.line_no||0)-Number(b.line_no||0)).map(x=>{const q=Math.max(1,Number(x.quantity)||1);return {...x,labor_price:Number(x.labor_price||0)/q,parts_price:Number(x.parts_price||0)/q,labor_cost:Number(x.labor_cost||0)/q,parts_cost:Number(x.parts_cost||0)/q};}):[blankSalesItem()];
   // ใบกำกับแบบสรุป: เอกสารแสดง/พิมพ์ยอดสดจากใบเสนอราคาล่าสุด แต่ยอดที่เก็บไว้อาจค้าง (เช่นใบเสนอราคาเดิมถูกลบแล้วออกใบใหม่)
   // → ตอนเปิดแก้ไข ดึงยอดสดเข้าฟอร์ม + ผูกใบเสนอราคาใหม่ บันทึกแล้วยอดในระบบ/รายงาน/ใบแจ้งหนี้จะตรงกับที่พิมพ์
   if(inv&&inv.doc_type==='tax_invoice'&&inv.doc_template==='summary'){
@@ -9896,7 +9907,9 @@ function applySalesCatalogPart(i,p){
   it.unit_price=partSellPrice(p);
   it.source_type='manual';
   it.source_ref_id=p.part_key||p._id||p.code||p.name;
+  Object.assign(it,masterSplitPrices(it.source_ref_id,'parts')||SALES_SPLIT_ZERO); // 2026-11-30: เดิมไม่ตั้ง → ต้นทุนของรายการเก่าในแถวนี้ค้างอยู่
 }
+const SALES_SPLIT_ZERO={labor_price:0,parts_price:0,labor_cost:0,parts_cost:0};
 function applySalesItemDetails(i,name){
   const it=salesDraftItems[i];if(!it)return;
   it.description=String(name||'');
@@ -9906,6 +9919,7 @@ function applySalesItemDetails(i,name){
     ensurePartsLoaded().then(()=>{const cur=salesDraftItems[i];if(cur&&cur.description===String(name||'')&&catalogPartByExactName(name)){applySalesCatalogPart(i,catalogPartByExactName(name));renderSalesItemEditor();}}).catch(()=>{});
   }
   if(it.source_ref_id){it.item_code='';it.source_ref_id='';it.unit_price=0;it.source_type='manual_text';}
+  Object.assign(it,SALES_SPLIT_ZERO); // ชื่อใหม่ไม่อยู่ในราคากลาง → ไม่มีต้นทุน (ไม่เอาต้นทุนของรายการเดิมในแถวนี้)
 }
 // ปุ่ม "฿" ต่อแถว: ดึงราคาจากราคากลาง/แคตตาล็อก/สต็อก มาทับ (บังคับ) เพื่อแก้เคสราคาไม่เด้ง
 function pullSalesItemPrice(i){
@@ -9921,6 +9935,7 @@ function pullSalesItemPrice(i){
   it.unit_price=Number(row.price||0);
   it.source_type=row.src||'manual';
   it.source_ref_id=row.ref||'';
+  Object.assign(it,(row.ref?masterSplitPrices(row.ref,row.src):null)||SALES_SPLIT_ZERO);
   renderSalesItemEditor();
   setAccountingStatus('sales',`ดึงราคา "${row.name}" = ฿${money(row.price)} แล้ว`,'ok');
 }
@@ -11340,12 +11355,46 @@ function tpQtNo(q){return q.doc_no||q.sales_invoice_no||String(q.id).slice(0,8);
 function tpQtShort(q){const n=tpQtNo(q),m=String(n).match(/(\d+)\s*$/);return 'QT '+(m?m[1].slice(-3):n);}
 function tpQtItems(q){return (salesInvoiceItems||[]).filter(x=>x.sales_invoice_id===q.id&&x.status!=='cancelled').sort((a,b)=>Number(a.line_no||0)-Number(b.line_no||0));}
 // ต้นทุนของใบ: ต้นทุนที่บันทึกในรายการ → ไม่มี = ราคากลางตอนนี้ × จำนวน (เหมือนการคำนวณการเงิน)
+// ตรวจ: ต้นทุนที่บันทึกไม่ตรงราคากลางตอนนี้ (bad) / มีต้นทุนแต่ไม่พบในราคากลาง (nf) / ราคาแยกค่าแรง+ค่าของ ≠ ยอดแถว (pbad)
+// (ก่อน 2026-11-30 ฟอร์มใบเสนอราคา: เลือกรายการใหม่ในแถวเดิม → ต้นทุนรายการเก่าค้าง · เปิดแก้+บันทึก → ต้นทุนคูณจำนวนซ้ำ)
 function tpQtCost(q){
-  let lab=0,part=0;const its=tpQtItems(q);
-  const rows=its.map(it=>{let l=Number(it.labor_cost||0),p=Number(it.parts_cost||0);
-    if(!l&&!p){const u=finPLUnitCost(it);if(u){const n=Number(it.quantity)||1;l=u.labor_cost*n;p=u.parts_cost*n;}}
-    lab+=l;part+=p;return {it,lab:l,part:p};});
-  return {sale:Number(q.subtotal||0),lab:tpRound(lab),part:tpRound(part),rows,n:its.length};
+  let lab=0,part=0,issues=0,drift=0;const its=tpQtItems(q);
+  const rows=its.map(it=>{const n=Number(it.quantity)||1;let l=Number(it.labor_cost||0),p=Number(it.parts_cost||0);const stored=!!(l||p);
+    const u=finPLUnitCost(it),exp=u?{lab:tpRound(u.labor_cost*n),part:tpRound(u.parts_cost*n)}:null;
+    if(!stored&&exp){l=exp.lab;p=exp.part;}
+    const bad=stored&&!!exp&&(Math.abs(l-exp.lab)>0.5||Math.abs(p-exp.part)>0.5),nf=stored&&!exp;
+    const lp=Number(it.labor_price||0),pp=Number(it.parts_price||0),pbad=(lp||pp)&&Math.abs(lp+pp-Number(it.subtotal||0))>1;
+    // sus = น่าจะผิด (ไม่พบในราคากลาง / ต้นทุนเกินยอดขายของแถว / ราคาแยกไม่เท่ายอดแถว) · drift = ราคากลางเปลี่ยนหลังทำใบ (แจ้งเบา ๆ)
+    const sus=nf||!!pbad||(bad&&l+p>Number(it.subtotal||0)+0.5),dr=bad&&!sus;
+    if(sus)issues++;else if(dr)drift++;
+    lab+=l;part+=p;return {it,lab:l,part:p,exp,bad,nf,pbad:!!pbad,sus,drift:dr,filled:!stored&&!!exp};});
+  return {sale:Number(q.subtotal||0),lab:tpRound(lab),part:tpRound(part),rows,n:its.length,issues,drift};
+}
+// ↻ ใช้ต้นทุนตามราคากลาง: แก้รายการที่ต้นทุนไม่ตรง/ไม่พบในราคากลาง (=0) + ราคาแยกที่รวมไม่เท่ายอดแถว (แบ่งตามราคากลาง หรือ "ค่าแรง" ในชื่อ)
+async function tpQtFixCosts(qid){
+  if(!guardEdit())return;
+  const q=(salesInvoices||[]).find(d=>String(d.id)===String(qid));if(!q)return;
+  const c=tpQtCost(q),plan=[];
+  c.rows.forEach(r=>{if(!r.bad&&!r.nf&&!r.pbad)return;const it=r.it,patch={};
+    if(r.bad||r.nf){patch.labor_cost=r.exp?r.exp.lab:0;patch.parts_cost=r.exp?r.exp.part:0;}
+    if(r.pbad){const sub=Number(it.subtotal||0),sp=it.source_ref_id?masterSplitPrices(it.source_ref_id,it.source_type):null;
+      let ratio=sp&&(sp.labor_price+sp.parts_price)>0?sp.labor_price/(sp.labor_price+sp.parts_price):(SALES_LABOR_RE.test(String(it.category||'')+' '+String(it.description||''))?1:0);
+      patch.labor_price=tpRound(sub*ratio);patch.parts_price=tpRound(sub-patch.labor_price);}
+    plan.push({it,patch});});
+  if(!plan.length)return;
+  const f=v=>money(v||0);
+  const txt=plan.map(({it,patch})=>`• ${it.description||it.item_code||'-'}\n   `+[patch.labor_cost!=null?`ต้นทุนค่าแรง ${f(it.labor_cost)} → ${f(patch.labor_cost)}`:'',patch.parts_cost!=null?`ต้นทุนของ ${f(it.parts_cost)} → ${f(patch.parts_cost)}`:'',patch.labor_price!=null?`แยกราคาขาย ค่าแรง ${f(patch.labor_price)} / ค่าของ ${f(patch.parts_price)}`:''].filter(Boolean).join(' · ')).join('\n');
+  if(!confirm(`แก้ต้นทุนใน ${tpQtNo(q)} ตามราคากลางตอนนี้ ${plan.length} รายการ?\n\n${txt}\n\n(รายการที่ไม่พบในราคากลาง → ต้นทุน 0 · ราคาขายในเอกสารไม่เปลี่ยน)`))return;
+  const before=plan.map(({it})=>({id:it.id,labor_cost:it.labor_cost,parts_cost:it.parts_cost,labor_price:it.labor_price,parts_price:it.parts_price}));
+  try{
+    for(const {it,patch} of plan){
+      const r=await fetch(splitUrl('sales_invoice_items',`?id=eq.${encodeURIComponent(it.id)}`),{method:'PATCH',headers:sbHeaders(),body:JSON.stringify({...patch,updated_by:getActorName()})});
+      if(!r.ok)throw new Error(await r.text());
+      Object.assign(it,patch);
+    }
+    writeAuditLog('fix_sales_item_costs','sales_invoice',String(q.id),before,plan.map(x=>({id:x.it.id,...x.patch})),null);
+  }catch(e){alert('บันทึกไม่สำเร็จ: '+e.message);}
+  finInvalidate();renderTP();if(tpState.open)tpDrawer(tpState.open,true);if(tpQv.id)tpQtRender();try{renderDash();}catch(e){}
 }
 function tpQtWhy(x,list){
   if(x.st!=='ask')return '';
@@ -11381,6 +11430,7 @@ function tpChecks(j,s){
     else if(ql.length>1)out.push({s:'ok',t:'เลือกครบทุกใบแล้ว',d:`นับ ${on.length} ใบ${ql.length-on.length?` · ไม่นับ ${ql.length-on.length} ใบ (ฉบับแก้ไข)`:''}`});
   }
   const tc=tpTaxCheck(j,on);if(tc)out.push(tc);
+  {const bq=on.map(q=>[q,tpQtCost(q).issues]).filter(x=>x[1]);if(bq.length)out.push({s:'warn',t:`ต้นทุนในใบเสนอราคาน่าจะผิด ${bq.reduce((a,x)=>a+x[1],0)} รายการ`,d:bq.map(x=>esc(tpQtNo(x[0]))).join(', ')+' · เปิดดูใบแล้วกด "ใช้ต้นทุนตามราคากลาง"'});}
   if(f.pt<=0&&!isClaimJob(j))out.push({s:'bad',t:'ยังไม่มีค่าแรงช่าง',d:'กรอกในช่อง ค่าแรงช่าง ด้านล่าง'});
   else if(f.how&&f.how.pt==='ov')out.push({s:'info',t:`ค่าแรงช่างแก้เองไว้ ฿${money(f.pt)}`,d:`ตามเอกสาร ฿${money(f.calc?f.calc.pt:0)} · ถ้าจะใช้ตามเอกสาร ลบตัวเลขที่แก้ในหน้า "ดูที่มาของยอด"`});
   else if(String(f.src&&f.src.pt||'').includes('ราคาทีม')&&ql.length)out.push({s:'info',t:'ค่าแรงใช้ราคาทีม',d:'รายการในใบเสนอราคาไม่มีต้นทุนค่าแรง และไม่ตรงกับราคากลาง'});
@@ -11406,6 +11456,7 @@ function tpQtCardsHtml(j,lock){
     return `<div class="tpq ${x.st}"><div class="tpq-r1"><button type="button" class="tpq-no" data-id="${I}" onclick="tpQtPreview(this.dataset.id,${i})">${esc(tpQtNo(x.q))}</button><span class="tpq-d">${x.q.invoice_date?tpThaiDate(String(x.q.invoice_date).slice(0,10)):''} · ${c.n} รายการ${x.q.qt_extra?' · ใบเพิ่ม':''}${x.shared?' · ใบรวมหลาย PR':''}</span><span style="flex:1"></span>${P}</div>
       <div class="tpq-nums"><div><small>ยอดขาย (ก่อน VAT)</small><b>฿${money(c.sale)}</b></div><div class="hl"><small>ต้นทุนค่าแรงช่าง</small><b>฿${money(c.lab)}</b></div><div><small>ต้นทุนของ</small><b>฿${money(c.part)}</b></div></div>
       ${why?`<div class="tpq-why"><span>💡</span><span><b>เหตุที่ไม่ถูกนับ:</b> ${why}</span></div>`:''}
+      ${c.issues?`<div class="tpq-why bad"><span>⚠</span><span style="flex:1">ต้นทุน <b>${c.issues} รายการ</b>น่าจะผิด (ไม่ตรงราคากลาง)</span><button type="button" class="btn btn-ghost btn-xs" data-id="${I}" onclick="tpQtPreview(this.dataset.id,${i})">ดูรายการ</button></div>`:''}
       ${ql.length>1?tpQtActs(j,x,lock):''}</div>`;}).join('');
 }
 function tpQtActs(j,x,lock){
@@ -11459,13 +11510,16 @@ function tpQtRender(){
   document.getElementById('tpqv-paper').innerHTML=`<div class="tpqv-hd"><div><div class="tpqv-title">ใบเสนอราคา</div><div class="tpqv-co">${esc(q.company_name||'')}</div></div><div style="text-align:right;line-height:1.6"><b class="mono">${esc(tpQtNo(q))}</b><br>วันที่ ${q.invoice_date?tpThaiDate(String(q.invoice_date).slice(0,10)):'-'}<br>อ้างอิง ${esc(salesInvoiceJobs(q).join(', '))}</div></div>
     <div style="margin-bottom:10px">ลูกค้า: <b>${esc(salesInvoiceBranchText(q)||q.customer_name||'-')}</b>${q.customer_name&&salesInvoiceBranchText(q)!==q.customer_name?` <span style="color:#64748b">· ${esc(q.customer_name)}</span>`:''}</div>
     <table><thead><tr><th>รายการ</th><th class="r">จำนวน</th><th class="r">ราคา/หน่วย</th><th class="r">รวม</th><th class="r int">ต้นทุนค่าแรง</th><th class="r int">ต้นทุนของ</th></tr></thead><tbody>
-    ${c.rows.map(r=>`<tr><td>${esc(r.it.description||r.it.item_code||'-')}</td><td class="r">${esc(r.it.quantity??'')}</td><td class="r mono">${fm(r.it.unit_price||0)}</td><td class="r mono">${fm(r.it.subtotal||0)}</td><td class="r mono int">${fm(r.lab)}</td><td class="r mono int">${fm(r.part)}</td></tr>`).join('')||'<tr><td colspan="6" style="text-align:center;color:#94a3b8">ไม่มีรายการ</td></tr>'}
+    ${c.rows.map(r=>{const tip=r.nf?'ไม่พบรายการนี้ในราคากลาง — ต้นทุนนี้อาจค้างมาจากรายการเดิมในแถวนั้น':r.bad?`ราคากลางตอนนี้: ต้นทุนค่าแรง ${fm(r.exp.lab)} · ต้นทุนของ ${fm(r.exp.part)}`:r.filled?'เติมจากราคากลางตอนนี้ (ในใบไม่ได้บันทึกต้นทุน)':'';
+      const cl=r.sus&&(r.bad||r.nf)?' flag':r.drift?' drift':r.filled?' fill':'';
+      return `<tr${r.sus?' class="flagrow"':''}><td>${esc(r.it.description||r.it.item_code||'-')}${r.bad||r.nf||r.pbad?`<div class="tpqv-note${r.sus?'':' soft'}">⚠ ${r.nf?'ไม่พบในราคากลาง':r.bad?`ราคากลางตอนนี้: ค่าแรง ${fm(r.exp.lab)} · ของ ${fm(r.exp.part)}`:'แยกราคาขาย ค่าแรง/ค่าของ ไม่เท่ายอดแถว'}</div>`:''}</td><td class="r">${esc(r.it.quantity??'')}</td><td class="r mono">${fm(r.it.unit_price||0)}</td><td class="r mono">${fm(r.it.subtotal||0)}</td><td class="r mono int${cl}" title="${esc(tip)}">${fm(r.lab)}</td><td class="r mono int${cl}" title="${esc(tip)}">${fm(r.part)}</td></tr>`;}).join('')||'<tr><td colspan="6" style="text-align:center;color:#94a3b8">ไม่มีรายการ</td></tr>'}
     ${travel?`<tr><td colspan="3" class="r" style="color:#64748b">ค่าเดินทาง</td><td class="r mono">${fm(travel)}</td><td class="int"></td><td class="int"></td></tr>`:''}
     ${disc?`<tr><td colspan="3" class="r" style="color:#64748b">ส่วนลด</td><td class="r mono">-${fm(disc)}</td><td class="int"></td><td class="int"></td></tr>`:''}
     <tr class="tot"><td colspan="3" class="r">รวมก่อน VAT</td><td class="r mono">${fm(c.sale)}</td><td class="r mono int">${fm(c.lab)}</td><td class="r mono int">${fm(c.part)}</td></tr>
     ${vat?`<tr><td colspan="3" class="r" style="color:#64748b">VAT 7%</td><td class="r mono" style="color:#64748b">${fm(vat)}</td><td class="int"></td><td class="int"></td></tr>`:''}
     <tr class="tot"><td colspan="3" class="r">รวมทั้งสิ้น</td><td class="r mono">${fm(saleDocTotal(q))}</td><td class="int"></td><td class="int"></td></tr></tbody></table>
-    <div style="font-size:11.5px;color:#94a3b8;margin-top:12px">ช่องสีเหลือง = ต้นทุนภายใน เห็นเฉพาะตอนตรวจในหน้าจ่ายช่าง · ไม่ออกในใบที่พิมพ์ให้ลูกค้า</div>`;
+    ${c.issues||c.drift?`<div class="tpqv-fix${c.issues?'':' soft'}"><span>${c.issues?`⚠ ต้นทุน <b>${c.issues} รายการ</b>น่าจะผิด (แถวสีแดง) — อาจค้างมาจากรายการเดิมในแถวนั้น`:''}${c.issues&&c.drift?'<br>':''}${c.drift?`ราคากลางเปลี่ยนหลังทำใบ ${c.drift} รายการ (สีส้ม)`:''}</span><button type="button" class="btn btn-sm tpqv-fixbtn" data-q="${esc(q.id)}" onclick="tpQtFixCosts(this.dataset.q)">↻ ใช้ต้นทุนตามราคากลาง</button></div>`:''}
+    <div style="font-size:11.5px;color:#94a3b8;margin-top:12px">ช่องสีเหลือง = ต้นทุนภายใน เห็นเฉพาะตอนตรวจในหน้าจ่ายช่าง · ไม่ออกในใบที่พิมพ์ให้ลูกค้า · ตัวเอียง = เติมจากราคากลาง (ในใบไม่ได้บันทึกต้นทุน)</div>`;
   document.getElementById('tpqv-f').innerHTML=(ql.length>1?tpQtActs(j,x,lock):`<div class="tm" style="font-size:12.5px">${x.st==='on'?'✓ ใบนี้นับในค่าแรงแล้ว':''}</div>`)
     +`<div class="tpqv-nav"><button type="button" class="btn btn-ghost btn-sm" ${tpQv.i?'':'disabled'} onclick="tpQv.i--;tpQtRender()">‹ ใบก่อน</button><button type="button" class="btn btn-ghost btn-sm" ${tpQv.i<ql.length-1?'':'disabled'} onclick="tpQv.i++;tpQtRender()">ใบถัดไป ›</button></div>`;
 }
