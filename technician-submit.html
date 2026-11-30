@@ -250,6 +250,8 @@ body.pm-t2 #pm-wrap{display:none!important;}
 .pb-ok{border:0;background:var(--accent);color:#06121f}.pb-ok:disabled{opacity:.6}
 .pb-tip{background:var(--yellow-dim);color:#f0c96a;border-radius:10px;padding:9px 11px;font-size:12.5px;line-height:1.5;margin-bottom:8px}
 .pb-leg{font-size:11.5px;color:var(--text3);margin:0 2px 8px}
+.pb-add{display:block;width:100%;border:1.5px dashed var(--accent);background:var(--accent-dim,rgba(23,95,255,.08));color:var(--accent);border-radius:12px;padding:10px 12px;margin:0 0 10px;font-family:inherit;font-size:14px;font-weight:700;text-align:center;cursor:pointer}
+.pb-add small{display:block;font-size:11.5px;font-weight:500;color:var(--text2);margin-top:2px}
 .pb-hint{position:sticky;top:0;z-index:2;background:var(--accent);color:#06121f;font-weight:700;font-size:13px;border-radius:10px;padding:8px 10px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .pb-hint button{border:0;background:rgba(0,0,0,.18);color:#06121f;border-radius:8px;padding:3px 9px;font-family:inherit;font-size:12px;font-weight:700}
 .pb-row{display:grid;grid-template-columns:26px 1fr 18px 1.25fr;gap:8px;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:8px;margin-bottom:8px}
@@ -1854,8 +1856,34 @@ function pmSlotVer(it,oldT,newT){ const O=SLOT_TPL[oldT],N=SLOT_TPL[newT]; if(!N
 let PB=null;
 function pmBulkRows(it){ const p=pmSlotPhases(it).find(x=>x.k===pmSlotPh); if(!p) return []; return p.slots.map(sl=>({s:sl,k:p.k+'.'+sl.k})).filter(r=>!pmSlotPhotos(it,r.k).length&&!(it.slot_na||{})[r.k]); }
 function pmBulkPick(){ if(!pmCur||!pmBulkRows(pmCur).length) return; slotPickSrc='gal'; const i=document.getElementById('pm-bulk-inp'); i.value=''; i.click(); }
+// เลือกรูปเพิ่มระหว่างตรวจ (2026-11-30: ช่างลืมเลือก 1 รูป ต้องยกเลิกเลือกใหม่ทั้งชุด) · target = แถวที่แตะ (ช่องว่าง) หรือ -1 = ปุ่มเลือกรูปเพิ่ม
+function pmBulkMore(target){ if(!PB) return; PB.addTo=target; PB.sel=null; slotPickSrc='gal'; const i=document.getElementById('pm-bulk-inp'); i.value=''; i.click(); }
+async function pmBulkAppend(list){
+  const B=PB; if(!B) return; const target=B.addTo; B.addTo=null;
+  const sig=f=>f.name+'|'+f.size+'|'+f.lastModified, have=new Set(Object.values(B.photos).map(p=>sig(p.file))), dup=list.filter(f=>have.has(sig(f))).length;
+  list=list.filter(f=>!have.has(sig(f))); // เลือกรูปเดิมซ้ำ → ไม่ใส่ซ้ำ
+  if(!list.length){ tsToast(dup?'รูปที่เลือกอยู่ในชุดนี้แล้ว':'ไม่ได้เลือกรูป',2200); return; }
+  tsToast('กำลังอ่านเวลาถ่ายของรูป...',0);
+  const add=[]; for(let i=0;i<list.length;i++){ let ti; try{ ti=await photoTimeInfo(list[i]); }catch(e){ ti={at:new Date(),src:'now',geo:null}; } ti.picked=true; const p={ id:'pb'+Date.now().toString(36)+i, file:list[i], url:URL.createObjectURL(list[i]), ti, noTime:ti.src==='now' }; B.photos[p.id]=p; add.push(p); }
+  if(PB!==B) return; // ปิดหน้าตรวจไประหว่างอ่านรูป
+  const byTime=arr=>{ const timed=arr.filter(p=>!p.noTime).sort((a,b)=>a.ti.at-b.ti.at); let n=0; return arr.map(p=>p.noTime?p:timed[n++]); };
+  let msg;
+  if(target>=0 && !B.asg[target] && !B.na[target]){ B.asg[target]=add.shift().id; B.touched=true; msg=`ใส่รูปในช่องที่ ${target+1} แล้ว`; }
+  if(add.length){
+    if(!B.touched){ // ยังไม่ได้สลับเอง → เรียงทั้งชุดตามเวลาถ่ายใหม่ (รูปที่ลืมจะเข้าไปอยู่ตรงตำแหน่งของมันเอง)
+      const all=byTime([...B.rows.map((r,i)=>B.na[i]?null:B.asg[i]).filter(Boolean), ...B.tray].map(id=>B.photos[id]).concat(add));
+      let k=0; B.rows.forEach((r,i)=>{ if(B.na[i]) return; B.asg[i]=all[k]?all[k].id:null; k++; }); B.tray=all.slice(k).map(p=>p.id);
+      msg=`เพิ่ม ${add.length} รูป · เรียงตามเวลาถ่ายใหม่ทั้งชุดแล้ว — ตรวจอีกรอบ`;
+    }else{ // สลับเองไปแล้ว → ไม่ยุ่งของเดิม ใส่เฉพาะช่องที่ยังว่าง ที่เหลือไปถาด
+      const q=byTime(add); B.rows.forEach((r,i)=>{ if(!B.na[i]&&!B.asg[i]&&q.length) B.asg[i]=q.shift().id; }); B.tray.push(...q.map(p=>p.id));
+      msg=(msg?msg+' · ':'')+`เพิ่ม ${add.length} รูปลงช่องที่ว่าง${q.length?` · เกิน ${q.length} รูปอยู่ใน "รูปที่ยังไม่ได้ใส่"`:''}`;
+    }
+  }
+  pmBulkRender(); tsToast((msg||'เพิ่มรูปแล้ว')+(dup?` · ข้ามรูปซ้ำ ${dup} รูป`:''),2600);
+}
 async function pmBulkFiles(files){
   const it=pmCur, list=Array.from(files||[]).filter(f=>f.type.startsWith('image/')); document.getElementById('pm-bulk-inp').value='';
+  if(PB){ if(PB.addTo==null) PB.addTo=-1; if(list.length) await pmBulkAppend(list); else PB.addTo=null; return; }
   if(!it||!list.length) return; const rows=pmBulkRows(it); if(!rows.length) return;
   tsToast('กำลังอ่านเวลาถ่ายของรูป...',0);
   const ps=[]; for(let i=0;i<list.length;i++){ let ti; try{ ti=await photoTimeInfo(list[i]); }catch(e){ ti={at:new Date(),src:'now',geo:null}; } ti.picked=true; ps.push({ id:'pb'+i, file:list[i], url:URL.createObjectURL(list[i]), ti, noTime:ti.src==='now' }); }
@@ -1874,24 +1902,25 @@ function pmBulkRender(){
   const skip=(ph?ph.slots.length:0)-B.rows.length;
   let h=B.sel?`<div class="pb-hint"><span>${B.sel.tray?'แตะช่องที่จะใส่รูปนี้':'แตะรูปอีกรูปเพื่อสลับกัน'}</span><button type="button" onclick="PB.sel=null;pmBulkRender()">ยกเลิก</button></div>`:'';
   h+=`<div class="pb-tip">👀 ดู<b>ชื่อช่อง + รูปตัวอย่าง</b>ทางซ้าย เทียบกับ<b>รูปของคุณ</b>ทางขวาทีละแถว · ไม่ตรง → แตะรูป 2 รูปเพื่อสลับ${noT?` · <b>${noT} รูปไม่มีเวลาถ่าย</b> (เช่นรูปที่ส่งต่อทาง LINE) วางตามลำดับที่เลือก — ตรวจแถวกรอบเหลืองเป็นพิเศษ`:''}</div>`;
+  h+=`<button type="button" class="pb-add" onclick="pmBulkMore(-1)">＋ เลือกรูปเพิ่ม<small>ลืมเลือกบางรูป — เพิ่มได้เลย ไม่ต้องยกเลิกทั้งชุด</small></button>`;
   if(skip>0) h+=`<div class="pb-leg">ข้าม ${skip} ช่องที่มีรูป/N/A อยู่แล้ว (ไม่ถูกแทน)</div>`;
   B.rows.forEach((r,i)=>{ const id=B.asg[i], p=id&&B.photos[id], na=B.na[i], sel=B.sel&&!B.sel.tray&&B.sel.i===i, ex=r.s.ex?SLOT_EX_BASE+r.s.ex+'.jpg':'';
     h+=`<div class="pb-row ${sel?'sel':''} ${na?'na':''} ${p&&p.noTime&&!na?'warn':''}"><div class="pb-no">${i+1}</div>
       <div class="pb-ex"><div class="t">${esc(r.s.l)}${r.s.opt?' <small style="color:var(--text3)">(ไม่บังคับ)</small>':''}</div>${ex?`<div class="ei" style="background-image:url('${esc(ex)}')"><i>ตัวอย่าง</i></div>`:''}</div>
       <div class="pb-ar">→</div>
-      <div class="pb-mine">${na?`<div class="nat">N/A<small style="font-weight:500;color:var(--text3)">${esc(na)}</small></div>`:p?`<div class="pi" style="background-image:url('${p.url}')" onclick="pmBulkTap(${i})"></div><span class="tm ${p.noTime?'x':''}">${esc(pmBulkTime(p))}</span>`:`<div class="emp" onclick="pmBulkTap(${i})">${B.sel?'แตะเพื่อใส่รูปที่เลือก':'ยังไม่มีรูป<br>(ถ่ายทีหลังได้)'}</div>`}</div>
+      <div class="pb-mine">${na?`<div class="nat">N/A<small style="font-weight:500;color:var(--text3)">${esc(na)}</small></div>`:p?`<div class="pi" style="background-image:url('${p.url}')" onclick="pmBulkTap(${i})"></div><span class="tm ${p.noTime?'x':''}">${esc(pmBulkTime(p))}</span>`:`<div class="emp" onclick="pmBulkTap(${i})">${B.sel?'แตะเพื่อใส่รูปที่เลือก':'ยังไม่มีรูป<br><b>＋ แตะเพื่อเลือกรูป</b>'}</div>`}</div>
       <div class="pb-acts">${na?`<button type="button" onclick="pmBulkNA(${i},false)">ยกเลิก N/A</button>`:`${p?`<button type="button" onclick="pmBulkOut(${i})">เอาออก</button>`:''}<button type="button" onclick="pmBulkNA(${i},true)">ไม่มีจุดนี้ (N/A)</button>`}</div></div>`; });
   if(B.tray.length) h+=`<div class="pb-tray"><div class="tt">📦 รูปที่ยังไม่ได้ใส่ ${B.tray.length} รูป — แตะรูป แล้วแตะช่องที่จะใส่ · ไม่ใช้ก็ปล่อยไว้ (ไม่ถูกอัป)</div><div class="tl">${B.tray.map(id=>`<span class="${B.sel&&B.sel.tray&&B.sel.id===id?'sel':''}" style="background-image:url('${B.photos[id].url}')" onclick="pmBulkTrayTap('${id}')"></span>`).join('')}</div></div>`;
   document.getElementById('pb-b').innerHTML=h;
   const ok=document.getElementById('pb-ok'); ok.disabled=!placed&&!Object.keys(B.na).length; ok.textContent=`✓ ยืนยัน ใส่ ${placed} รูปลงช่อง`+(emptyN?` (เว้น ${emptyN})`:'');
 }
 function pmBulkTap(i){ const B=PB; if(!B||B.na[i]) return;
-  if(B.sel&&B.sel.tray){ const id=B.sel.id; B.tray=B.tray.filter(x=>x!==id); if(B.asg[i]) B.tray.push(B.asg[i]); B.asg[i]=id; B.sel=null; pmBulkRender(); return; }
-  if(!B.sel){ if(B.asg[i]){ B.sel={i}; pmBulkRender(); } return; }
+  if(B.sel&&B.sel.tray){ const id=B.sel.id; B.tray=B.tray.filter(x=>x!==id); if(B.asg[i]) B.tray.push(B.asg[i]); B.asg[i]=id; B.sel=null; B.touched=true; pmBulkRender(); return; }
+  if(!B.sel){ if(B.asg[i]){ B.sel={i}; pmBulkRender(); } else pmBulkMore(i); return; } // ช่องว่าง → เลือกรูปใส่ช่องนี้
   if(B.sel.i===i){ B.sel=null; pmBulkRender(); return; }
-  const a=B.sel.i; [B.asg[a],B.asg[i]]=[B.asg[i],B.asg[a]]; B.sel=null; pmBulkRender(); tsToast('สลับรูปแล้ว',1200); }
+  const a=B.sel.i; [B.asg[a],B.asg[i]]=[B.asg[i],B.asg[a]]; B.sel=null; B.touched=true; pmBulkRender(); tsToast('สลับรูปแล้ว',1200); }
 function pmBulkTrayTap(id){ PB.sel=PB.sel&&PB.sel.tray&&PB.sel.id===id?null:{tray:true,id}; pmBulkRender(); }
-function pmBulkOut(i){ const B=PB, id=B&&B.asg[i]; if(!id) return; B.asg[i]=null; B.tray.unshift(id); B.sel=null; pmBulkRender(); }
+function pmBulkOut(i){ const B=PB, id=B&&B.asg[i]; if(!id) return; B.asg[i]=null; B.tray.unshift(id); B.sel=null; B.touched=true; pmBulkRender(); }
 // N/A: ช่องนี้ไม่มีรูป → รูปของช่องนี้และช่องถัด ๆ ไปเลื่อนลงทีละช่อง (ช่างไม่ได้ถ่ายจุดนี้) · ล้นท้าย → ถาด
 function pmBulkNA(i,on){ const B=PB; if(!B) return;
   if(on){ const r=prompt('เหตุผลที่ไม่มีรูปช่องนี้ (เช่น ไม่มีปั๊มน้ำทิ้ง)','ไม่มีจุดนี้'); if(r===null) return;
