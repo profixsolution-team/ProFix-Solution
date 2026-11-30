@@ -8196,6 +8196,12 @@ function salesDocHtml(inv,items){
 }
 // ใบแจ้งหนี้: หาใบกำกับภาษีต้นทางของบรรทัด — source_doc_id ก่อน → เลขใบกำกับที่ snapshot ไว้ในบรรทัด (source_ref_id)
 // (sales_invoice_items เคยไม่มีคอลัมน์ source_doc_id → ตอนบันทึกถูกตัดทิ้ง ทำให้ PR เดียวมีหลายใบกำกับแล้วดึงใบแรกซ้ำทุกบรรทัด)
+// ใบแจ้งหนี้/ใบวางบิล: เรียงบรรทัดตามเลขที่ใบกำกับภาษีจากน้อยไปมากอัตโนมัติ (2026-11-30) · บรรทัดที่ไม่มีเลขใบกำกับอยู่ท้าย ลำดับเดิม
+function billingItemTaxNo(it,parent){const t=billingSrcTaxForItem(it,parent);return String((t&&(t.doc_no||t.sales_invoice_no))||it.source_ref_id||'').trim();}
+function billingSortItems(items,parent){
+  return (items||[]).map((it,i)=>({it,i,k:billingItemTaxNo(it,parent)}))
+    .sort((a,b)=>(!a.k)-(!b.k)||(a.k&&b.k?a.k.localeCompare(b.k,undefined,{numeric:true}):0)||a.i-b.i).map(x=>x.it);
+}
 function billingSrcTaxForItem(it,parent){
   if(!it)return null;
   const all=salesInvoices||[],live=x=>x&&x.doc_type==='tax_invoice'&&x.status!=='cancelled';
@@ -8231,6 +8237,7 @@ function salesTaxSummaryHtml(inv,items){
     if(Number(inv.sla_fee_amount||0))adj.push({description:inv.sla_fee_label||'ค่าดำเนินการ SLA',quantity:1,unit_price:Number(inv.sla_fee_amount),subtotal:Number(inv.sla_fee_amount),_adj:true});
     items=(items||[]).concat(adj);
   }
+  if(isInv)items=billingSortItems(items,inv); // เรียงตามเลขที่ใบกำกับภาษี
   const invVatMode=isInv?inferVatMode(inv,(items||[]).reduce((s,it)=>s+Number(it.subtotal||0),0)):'';
   const lineRows=(items||[]).map((it,i)=>{
     const unitPrice=Number(it.unit_price||0);
@@ -9518,7 +9525,7 @@ function salesAddBillingLinesForJob(pr){
   const custEl=document.getElementById('sale-customer');
   if(custEl&&!custEl.value){const b=add[0];['customer','customer-address','customer-taxid','customer-phone'].forEach(k=>{const el=document.getElementById('sale-'+k);const v={customer:b.customer_name||b.customer_id,'customer-address':b.customer_address,'customer-taxid':b.customer_tax_id,'customer-phone':b.customer_phone}[k];if(el&&!el.value&&v)el.value=v;});}
   const isBlank=it=>!String(it.description||'').trim()&&!Number(it.unit_price||0)&&!it.source_doc_id;
-  salesDraftItems=(salesDraftItems||[]).filter(it=>!isBlank(it)).concat(add.map(d=>billingLineFromTaxInvoice(d,salesVatMode)));
+  salesDraftItems=billingSortItems((salesDraftItems||[]).filter(it=>!isBlank(it)).concat(add.map(d=>billingLineFromTaxInvoice(d,salesVatMode))),null);
   // ใบกำกับที่ครอบหลาย PR → เพิ่ม PR ที่เหลือเข้า chip ด้วย (ให้ตรงกับรายการ)
   add.forEach(d=>salesInvoiceJobs(d).forEach(p=>{if(!salesDraftJobs.some(x=>sameJob(x,p)))salesDraftJobs.push(p);}));
   const sf=document.getElementById('sale-summary-flag');if(sf)sf.value='1';
@@ -10644,7 +10651,7 @@ async function mergeTaxInvoicesToBillingInvoice(){
   setv('sale-payment-terms', base.payment_terms||'โอนเข้าบัญชี');
   refreshSalesDocNo();
   setv('sale-note','ใบวางบิลรวมจากใบกำกับภาษี: '+docs.map(d=>d.doc_no||d.sales_invoice_no||d.id).join(', '));
-  salesDraftItems=docs.map(d=>billingLineFromTaxInvoice(d,'add'));
+  salesDraftItems=billingSortItems(docs.map(d=>billingLineFromTaxInvoice(d,'add')),null);
   renderSalesItemEditor(); updateSalesSummary&&updateSalesSummary();
   salesPicked.clear();
   setAccountingStatus('sales',`รวมเป็นใบแจ้งหนี้จาก ${docs.length} ใบกำกับภาษี — ตรวจแล้วกดบันทึก แล้วสั่งพิมพ์`,'ok');
