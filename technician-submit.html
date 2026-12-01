@@ -1325,7 +1325,7 @@ async function restoreLocalDraft(){
   let draft=null;
   try{ draft=JSON.parse(localStorage.getItem(localDraftKey())||'null'); }catch(e){}
   if(draft&&draft.v===1){
-    const serverStamp=Math.max(Date.parse(jobData?.technicianReport?.draftSavedAt||'')||0, Date.parse(jobData?.techSubmittedAt||'')||0, Date.parse(jobData?.technicianReport?.returnedForFixAt||'')||0);
+    const serverStamp=Math.max(Date.parse(jobData?.technicianReport?.draftSavedAt||'')||0, Date.parse(jobData?.techSubmittedAt||'')||0, Date.parse(jobData?.technicianReport?.returnedForFixAt||'')||0, Date.parse(jobData?.technicianReport?.adminPhotoEditAt||'')||0); // adminPhotoEditAt = แอดมินเรียงรูปใน console (2026-12-01) → ร่างในเครื่องที่เก่ากว่าใช้ไม่ได้
     if((Date.parse(draft.savedAt)||0) <= serverStamp){ await clearLocalDraft(); } // บนเซิร์ฟเวอร์ใหม่กว่า (บันทึกจากเครื่องอื่น/ส่งแล้ว) → ทิ้งร่างในเครื่อง
     else{
       Object.entries(draft.fields||{}).forEach(([id,v])=>{ const el=document.getElementById(id); if(el&&v!=null&&v!=='') el.value=v; });

@@ -322,6 +322,69 @@ body[data-theme="light"] tr:hover td{background:rgba(23,95,255,.04);}
 .queue-pill{display:inline-flex;align-items:center;background:var(--yellow-dim);border:1px solid var(--yellow);color:var(--yellow);font-size:9px;font-weight:800;padding:1px 7px;border-radius:10px;font-family:var(--mono);letter-spacing:.3px;margin-left:4px;}
 .rs-wrap{border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:12px;background:var(--surface)}
 .rs-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}.rs-top b{font-size:14px}
+/* เรียงรูปแยกช่องโดยแอดมิน (2026-12-01) */
+.rs-arr-btn{border:1px solid var(--accent);color:var(--accent);background:var(--accent-dim);font-weight:600}
+.arr-ov{position:fixed;inset:0;background:rgba(11,18,32,.5);display:none;align-items:center;justify-content:center;padding:18px;z-index:3000}
+.arr-ov.open{display:flex}
+.arr-md{background:var(--surface);color:var(--text);border-radius:16px;width:min(1100px,100%);max-height:calc(100vh - 36px);display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(11,18,32,.35)}
+.arr-h{display:flex;align-items:center;gap:10px;padding:13px 18px;border-bottom:1px solid var(--border)}.arr-h b{font-size:16px}
+.arr-x{border:0;background:var(--surface2);color:var(--text2);width:32px;height:32px;border-radius:9px;font-size:18px;cursor:pointer}
+.arr-bar{display:flex;align-items:center;gap:10px;padding:9px 18px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.arr-bar select{border:1px solid var(--border);border-radius:9px;padding:6px 10px;background:var(--surface);color:var(--text);font:inherit;max-width:360px}
+.arr-tabs{display:flex;gap:4px;background:var(--surface2);padding:3px;border-radius:10px}
+.arr-tabs button{border:0;background:transparent;border-radius:8px;padding:5px 12px;font:inherit;font-weight:600;color:var(--text2);cursor:pointer}
+.arr-tabs button.on{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(11,18,32,.12)}
+.arr-tabs button i{font-style:normal;font-size:11px;background:var(--accent);color:#fff;border-radius:6px;padding:0 5px;margin-left:5px}
+.arr-body{overflow:auto;padding:14px 18px}
+.arr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.arr-cell{border:2px solid transparent;border-radius:12px;background:var(--surface2);padding:6px;transition:border-color .12s,background .12s}
+.arr-cell.ch{background:var(--yellow-dim)}.arr-cell.over{border-color:var(--accent);border-style:dashed;background:var(--accent-dim)}.arr-cell.dragging{opacity:.4}
+.arr-lb{font-size:12px;font-weight:600;line-height:1.3;height:31px;overflow:hidden;color:var(--text2);display:flex;gap:5px}.arr-lb em{font-style:normal;color:var(--text3);font-weight:500}
+.arr-im{aspect-ratio:4/3;border-radius:8px;background:#cbd5e1 center/cover no-repeat;position:relative;cursor:grab}
+.arr-im:hover{outline:2px solid var(--accent);outline-offset:-2px}
+.arr-im.empty{background:repeating-linear-gradient(45deg,var(--surface3) 0 8px,var(--surface2) 8px 16px);display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:12px;cursor:pointer}
+.arr-im.na{background:var(--surface3);display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;color:var(--text2)}.arr-im.na small{display:block;font-weight:500;font-size:11px}
+.arr-wm{position:absolute;right:5px;bottom:5px;background:rgba(0,0,0,.62);color:#fff;font-size:10px;padding:1px 6px;border-radius:4px;max-width:92%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.arr-wm.new{background:var(--accent)}
+.arr-tag{position:absolute;left:5px;top:5px;font-size:10.5px;font-weight:700;border-radius:5px;padding:0 6px;background:var(--yellow-dim);color:var(--yellow)}
+.arr-tag.nw{background:var(--green-dim);color:var(--green)}.arr-tag.dl{background:var(--red-dim);color:var(--red)}
+.arr-n{position:absolute;right:5px;top:5px;font-size:10.5px;background:rgba(0,0,0,.6);color:#fff;border-radius:5px;padding:0 6px}
+.arr-f{display:flex;align-items:center;gap:10px;padding:11px 18px;border-top:1px solid var(--border);flex-wrap:wrap}.arr-f label{display:flex;gap:6px;align-items:center;color:var(--text2);font-size:13px}
+.arr-pop{position:fixed;inset:0;background:rgba(11,18,32,.35);display:none;align-items:center;justify-content:center;z-index:3001;padding:18px}.arr-pop.open{display:flex}
+.arr-pc{background:var(--surface);border-radius:14px;width:min(480px,100%);box-shadow:0 20px 50px rgba(11,18,32,.35);overflow:hidden}
+.arr-pi{aspect-ratio:4/3;background:#0b1220 center/contain no-repeat}
+.arr-pi.empty{background:repeating-linear-gradient(45deg,var(--surface3) 0 10px,var(--surface2) 10px 20px);display:flex;align-items:center;justify-content:center;color:var(--text3)}
+.arr-pth{display:flex;gap:6px;padding:8px 14px 0;flex-wrap:wrap}.arr-pth span{width:58px;height:44px;border-radius:6px;background:#cbd5e1 center/cover;position:relative}
+.arr-pth button{position:absolute;right:-6px;top:-6px;width:20px;height:20px;border-radius:50%;border:0;background:var(--red);color:#fff;font-size:12px;line-height:1;cursor:pointer}
+.arr-pt{padding:11px 16px 2px;font-weight:700}.arr-pt small{display:block;color:var(--text3);font-weight:500;font-size:12px}
+.arr-pa{display:flex;gap:8px;padding:12px 16px 16px;flex-wrap:wrap}.arr-pa .btn{flex:1;justify-content:center;text-align:center}
+/* ส่งกลับแก้ + แจ้ง LINE (2026-12-01) */
+.sb-md{width:min(880px,100%)}
+.sb-b{display:grid;grid-template-columns:1fr 300px;gap:18px;padding:16px 18px;overflow:auto}
+@media(max-width:760px){.sb-b{grid-template-columns:1fr}}
+.sb-l{font-size:12.5px;font-weight:700;color:var(--text2);margin:0 0 6px}
+.sb-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.sb-chips button{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:4px 11px;font:inherit;font-size:12.5px;color:var(--text2);cursor:pointer}
+.sb-chips button.on{background:var(--red-dim);border-color:var(--red);color:var(--red);font-weight:600}
+#sb-note{width:100%;min-height:64px;border:1px solid var(--border);border-radius:10px;padding:8px 10px;font:inherit;background:var(--surface);color:var(--text);resize:vertical}
+.sb-ppl{border:1px solid var(--border);border-radius:10px;margin-top:14px;overflow:hidden}
+.sb-ph{display:flex;align-items:center;padding:8px 12px;border-bottom:1px solid var(--border)}.sb-ph b{font-size:13px}
+.sb-cnt{font-size:12px;font-weight:600;border-radius:999px;padding:1px 9px;background:#e6f9ee;color:#058a3c}
+.sb-p{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--border);cursor:pointer;margin:0}
+.sb-p.off{opacity:.5;cursor:default}
+.sb-av{width:30px;height:30px;border-radius:50%;background:var(--accent-dim);color:var(--accent);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex:none}
+.sb-nm{flex:1;line-height:1.3;min-width:0}.sb-nm small{display:block;color:var(--text3);font-size:11.5px}
+.sb-ld{padding:12px;color:var(--text3);font-size:13px}
+.sb-add{display:flex;gap:8px;align-items:center;padding:8px 12px;background:var(--surface2)}
+.sb-add select{flex:1;min-width:0;border:1px solid var(--border);border-radius:8px;padding:5px 8px;font:inherit;background:var(--surface);color:var(--text)}
+.sb-lp{background:#8cabd9;border-radius:14px;padding:12px}
+.sb-lh{color:#fff;font-size:12px;font-weight:600;margin-bottom:10px;display:flex;gap:6px;align-items:center}
+.sb-lh i{width:20px;height:20px;border-radius:50%;background:#06c755;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:10px}
+.sb-bub{background:#fff;color:#111;border-radius:4px 16px 16px 16px;padding:10px 12px;font-size:13px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+.sb-tm{font-size:10.5px;color:#eef2ff;margin:3px 0 0 4px}
+.sb-r{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;margin-bottom:8px}
+.sb-ic{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;flex:none}
+.sb-ic.ok{background:var(--green)}.sb-ic.bad{background:var(--red)}.sb-ic.wait{background:var(--text3)}
+.sb-pill{font-size:12px;font-weight:600;border-radius:999px;padding:2px 10px;background:#e6f9ee;color:#058a3c;white-space:nowrap}
 .rs-pill{font-size:11px;font-weight:800;border-radius:999px;padding:2px 9px}.rs-pill.ok{background:var(--green-dim);color:var(--green)}.rs-pill.bad{background:var(--red-dim);color:var(--red)}
 .rs-u{border-top:1px solid var(--border);padding-top:8px;margin-top:8px}.rs-u>summary{cursor:pointer;font-weight:700;font-size:13px;display:flex;gap:8px;align-items:center;list-style:none}.rs-u>summary::-webkit-details-marker{display:none}
 .rs-ph{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:8px}.rs-ph h6{margin:0 0 6px;font-size:12px;color:var(--text2);display:flex;gap:6px}
@@ -14085,7 +14148,199 @@ function rptSlotHtml(j){
     :`<div class="rs-c ${c.opt?'opt':'miss'}"><span class="i">${c.opt?'ไม่บังคับ':'ขาด'}</span><span>${esc(slotShort(c.label))}</span></div>`;
   const sec=x=>{const m=x.phases.reduce((a,p)=>a+p.cells.filter(c=>!c.opt&&!c.ims.length&&!c.na).length,0);
     return `<details class="rs-u"${m?' open':''}><summary>${esc(x.title)} <span class="rs-pill ${m?'bad':'ok'}">${m?'ขาด '+m:'ครบ'}</span></summary><div class="rs-ph">${x.phases.map(p=>{const pm=p.cells.filter(c=>!c.opt&&!c.ims.length&&!c.na).length;return `<div><h6>${esc(p.l)} <span class="rs-pill ${pm?'bad':'ok'}">${p.cells.filter(c=>c.ims.length||c.na).length}/${p.cells.length}</span></h6><div class="rs-cells">${p.cells.map(cellHtml).join('')}</div></div>`;}).join('')}</div></details>`;};
-  return `<div class="rs-wrap"><div class="rs-top"><b>📷 รูปแยกช่อง</b><span class="rs-pill ${M.miss?'bad':'ok'}">${M.miss?`ขาด ${M.miss} จาก ${M.total} ช่อง`:`ครบ ${M.total} ช่อง`}</span><span class="tm" style="font-size:12px">${M.units.length} เครื่อง · กดรูปเพื่อดูเต็ม</span><span style="flex:1"></span><button type="button" class="btn btn-ghost btn-sm" id="rs-pdf-btn" data-id="${esc(j.id)}" onclick="slotPrintPdf(this.dataset.id)">🖨 PDF รูปถ่าย (แบบลูกค้า)</button></div>${M.sections.map(sec).join('')}</div>`;
+  return `<div class="rs-wrap"><div class="rs-top"><b>📷 รูปแยกช่อง</b><span class="rs-pill ${M.miss?'bad':'ok'}">${M.miss?`ขาด ${M.miss} จาก ${M.total} ช่อง`:`ครบ ${M.total} ช่อง`}</span><span class="tm" style="font-size:12px">${M.units.length} เครื่อง · กดรูปเพื่อดูเต็ม</span><span style="flex:1"></span><button type="button" class="btn btn-sm rs-arr-btn" data-id="${esc(j.id)}" onclick="arrOpen(this.dataset.id)">⇅ เรียงรูป</button><button type="button" class="btn btn-ghost btn-sm" id="rs-pdf-btn" data-id="${esc(j.id)}" onclick="slotPrintPdf(this.dataset.id)">🖨 PDF รูปถ่าย (แบบลูกค้า)</button></div>${M.sections.map(sec).join('')}</div>`;
+}
+// ===== เรียงรูปแยกช่องโดยแอดมิน (2026-12-01 · ตาม mockups/console-arrange-photos-v2.html) =====
+// ลากรูปไปวางช่องอื่น = สลับกัน · คลิกรูป = popup อัปโหลดรูปใหม่แทน / ลบรูป · ช่องว่างคลิก = อัปโหลดรูป
+// บันทึก 3 ที่ให้ตรงกัน: ① แถวรูป technician_report_images ② technician_reports.report_data (images/pm/slots)
+//   ③ jobs.data.technicianReport (pm/slots — ฟอร์มช่างโหลดรูปรายเครื่อง PM จากตรงนี้) + adminPhotoEditAt (ฟอร์มช่างทิ้งร่างในเครื่องที่เก่ากว่า)
+var ARR=null;
+function arrSecOf(M,id){for(const x of M.sections)for(const p of x.phases){const i=p.cells.findIndex(c=>c.id===id);if(i>=0)return {x,p,c:p.cells[i],i};}return null;}
+function arrCellMeta(M,id){
+  const f=arrSecOf(M,id);if(!f)return null;
+  if(f.x.key==='site')return {cat:'before',label:f.c.label,phaseLabel:'',sec:f.x,unit:null};
+  const t=slotTplOf(f.x.unit),ph=t&&t.phases.find(q=>q.k===f.p.k),sk=id.split('.').pop(),s=ph&&ph.slots.find(q=>q.k===sk);
+  return {cat:(s&&s.cat)||(ph&&ph.cat)||'before',label:f.c.label,phaseLabel:f.p.l,sec:f.x,unit:f.x.unit};
+}
+function arrSame(a,b){return a.na===b.na&&a.ims.length===b.ims.length&&a.ims.every((x,i)=>x===b.ims[i]);}
+function arrChanged(){return ARR?Object.keys(ARR.S).filter(k=>!arrSame(ARR.S[k],ARR.O[k])):[];}
+function arrFromOf(im){for(const k in ARR.O)if(ARR.O[k].ims.includes(im))return k;return '';}
+function arrNo(id){const f=arrSecOf(ARR.M,id);return f?f.i+1:'';}
+function arrSrc(im){return im?(im._new?im.preview:im.url):'';}
+async function arrOpen(jobId){
+  if(typeof guardEdit==='function'&&!guardEdit())return;
+  let j=rptImgJob(jobId);if(!j)return;
+  try{await ensureJobImages(j.id,0);}catch(e){}
+  j=rptImgJob(jobId)||j;const M=slotJobModel(j);if(!M){alert('งานนี้ไม่มีรูปแยกช่อง');return;}
+  const S={},O={};
+  M.sections.forEach(x=>x.phases.forEach(p=>p.cells.forEach(c=>{S[c.id]={ims:c.ims.slice(),na:c.na||''};O[c.id]={ims:c.ims.slice(),na:c.na||''};})));
+  if(Object.values(O).some(c=>c.ims.some(im=>!im._row))){alert('รูปบางรูปยังไม่ได้โหลดจากฐานข้อมูล — ปิดแล้วเปิดรายงานใหม่');return;}
+  let sec=M.sections.findIndex(x=>x.key!=='site');if(sec<0)sec=0;
+  ARR={jobId:j.id,M,S,O,sec,ph:0,stamp:true,drag:null,cur:null,busy:false};
+  let ov=document.getElementById('arr-ov');if(!ov){ov=document.createElement('div');ov.id='arr-ov';ov.className='arr-ov';document.body.appendChild(ov);}
+  ov.classList.add('open');arrRender();
+}
+function arrRender(){
+  const A=ARR;if(!A)return;const M=A.M,x=M.sections[A.sec]||M.sections[0];if(!x.phases[A.ph])A.ph=0;const p=x.phases[A.ph];
+  const ch=arrChanged(),chs=new Set(ch),nIn=cells=>cells.filter(c=>chs.has(c.id)).length;
+  const opts=M.sections.map((s,i)=>{const n=nIn(s.phases.flatMap(q=>q.cells));return `<option value="${i}"${s===x?' selected':''}>${esc(s.title)}${n?` · แก้ ${n}`:''}</option>`;}).join('');
+  const tabs=x.phases.length>1?`<div class="arr-tabs">${x.phases.map((q,i)=>{const n=nIn(q.cells);return `<button type="button" class="${i===A.ph?'on':''}" onclick="ARR.ph=${i};arrRender()">${esc(q.l)}${n?`<i>${n}</i>`:''}</button>`;}).join('')}</div>`:'';
+  const cell=(c,i)=>{const s=A.S[c.id],o=A.O[c.id],im=s.ims[0],id=esc(c.id);let tag='';
+    if(!arrSame(s,o)){
+      if(im&&im._new)tag='<span class="arr-tag nw">รูปใหม่</span>';
+      else if(im){const f=arrFromOf(im);tag=`<span class="arr-tag">${f&&f!==c.id?'จากช่อง '+arrNo(f):'แก้แล้ว'}</span>`;}
+      else if(s.na)tag='<span class="arr-tag">N/A ย้ายมา</span>';
+      else tag=o.na&&!o.ims.length?'<span class="arr-tag">ยกเลิก N/A</span>':'<span class="arr-tag dl">ลบแล้ว</span>';}
+    const dg=`draggable="true" ondragstart="arrDragStart(event,'${id}')" ondragend="arrDragEnd()" onclick="arrPop('${id}')"`;
+    const body=im?`<div class="arr-im" ${dg} style="background-image:url('${esc(arrSrc(im))}')">${tag}${s.ims.length>1?`<b class="arr-n">${s.ims.length} รูป</b>`:''}<span class="arr-wm${tag?' new':''}">${esc(slotShort(c.label))}</span></div>`
+      :s.na?`<div class="arr-im na" ${dg}>${tag}<span>N/A<small>${esc(s.na)}</small></span></div>`
+      :`<div class="arr-im empty" onclick="arrPop('${id}')">${tag}＋ ใส่รูป</div>`;
+    return `<div class="arr-cell${tag?' ch':''}" ondragover="arrDragOver(event)" ondragleave="this.classList.remove('over')" ondrop="arrDrop(event,'${id}')"><div class="arr-lb"><em>${i+1}</em><span>${esc(slotShort(c.label))}${c.opt?' <span class="tm">(ไม่บังคับ)</span>':''}</span></div>${body}</div>`;};
+  document.getElementById('arr-ov').innerHTML=`<div class="arr-md">
+    <div class="arr-h"><b>⇅ เรียงรูป</b><span class="tm">${esc(A.jobId)}</span><span style="flex:1"></span><button type="button" class="arr-x" onclick="arrClose()" aria-label="ปิด">×</button></div>
+    <div class="arr-bar">${M.sections.length>1?`<select onchange="ARR.sec=+this.value;ARR.ph=0;arrRender()">${opts}</select>`:`<b>${esc(x.title)}</b>`}${tabs}<span style="flex:1"></span><span class="tm">ลากรูปไปช่องอื่นเพื่อสลับ · คลิกรูปเพื่อเปลี่ยน/ลบ</span><button type="button" class="btn btn-ghost btn-sm" onclick="arrReset()">↺ คืนค่า</button></div>
+    <div class="arr-body"><div class="arr-grid">${p.cells.map(cell).join('')}</div></div>
+    <div class="arr-f"><label><input type="checkbox" ${A.stamp?'checked':''} onchange="ARR.stamp=this.checked"> แก้ชื่อช่องบนลายน้ำรูปที่ย้ายด้วย</label><span style="flex:1"></span><span id="arr-st" class="${ch.length?'':'tm'}" style="font-weight:600">${ch.length?`เปลี่ยน ${ch.length} ช่อง`:'ยังไม่เปลี่ยน'}</span>
+      <button type="button" class="btn btn-ghost" onclick="arrClose()">ยกเลิก</button><button type="button" class="btn btn-primary" id="arr-save" ${ch.length?'':'disabled'} onclick="arrSave()">บันทึก</button></div></div>
+    <div class="arr-pop" id="arr-pop" onclick="if(event.target===this)arrPopClose()"></div>`;
+}
+function arrDragStart(e,id){if(!ARR||ARR.busy)return;ARR.drag=id;try{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',id);}catch(x){}const c=e.currentTarget.closest('.arr-cell');if(c)c.classList.add('dragging');}
+function arrDragEnd(){document.querySelectorAll('#arr-ov .dragging,#arr-ov .over').forEach(n=>n.classList.remove('dragging','over'));}
+function arrDragOver(e){if(!ARR||!ARR.drag)return;e.preventDefault();e.currentTarget.classList.add('over');}
+function arrDrop(e,id){e.preventDefault();const f=ARR&&ARR.drag;if(ARR)ARR.drag=null;arrDragEnd();if(!f||f===id||!ARR.S[f]||!ARR.S[id])return;const S=ARR.S,t=S[f];S[f]=S[id];S[id]=t;arrRender();}
+function arrPop(id){
+  if(!ARR||ARR.busy)return;ARR.cur=id;const s=ARR.S[id],f=arrSecOf(ARR.M,id),im=s.ims[0];
+  const pop=document.getElementById('arr-pop');
+  pop.innerHTML=`<div class="arr-pc">${im?`<div class="arr-pi" style="background-image:url('${esc(arrSrc(im))}')"></div>`:`<div class="arr-pi empty">${s.na?'N/A · '+esc(s.na):'ยังไม่มีรูป'}</div>`}
+    ${s.ims.length>1?`<div class="arr-pth">${s.ims.map((m,i)=>`<span style="background-image:url('${esc(arrSrc(m))}')"><button type="button" title="ลบรูปนี้" onclick="arrDel(${i})">×</button></span>`).join('')}</div>`:''}
+    <div class="arr-pt">ช่อง ${f?f.i+1:''} · ${esc(f?f.c.label:'')}<small>${esc(f?f.x.title:'')}${f&&f.p.l?' · '+esc(f.p.l):''}</small></div>
+    <div class="arr-pa">${s.ims.length===1?`<button type="button" class="btn btn-ghost" style="color:var(--red)" onclick="arrDel(0)">🗑 ลบรูป</button>`:''}${s.na&&!s.ims.length?`<button type="button" class="btn btn-ghost" onclick="arrNaClear()">ยกเลิก N/A</button>`:''}
+      <label class="btn btn-primary" style="cursor:pointer">⬆ ${s.ims.length?'อัปโหลดรูปใหม่แทน':'อัปโหลดรูป'}<input type="file" accept="image/*" style="display:none" onchange="arrPick(this)"></label>
+      <button type="button" class="btn btn-ghost" onclick="arrPopClose()">ปิด</button></div></div>`;
+  pop.classList.add('open');
+}
+function arrPopClose(){const p=document.getElementById('arr-pop');if(p){p.classList.remove('open');p.innerHTML='';}if(ARR)ARR.cur=null;}
+function arrDel(i){const k=ARR.cur,s=ARR.S[k];ARR.S[k]={ims:s.ims.filter((_,n)=>n!==i),na:s.na};arrPopClose();arrRender();}
+function arrNaClear(){const k=ARR.cur;ARR.S[k]={ims:ARR.S[k].ims,na:''};arrPopClose();arrRender();}
+function arrPick(inp){const f=inp.files&&inp.files[0],k=ARR&&ARR.cur;if(!f||!k)return;ARR.S[k]={ims:[{_new:true,file:f,preview:URL.createObjectURL(f)}],na:''};arrPopClose();arrRender();}
+function arrReset(){if(!ARR||ARR.busy)return;Object.keys(ARR.O).forEach(k=>{ARR.S[k]={ims:ARR.O[k].ims.slice(),na:ARR.O[k].na};});arrRender();}
+function arrClose(force){if(!ARR)return;if(ARR.busy&&!force)return;if(!force&&arrChanged().length&&!confirm('ทิ้งการแก้ไขที่ยังไม่บันทึก?'))return;const ov=document.getElementById('arr-ov');if(ov){ov.classList.remove('open');ov.innerHTML='';}ARR=null;}
+// เขียนชื่อช่องใหม่ทับบรรทัดสุดท้ายของลายน้ำ (ตำแหน่งเดียวกับลายน้ำของฟอร์มช่าง — slotRestamp ใน technician-submit.html)
+async function arrRestampBlob(src,oldLabel,newLabel){
+  const res=await fetch(src,{cache:'no-store'});if(!res.ok)throw new Error('โหลดรูปเดิมไม่ได้');const u=URL.createObjectURL(await res.blob());
+  try{
+    const img=await new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src=u;});
+    const W=img.naturalWidth,H=img.naturalHeight,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.drawImage(img,0,0);
+    const clean=x=>String(x||'').replace(/^รูปถ่าย|^รูป/,'').trim(),fs=Math.max(14,Math.round(Math.min(W,H)*0.03));
+    g.font=`600 ${fs}px "Noto Sans Thai","Thonburi",sans-serif`;g.textAlign='left';g.textBaseline='alphabetic';
+    const tw=t=>{const w=g.measureText(t).width;return w>0&&isFinite(w)?w:String(t).length*fs*.55;};
+    const pad=Math.round(fs*0.55),lh=Math.round(fs*1.32),maxLine=W*0.92,base=H-1.7*pad-0.28*lh,right=W-2*pad;
+    const nt=clean(newLabel),ow=Math.min(tw(clean(oldLabel)),maxLine),nw=Math.min(tw(nt),maxLine),x0=Math.max(0,right-Math.max(ow,nw)-pad*0.6),y0=base-lh*0.85;
+    g.fillStyle='#000';g.fillRect(x0,y0,(W-pad)-x0,(H-pad)-y0);
+    g.fillStyle='#fff';g.fillText(nt,right-nw,base,maxLine);
+    const b=await new Promise(r=>c.toBlob(r,'image/jpeg',0.9));c.width=c.height=0;if(!b)throw new Error('แก้ลายน้ำไม่สำเร็จ');return b;
+  }finally{URL.revokeObjectURL(u);}
+}
+function arrUnitLabel(A,sec){
+  const im=sec.phases.flatMap(q=>q.cells).flatMap(c=>A.O[c.id].ims).find(m=>m&&m.unitLabel);
+  return im?im.unitLabel:(sec.key==='site'?'รูปสาขา':slotUnitName(A.M.units,sec.unit));
+}
+// รูปรายเครื่อง PM ใน snapshot (pm.items[].photos = {id,url,slot} · id แถวรูป = 'pm-'+id · slot ในเครื่อง = "<ช่วง>.<ช่อง>")
+function arrPmItem(it,X){
+  const key=it&&it.key;if(!key)return it;const pre=key+'.',C=['before','during','after'],ph={};let touched=false;
+  C.forEach(c=>{ph[c]=((it.photos&&it.photos[c])||[]).slice();});
+  const take=row=>{for(const c of C){const i=ph[c].findIndex(p=>p&&'pm-'+p.id===row);if(i>=0)return ph[c].splice(i,1)[0];}return null;};
+  X.dels.forEach(im=>{if(im.pmItem===key&&take(String(im._row)))touched=true;});
+  X.moved.forEach(([im,to])=>{if(im.pmItem!==key)return;const d=X.rowPatch.get(im._row).data,p=take(String(im._row))||{id:String(im._row).replace(/^pm-/,'')};
+    (ph[d.category]||(ph[d.category]=[])).push({...p,url:d.url,slot:to.slice(pre.length)});touched=true;});
+  X.newRows.forEach(r=>{if(r.data.pmItem!==key)return;(ph[r.data.category]||(ph[r.data.category]=[])).push({id:String(r.id).replace(/^pm-/,''),url:r.url,slot:r.data.slot.slice(pre.length)});touched=true;});
+  const na={...(it.slot_na||{})};X.naCh.forEach(k=>{if(!k.startsWith(pre))return;touched=true;const v=X.S[k].na;if(v)na[k.slice(pre.length)]=v;else delete na[k.slice(pre.length)];});
+  return touched?{...it,photos:ph,slot_na:na}:it;
+}
+function arrApplyTR(tr,X){
+  if(!tr||typeof tr!=='object')return tr;tr={...tr};
+  if(Array.isArray(tr.images)){
+    const del=new Set(X.dels.map(im=>String(im._row))),pat=new Map([...X.rowPatch.values()].map(v=>[String(v.im._row),v.data]));
+    tr.images=tr.images.filter(x=>!(x&&del.has(String(x.id)))).map(x=>x&&pat.has(String(x.id))?{...x,...pat.get(String(x.id))}:x).concat(X.newRows.map(r=>r.data));
+  }
+  if(tr.slots&&typeof tr.slots==='object'){const na={...(tr.slots.na||{})};X.naCh.forEach(k=>{const v=X.S[k].na;if(v)na[k]=v;else delete na[k];});tr.slots={...tr.slots,na};}
+  if(tr.pm&&Array.isArray(tr.pm.items))tr.pm={...tr.pm,items:tr.pm.items.map(it=>arrPmItem(it,X))};
+  tr.adminPhotoEditAt=X.now;tr.adminPhotoEditBy=X.who;
+  return tr;
+}
+async function arrSave(){
+  const A=ARR;if(!A||A.busy)return;const ch=arrChanged();if(!ch.length){arrClose(true);return;}
+  if(typeof guardEdit==='function'&&!guardEdit())return;
+  const j=rptImgJob(A.jobId);if(!j)return;
+  const finalAt=new Map(),origAt=new Map(),moved=[],dels=[],adds=[];
+  Object.keys(A.S).forEach(k=>A.S[k].ims.forEach(im=>{if(im._new)adds.push([im,k]);else finalAt.set(im,k);}));
+  Object.keys(A.O).forEach(k=>A.O[k].ims.forEach(im=>origAt.set(im,k)));
+  origAt.forEach((k,im)=>{const f=finalAt.get(im);if(!f)dels.push(im);else if(f!==k)moved.push([im,f,k]);});
+  const naCh=Object.keys(A.S).filter(k=>A.S[k].na!==A.O[k].na);
+  if(!confirm([`บันทึกการแก้รูป ${A.jobId}?`,moved.length&&`• ย้าย ${moved.length} รูป${A.stamp?' (แก้ชื่อช่องบนลายน้ำ)':''}`,adds.length&&`• รูปใหม่ ${adds.length} รูป`,dels.length&&`• ลบ ${dels.length} รูป`,naCh.length&&`• เปลี่ยน N/A ${naCh.length} ช่อง`].filter(Boolean).join('\n')))return;
+  A.busy=true;const btn=document.getElementById('arr-save'),st=t=>{const e=document.getElementById('arr-st');if(e){e.textContent=t;e.className='';}};if(btn)btn.disabled=true;
+  const X={S:A.S,moved,dels,naCh,rowPatch:new Map(),newRows:[],now:new Date().toISOString(),who:getActorName()};
+  try{
+    const rep=await fetchReportRowForJob(j.id);if(!rep)throw new Error('ไม่พบรายงานช่างของงานนี้');
+    const rid=String(rep.report_id||rep.id),isPm=!!(j.technicianReport&&j.technicianReport.slots&&j.technicianReport.slots.pm);
+    const up=async(blob,name,cat)=>{const fd=new FormData();fd.append('file',blob,name);fd.append('job_id',j.id);fd.append('category',cat);fd.append('token','admin-accounting');
+      const r=await fetch(ACCOUNTING_UPLOAD_ENDPOINT,{method:'POST',body:fd});if(!r.ok)throw new Error('อัปโหลดรูปไม่สำเร็จ: '+(await r.text()).slice(0,200));
+      const d=await r.json().catch(()=>({}));const url=d.url||d.fileUrl||d.publicUrl||'';if(!url)throw new Error('อัปโหลดสำเร็จแต่ไม่ได้รับลิงก์รูป');return url;};
+    let n=0,stampBad=0;
+    for(const [im,to,from] of moved){
+      st(`กำลังย้ายรูป ${++n}/${moved.length}…`);
+      const m=arrCellMeta(A.M,to),{_row,...data}=im;
+      Object.assign(data,{slot:to,slotLabel:m.label,category:m.cat,label:REPORT_IMAGE_LABELS[m.cat]||m.cat,adminMovedAt:X.now,adminMovedBy:X.who},m.phaseLabel?{phaseLabel:m.phaseLabel}:{});
+      if(A.stamp&&im.url){try{const old=im.slotLabel||(arrSecOf(A.M,from)||{c:{}}).c.label||'';
+        const b=await arrRestampBlob(im.url,old,m.label);data.url=await up(b,`${m.cat}_admfix_${Date.now()}.jpg`,m.cat);data.origUrl=im.origUrl||im.url;}
+        catch(e){stampBad++;console.warn('restamp',e);}}
+      X.rowPatch.set(im._row,{im,data});
+    }
+    n=0;
+    for(const [im,to] of adds){
+      st(`กำลังอัปรูปใหม่ ${++n}/${adds.length}…`);
+      const m=arrCellMeta(A.M,to),{blob,w,h}=await rptShrinkPhoto(im.file),url=await up(blob,`${m.cat}_admin_${Date.now()}.jpg`,m.cat);
+      const pid='adm'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),pmKey=isPm&&m.unit?m.unit.id:'',id=pmKey?'pm-'+pid:`${rid}:adm:${pid}`;
+      const data={id,category:m.cat,label:REPORT_IMAGE_LABELS[m.cat]||m.cat,url,storage:'r2',uploadedAt:X.now,width:w,height:h,adminAdded:true,addedBy:X.who,name:im.file.name||'',
+        slot:to,slotLabel:m.label,unitLabel:arrUnitLabel(A,m.sec),unitTpl:m.unit?m.unit.tpl:'',...(m.phaseLabel?{phaseLabel:m.phaseLabel}:{}),...(pmKey?{pmItem:pmKey}:{})};
+      X.newRows.push({id,report_id:rid,job_id:rep.job_id||j.id,category:m.cat,url,data,uploaded_at:X.now,updated_at:X.now});
+    }
+    st('กำลังบันทึก…');
+    for(const {im,data} of X.rowPatch.values()){
+      const r=await fetch(splitUrl('technician_report_images',`?id=eq.${encodeURIComponent(im._row)}`),{method:'PATCH',headers:sbHeaders({'Prefer':'return=representation'}),body:JSON.stringify({category:data.category,url:data.url,data,updated_at:X.now})});
+      if(!r.ok)throw new Error('ย้ายรูปไม่สำเร็จ: '+(await r.text()).slice(0,200));
+      const out=await r.json();if(!Array.isArray(out)||!out.length)throw new Error('ไม่พบรูปบนระบบแล้ว (ช่างอาจเพิ่งส่งรูปชุดใหม่) — ปิดแล้วเปิดรายงานใหม่');
+    }
+    for(const im of dels){
+      const r=await fetch(splitUrl('technician_report_images',`?id=eq.${encodeURIComponent(im._row)}`),{method:'DELETE',headers:sbHeaders()});
+      if(!r.ok)throw new Error('ลบรูปไม่สำเร็จ: '+(await r.text()).slice(0,200));
+    }
+    if(X.newRows.length){const r=await fetch(splitUrl('technician_report_images',''),{method:'POST',headers:sbHeaders({'Prefer':'return=minimal'}),body:JSON.stringify(X.newRows)});
+      if(!r.ok)throw new Error('เพิ่มรูปไม่สำเร็จ: '+(await r.text()).slice(0,200));}
+    // ② report_data
+    const rr=await fetch(splitUrl('technician_reports',`?report_id=eq.${encodeURIComponent(rid)}&select=report_data`),{headers:sbHeaders()});
+    if(!rr.ok)throw new Error('อ่านรายงานไม่สำเร็จ: '+(await rr.text()).slice(0,200));
+    const cur=(await rr.json())[0];
+    if(cur){const rd=arrApplyTR(cur.report_data||{},X);
+      const pr=await fetch(splitUrl('technician_reports',`?report_id=eq.${encodeURIComponent(rid)}`),{method:'PATCH',headers:sbHeaders({'Prefer':'return=minimal'}),body:JSON.stringify({report_data:rd,updated_at:X.now})});
+      if(!pr.ok)throw new Error('บันทึกรายงานไม่สำเร็จ: '+(await pr.text()).slice(0,200));
+      rep.report_data=rd;rep.updated_at=X.now;}
+    // ③ jobs.data.technicianReport
+    const jr=await fetch(splitUrl('jobs',`?id=eq.${encodeURIComponent(j.id)}&select=data`),{headers:sbHeaders()});
+    const jrow=jr.ok?(await jr.json())[0]:null;
+    if(jrow&&jrow.data&&jrow.data.technicianReport&&typeof jrow.data.technicianReport==='object'){
+      const nd={...jrow.data,technicianReport:arrApplyTR(jrow.data.technicianReport,X)};
+      const pj=await fetch(splitUrl('jobs',`?id=eq.${encodeURIComponent(j.id)}`),{method:'PATCH',headers:sbHeaders({'Prefer':'return=minimal'}),body:JSON.stringify({data:nd,updated_at:X.now})});
+      if(!pj.ok)throw new Error('บันทึกงานไม่สำเร็จ: '+(await pj.text()).slice(0,200));
+    }
+    try{await writeAuditLog('admin_arrange_slot_photos','job',j.id,null,{moved:moved.length,added:adds.length,deleted:dels.length,na:naCh.length,stamp:A.stamp,map:moved.map(([im,to,from])=>({row:im._row,from,to}))},null);}catch(e){}
+    arrClose(true);
+    try{await rptAdminRefresh(j.id);}catch(e){}
+    alert(`บันทึกแล้ว ✓${moved.length?`\nย้าย ${moved.length} รูป`:''}${adds.length?`\nรูปใหม่ ${adds.length} รูป`:''}${dels.length?`\nลบ ${dels.length} รูป`:''}${stampBad?`\n⚠️ แก้ลายน้ำไม่ได้ ${stampBad} รูป (ย้ายช่องแล้ว แต่ลายน้ำยังเป็นชื่อเดิม)`:''}\n\nถ้าช่างเปิดฟอร์มค้างไว้ ให้ปิดแล้วเปิดลิงก์ใหม่ก่อนแก้/ส่งงาน`);
+  }catch(e){
+    A.busy=false;if(btn)btn.disabled=false;st('บันทึกไม่สำเร็จ');
+    alert('บันทึกการแก้รูปไม่สำเร็จ: '+(e.message||e)+'\n\nบางส่วนอาจบันทึกไปแล้ว — ปิดหน้าต่างแล้วเปิดรายงานใหม่เพื่อดูสถานะล่าสุด');
+  }
 }
 // ===== PDF รูปถ่ายแบบลูกค้า (2026-11-17) — หน้าตาตามไฟล์ตัวอย่าง "ตัวอย่าง เก็บรูปภาพ PM แอร์/ตู้แช่/ไส้กรอง.xlsx" =====
 // 1 หน้า A4 ต่อ 1 เครื่อง × 1 ช่วง · หัว ID / ประเภท / ชื่อไซต์ / ตัวที่ · ชื่อช่วง · ตาราง 3 คอลัมน์ (ชื่อช่องบน รูปล่าง)
@@ -14983,18 +15238,18 @@ async function approveReport(){
     alert('บันทึกอนุมัติรายงานขึ้น Supabase ไม่สำเร็จ: '+e.message);
   }
 }
-async function returnReportForFix(){
+async function returnReportForFix(noteArg){
   const id=document.getElementById('mrpt-jobid').value;
-  const j=jobs.find(x=>x.id===id);if(!j)return;
+  const j=jobs.find(x=>x.id===id);if(!j)return false;
   const before=clonePlain(j);
-  let note=document.getElementById('mrpt-review-note').value.trim();
+  let note=String(noteArg||document.getElementById('mrpt-review-note').value||'').trim();
   if(!note){
     const entered=await uiPrompt({title:'ส่งกลับแก้ไขรายงาน',label:'ระบุเหตุผลที่ต้องแก้ไข',multiline:true});
-    if(entered===null)return;
+    if(entered===null)return false;
     note=entered.trim()||'ต้องแก้ไขรายงาน';
   }
   document.getElementById('mrpt-review-note').value=note;
-  const x=syncReportFormToJob();if(!x)return;
+  const x=syncReportFormToJob();if(!x)return false;
   const returnedAt=new Date().toISOString();
   x.reportReviewStatus='ต้องแก้ไข';
   x.status='ต้องแก้ไข';
@@ -15013,7 +15268,105 @@ async function returnReportForFix(){
     await writeAuditLog('return_report_for_fix','job',id,before,patchFromDiff(before||{},x),clonePlain(x),{note});
   }catch(e){
     alert('ส่งกลับแก้ไขแล้วในหน้าเว็บ แต่ยังบันทึกขึ้น Supabase ไม่สำเร็จ: '+e.message);
+    return false;
   }
+  return true;
+}
+
+// ===== ส่งกลับแก้ + แจ้ง LINE ช่างที่เลือก (2026-12-01 · ตาม mockups/console-sendback-line-v1.html) =====
+// ส่ง LINE ผ่าน Edge Function tech-portal (action console_*) ด้วย token ที่ล็อกอิน console · ข้อความเดียวกับที่แอดมินตีกลับจาก LINE
+const SB_REASONS=['รูปไม่ครบ','รูปไม่ชัด','ถ่ายป้ายฉลากใหม่','กรอกสาเหตุ/วิธีแก้เพิ่ม','อะไหล่ไม่ตรง','ยังไม่มีลายเซ็นลูกค้า'];
+const SB_LIFF_URL='https://liff.line.me/2012087004-vwA8b0uF';
+var SBK=null;
+async function techPortalCall(action,extra){
+  const {data:{session}}=await sbClient.auth.getSession();
+  const r=await fetch(SUPABASE_URL+'/functions/v1/tech-portal',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_ANON_KEY,'Authorization':'Bearer '+((session&&session.access_token)||'')},body:JSON.stringify({action,...(extra||{})})});
+  const d=await r.json().catch(()=>({}));if(!r.ok||d.error)throw new Error(d.error||('HTTP '+r.status));return d;
+}
+const sbTk=s=>String(s||'').toLowerCase().replace(/[\s\-–—_.()]/g,'');
+const sbHm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+async function sbOpen(){
+  const id=document.getElementById('mrpt-jobid').value,j=jobs.find(x=>x.id===id);if(!j)return;
+  if(typeof guardEdit==='function'&&!guardEdit())return;
+  SBK={id,team:j.team||'',branch:j.branch||'',picked:new Set(),extra:(document.getElementById('mrpt-review-note').value||'').trim(),on:new Set(),people:null,err:'',busy:false,res:null};
+  let ov=document.getElementById('sb-ov');if(!ov){ov=document.createElement('div');ov.id='sb-ov';ov.className='arr-ov';document.body.appendChild(ov);}
+  ov.classList.add('open');sbForm();
+  const me=SBK;
+  try{const d=await techPortalCall('console_line_people');me.people=(d.people||[]).map(p=>({...p,mine:(p.teams||[]).some(t=>sbTk(t)===sbTk(me.team))}));
+    me.people.forEach(p=>{if(p.mine&&p.leader&&p.line)me.on.add(p.id);});
+    me.people.sort((a,b)=>(b.mine-a.mine)||(b.line-a.line)||(b.leader-a.leader)||String(a.name).localeCompare(String(b.name),'th'));}
+  catch(e){me.err=e.message||String(e);me.people=[];}
+  if(SBK===me&&!me.res)sbForm();
+}
+function sbNote(){const r=[...SBK.picked].join(' · '),t=String(SBK.extra||'').trim();return r&&t?r+' — '+t:(r||t);}
+function sbText(){const n=sbNote();return `↩️ งานถูกตีกลับให้แก้\n${SBK.id} · ${SBK.branch}${n?`\nหมายเหตุ: ${n}`:''}\nเปิดงาน: ${SB_LIFF_URL}?job=${encodeURIComponent(SBK.id)}`;}
+function sbTo(){return (SBK.people||[]).filter(p=>p.line&&SBK.on.has(p.id));}
+function sbForm(){
+  const P=SBK.people,mine=(P||[]).filter(p=>p.mine),added=(P||[]).filter(p=>!p.mine&&SBK.on.has(p.id)),other=(P||[]).filter(p=>!p.mine&&p.line&&!SBK.on.has(p.id));
+  const row=p=>`<label class="sb-p${p.line?'':' off'}"><input type="checkbox" ${SBK.on.has(p.id)?'checked':''} ${p.line?'':'disabled'} onchange="sbTick('${esc(p.id)}',this.checked)"><span class="sb-av">${esc(String(p.name||'').replace(/^ช่าง\s*/,'').slice(0,2))}</span><span class="sb-nm">${esc(p.name)}<small>${p.leader?'หัวหน้า · ':''}${p.admin?'แอดมิน LINE · ':''}${esc((p.teams||[]).join(', ')||'ไม่มีทีม')}${p.line?'':' · ยังไม่ผูก LINE'}</small></span></label>`;
+  const ppl=P===null?'<div class="sb-ld">กำลังโหลดรายชื่อช่าง…</div>'
+    :SBK.err?`<div class="sb-ld" style="color:var(--red)">โหลดรายชื่อช่างไม่ได้: ${esc(SBK.err)}<br><span class="tm">ยังส่งกลับได้ แต่จะไม่แจ้ง LINE</span></div>`
+    :`${mine.length?mine.map(row).join(''):`<div class="sb-ld">ยังไม่มีช่างทีม ${esc(SBK.team||'-')} ลงทะเบียน LINE</div>`}${added.map(row).join('')}
+      ${other.length?`<div class="sb-add"><select id="sb-oth"><option value="">＋ ส่งถึงช่าง/ทีมอื่นด้วย…</option>${other.map(p=>`<option value="${esc(p.id)}">${esc(p.name)} · ${esc((p.teams||[]).join(', ')||(p.admin?'แอดมิน':'ไม่มีทีม'))}</option>`).join('')}</select><button type="button" class="btn btn-ghost btn-sm" onclick="sbAdd()">เพิ่ม</button></div>`:''}`;
+  document.getElementById('sb-ov').innerHTML=`<div class="arr-md sb-md">
+    <div class="arr-h"><b>↩ ส่งกลับให้แก้</b><span class="tm">${esc(SBK.id)}${SBK.team?' · '+esc(SBK.team):''}</span><span style="flex:1"></span><button type="button" class="arr-x" onclick="sbClose()" aria-label="ปิด">×</button></div>
+    <div class="sb-b"><div>
+      <div class="sb-l">ต้องแก้อะไร</div>
+      <div class="sb-chips">${SB_REASONS.map(r=>`<button type="button" class="${SBK.picked.has(r)?'on':''}" onclick="sbReason(this)">${esc(r)}</button>`).join('')}</div>
+      <textarea id="sb-note" placeholder="พิมพ์เพิ่ม (ไม่บังคับถ้าเลือกด้านบนแล้ว)" oninput="SBK.extra=this.value;sbUpd()">${esc(SBK.extra)}</textarea>
+      <div class="sb-ppl"><div class="sb-ph"><b>แจ้งใน LINE</b><span style="flex:1"></span><span class="sb-cnt" id="sb-cnt"></span></div>${ppl}</div>
+    </div>
+    <div><div class="sb-l">พรีวิวข้อความใน LINE</div><div class="sb-lp"><div class="sb-lh"><i>P</i>ProFix ช่าง</div><div class="sb-bub" id="sb-bub"></div><div class="sb-tm">ส่งทันทีที่กดปุ่ม</div></div></div></div>
+    <div class="arr-f"><span class="tm" id="sb-sum" style="font-size:12.5px"></span><span style="flex:1"></span><button type="button" class="btn btn-ghost" onclick="sbClose()">ยกเลิก</button><button type="button" class="btn btn-danger" id="sb-go" onclick="sbSend()"></button></div></div>`;
+  sbUpd();
+}
+function sbTick(id,v){if(v)SBK.on.add(id);else SBK.on.delete(id);sbUpd();}
+function sbAdd(){const v=(document.getElementById('sb-oth')||{}).value;if(!v)return;SBK.on.add(v);sbForm();}
+function sbReason(b){const r=b.textContent;if(SBK.picked.has(r))SBK.picked.delete(r);else SBK.picked.add(r);b.classList.toggle('on',SBK.picked.has(r));sbUpd();}
+function sbUpd(){
+  const b=document.getElementById('sb-bub');if(!b||!SBK)return;b.textContent=sbText();
+  const n=sbTo().length,ok=!!sbNote();
+  document.getElementById('sb-cnt').textContent=n?n+' คน':'ไม่แจ้ง';
+  document.getElementById('sb-sum').textContent=ok?'สถานะงานจะเป็น "ต้องแก้ไข" · ช่างเห็นหมายเหตุบนการ์ดงานใน LINE':'เลือกเหตุผลหรือพิมพ์ก่อน';
+  const g=document.getElementById('sb-go');g.textContent=SBK.busy?'กำลังส่ง…':n?`↩ ส่งกลับ + แจ้ง LINE ${n} คน`:'↩ ส่งกลับ (ไม่แจ้ง LINE)';g.disabled=!ok||SBK.busy;
+}
+function sbClose(){if(SBK&&SBK.busy)return;const ov=document.getElementById('sb-ov');if(ov){ov.classList.remove('open');ov.innerHTML='';}SBK=null;}
+async function sbSend(){
+  if(!SBK||SBK.busy)return;const note=sbNote();if(!note)return;
+  const me=SBK,to=sbTo();me.busy=true;sbUpd();
+  const ok=await returnReportForFix(note); // ① สถานะ "ต้องแก้ไข" + หมายเหตุ (ฟังก์ชันเดิม)
+  if(!ok){me.busy=false;if(SBK===me)sbUpd();return;}
+  me.res={t:new Date(),to,results:null,text:sbText(),err:''};sbResult();
+  if(to.length){
+    try{const d=await techPortalCall('console_notify',{jobId:me.id,note,techIds:to.map(p=>p.id),kind:'reject'});me.res.results=d.results||[];if(d.text)me.res.text=d.text;}
+    catch(e){me.res.err=e.message||String(e);me.res.results=to.map(p=>({id:p.id,name:p.name,ok:false,error:me.res.err}));}
+    try{await writeAuditLog('line_notify_job','job',me.id,null,{reviewNote:'ส่ง LINE: '+me.res.results.map(r=>`${r.name} ${r.ok?'✓':'✗'+(r.error?' ('+r.error+')':'')}`).join(' · '),lineText:me.res.text,lineTo:me.res.results},null);}catch(e){}
+  }else me.res.results=[];
+  me.busy=false;if(SBK===me)sbResult();
+}
+async function sbRetry(tid){
+  if(!SBK||SBK.busy)return;const me=SBK,R=me.res;me.busy=true;
+  try{const d=await techPortalCall('console_notify',{jobId:me.id,note:sbNote(),techIds:[tid],kind:'reject'});const r=(d.results||[])[0];
+    if(r){const i=R.results.findIndex(x=>String(x.id)===String(tid));if(i>=0)R.results[i]=r;}
+    try{await writeAuditLog('line_notify_job','job',me.id,null,{reviewNote:'ส่ง LINE ซ้ำ: '+(r?`${r.name} ${r.ok?'✓':'✗'+(r.error?' ('+r.error+')':'')}`:'-'),lineText:d.text||R.text},null);}catch(e){}}
+  catch(e){alert('ส่งซ้ำไม่สำเร็จ: '+(e.message||e));}
+  me.busy=false;if(SBK===me)sbResult();
+}
+function sbResult(){
+  const R=SBK.res,t=sbHm(R.t),rs=R.results,bad=rs&&rs.filter(r=>!r.ok).length,good=rs&&rs.filter(r=>r.ok).length;
+  const title=rs===null?'กำลังส่ง LINE…':!rs.length?'✅ ส่งกลับแล้ว':bad?(good?'⚠️ ส่งแล้วบางส่วน':'⚠️ ส่งกลับแล้ว แต่ LINE ไม่ถึง'):'✅ ส่งกลับ + แจ้ง LINE แล้ว';
+  const rows=rs===null?R.to.map(p=>`<div class="sb-r"><span class="sb-ic wait">…</span><span class="sb-nm">LINE → ${esc(p.name)}</span></div>`).join('')
+    :rs.length?rs.map(r=>`<div class="sb-r"><span class="sb-ic ${r.ok?'ok':'bad'}">${r.ok?'✓':'!'}</span><span class="sb-nm">LINE → ${esc(r.name)}<small>${r.ok?`LINE รับข้อความแล้ว · ${r.at?sbHm(new Date(r.at)):t} น.`:esc(r.error||'ส่งไม่สำเร็จ')}</small></span>${r.ok?'<span class="sb-pill">ส่งถึงแล้ว</span>':`<button type="button" class="btn btn-ghost btn-sm" onclick="sbRetry('${esc(r.id)}')">ส่งซ้ำ</button>`}</div>`).join('')
+    :'<div class="sb-r"><span class="sb-ic wait">–</span><span class="sb-nm">ไม่ได้แจ้ง LINE</span></div>';
+  document.getElementById('sb-ov').innerHTML=`<div class="arr-md sb-md">
+    <div class="arr-h"><b>${title}</b><span class="tm">${esc(SBK.id)} · ${t} น.</span><span style="flex:1"></span>${rs===null?'':'<button type="button" class="arr-x" onclick="sbClose()" aria-label="ปิด">×</button>'}</div>
+    <div class="sb-b"><div>
+      <div class="sb-r"><span class="sb-ic ok">✓</span><span class="sb-nm">สถานะงาน → "ต้องแก้ไข"<small>ช่างเห็นหมายเหตุบนการ์ดงานใน LINE</small></span></div>
+      ${rows}
+      <div class="tm" style="font-size:12px;margin-top:10px">"ส่งถึงแล้ว" = LINE รับข้อความเข้าแชทของช่างแล้ว · LINE ไม่บอกว่าช่างเปิดอ่านหรือยัง · ดูย้อนหลังได้ที่แท็บ "ประวัติ" ของงาน</div>
+    </div>
+    <div>${rs&&rs.length?`<div class="sb-l">ข้อความที่ส่งไป</div><div class="sb-lp"><div class="sb-lh"><i>P</i>ProFix ช่าง</div><div class="sb-bub">${esc(R.text)}</div><div class="sb-tm">${t} น.</div></div>`:''}</div></div>
+    <div class="arr-f"><span style="flex:1"></span>${rs===null?'':'<button type="button" class="btn btn-primary" onclick="sbClose()">ปิด</button>'}</div></div>`;
 }
 
 function setBackupStatus(msg,type=''){
@@ -15635,7 +15988,7 @@ var JOB_HIST_ACT={create_job:['สร้างงานในคิวช่า�
   approve_report:['ผ่านรายงาน','#16a34a'],return_report_for_fix:['ตีกลับให้แก้','#dc2626'],approve_parts_repair:['อนุมัติอะไหล่','#d97706'],close_survey_job:['ปิดงานสำรวจ','#334155'],
   job_status_from_sales:['สถานะจากเอกสารขาย','#64748b'],job_status_after_sales_doc:['สถานะจากเอกสารขาย','#64748b'],
   line_review_approve:['ผ่านรายงาน','#16a34a'],line_review_reject:['ตีกลับให้แก้','#dc2626'],line_review_approve_parts:['อนุมัติอะไหล่','#d97706'],line_review_deny_parts:['ไม่อนุมัติซ่อมต่อ','#334155'],
-  line_admin_patch_job:['เลื่อนนัด/ย้ายทีม','#d97706'],line_admin_note:['บันทึกโน้ต','#7c3aed'],tech_start:['เริ่มงาน','#175FFF'],tech_submit:['ส่งรายงาน','#16a34a']};
+  admin_arrange_slot_photos:['เรียงรูปแยกช่อง','#175FFF'],line_notify_job:['แจ้ง LINE','#06c755'],line_admin_patch_job:['เลื่อนนัด/ย้ายทีม','#d97706'],line_admin_note:['บันทึกโน้ต','#7c3aed'],tech_start:['เริ่มงาน','#175FFF'],tech_submit:['ส่งรายงาน','#16a34a']};
 function reviewedByPill(j){const tr=j&&j.technicianReport||{};if(!tr.reviewedBy||!tr.reviewedAt)return '';const line=/^LINE:/.test(tr.reviewedBy),who=String(tr.reviewedBy).replace(/^LINE:\s*/,'');
   const verb=tr.reviewStatus==='ต้องแก้ไข'?'ตีกลับโดย':tr.reviewStatus==='รอช่างเข้าซ่อม'?'อนุมัติอะไหล่โดย':'ตรวจโดย';
   return `<span class="queue-pill" title="${esc(editedAtText(tr.reviewedAt))}">${verb} ${esc(who)}${line?' <b style="background:#06c755;color:#fff;border-radius:4px;padding:0 4px;font-size:10px">LINE</b>':''}</span>`;}
@@ -15644,12 +15997,12 @@ async function jobHistoryLoad(id){
   const j=jobs.find(x=>x.id===id)||{};
   const taskIds=liveAdminTasks().filter(t=>sameJob(t.jobId,id)).map(t=>t.id);
   const ids=[id,...taskIds].map(x=>'"'+String(x).replace(/"/g,'')+'"').join(',');
-  const sel='actor_name,device_id,action,created_at,bs:before_data->>status,ps:patch_data->>status,pn:patch_data->>reviewNote,pd:patch_data->>date,bd:before_data->>date,pt:patch_data->>team,bt:before_data->>team';
+  const sel='actor_name,device_id,action,created_at,bs:before_data->>status,ps:patch_data->>status,pn:patch_data->>reviewNote,pd:patch_data->>date,bd:before_data->>date,pt:patch_data->>team,bt:before_data->>team,lt:patch_data->>lineText';
   let rows=[],err='';
   try{const r=await fetch(splitUrl('admin_audit_logs',`?target_id=in.(${encodeURIComponent(ids)})&select=${sel}&order=created_at.desc&limit=80`),{headers:sbHeaders()});if(!r.ok)throw new Error(await r.text());rows=await r.json();}
   catch(e){err='ดูประวัติไม่ได้ (สิทธิ์ไม่พอ หรือเชื่อมต่อไม่ได้)';}
   if(currentDetailJobId!==id)return;
-  const ev=(rows||[]).map(r=>({at:r.created_at,who:String(r.actor_name||'').replace(/^LINE:\s*/,''),src:/^LINE:/.test(r.actor_name||'')||r.device_id==='line'?'line':'web',act:r.action,from:r.ps?(r.bs||''):'',to:r.ps||'',note:r.pn||'',date:r.pd||'',odate:r.bd||'',team:r.pt||'',oteam:r.bt||''}));
+  const ev=(rows||[]).map(r=>({at:r.created_at,who:String(r.actor_name||'').replace(/^LINE:\s*/,''),src:/^LINE:/.test(r.actor_name||'')||r.device_id==='line'?'line':'web',act:r.action,from:r.ps?(r.bs||''):'',to:r.ps||'',note:r.pn||'',date:r.pd||'',odate:r.bd||'',team:r.pt||'',oteam:r.bt||'',lt:r.lt||''}));
   if(j.techStartedAt)ev.push({at:j.techStartedAt,who:j.techStartedBy||'ช่าง',src:'line',act:'tech_start'});
   const tw=j.techStartedBy||j.team||'ช่าง';
   (j.reportRounds||[]).forEach(rd=>{const at=rd&&(rd.submittedAt||rd.at);if(at)ev.push({at,who:tw,src:'tech',act:'tech_submit'});});
@@ -15658,7 +16011,7 @@ async function jobHistoryLoad(id){
   const badge=s=>s==='line'?'<b style="background:#06c755;color:#fff;border-radius:4px;padding:0 5px;font-size:10px;margin-left:4px">LINE</b>':s==='tech'?'<b style="background:#fff3e0;color:#b45309;border-radius:4px;padding:0 5px;font-size:10px;margin-left:4px">ช่าง</b>':'<b style="background:var(--surface3);color:var(--text2);border-radius:4px;padding:0 5px;font-size:10px;margin-left:4px">console</b>';
   box.innerHTML=(err?`<div class="tm" style="margin-bottom:8px">${esc(err)}</div>`:'')+(ev.length?ev.map(e=>{const a=JOB_HIST_ACT[e.act]||[e.act,'#94a3b8'];
     const det=[e.to&&e.from!==e.to?`${e.from||'-'} → ${e.to}`:'',e.date&&e.odate!==e.date?`นัด ${e.odate||'-'} → ${e.date}`:'',e.team&&e.oteam!==e.team?`ทีม ${e.oteam||'-'} → ${e.team}`:'',e.note?`โน้ต: ${e.note}`:''].filter(Boolean).join(' · ');
-    return `<div class="d2-ev" style="cursor:default"><span class="d2-evdot" style="background:${a[1]}"></span><span style="flex:1;min-width:0"><b>${esc(a[0])}</b> — ${esc(e.who||'-')}${badge(e.src)}${det?`<div class="tm" style="font-size:12px;margin-top:2px;word-break:break-word">${esc(det)}</div>`:''}</span><span class="tm" style="font-size:11.5px;white-space:nowrap">${esc(editedAtText(e.at))}</span></div>`;}).join(''):'<div class="tm">ยังไม่มีประวัติ</div>');
+    return `<div class="d2-ev" style="cursor:default"><span class="d2-evdot" style="background:${a[1]}"></span><span style="flex:1;min-width:0"><b>${esc(a[0])}</b> — ${esc(e.who||'-')}${badge(e.src)}${det?`<div class="tm" style="font-size:12px;margin-top:2px;word-break:break-word">${esc(det)}</div>`:''}${e.lt?`<details style="margin-top:4px"><summary class="tm" style="font-size:12px;cursor:pointer">ดูข้อความที่ส่ง</summary><div class="sb-bub" style="margin-top:4px;border:1px solid var(--border)">${esc(e.lt)}</div></details>`:''}</span><span class="tm" style="font-size:11.5px;white-space:nowrap">${esc(editedAtText(e.at))}</span></div>`;}).join(''):'<div class="tm">ยังไม่มีประวัติ</div>');
 }
 function openDet(id){
   const j=jobs.find(x=>x.id===id&&!isDeletedRecord(x));if(!j)return;
@@ -19572,6 +19925,7 @@ function startApp(){ try{document.body.dataset.sheetpos=PF_SHEET_POS;}catch(e){}
         <label class="btn btn-ghost" title="อัปโหลดรูปหรือ PDF ใบอนุมัติงาน (เลือกได้หลายไฟล์)">⬆ อัปโหลดใบอนุมัติ<input type="file" multiple accept="image/*,application/pdf,.pdf" style="display:none" onchange="mrptUploadApproval(this.files);this.value=''"></label>
       </div>
       <div class="mrpt-main">
+        <button class="btn btn-danger" onclick="sbOpen()">↩ ส่งกลับแก้</button>
         <button class="btn btn-success" onclick="approveReport()">✓ อนุมัติรายงาน</button>
         <button class="btn btn-primary" onclick="saveReport()">💾 บันทึกรายงาน</button>
         <button class="btn mrpt-close" onclick="closeM('m-report')">ปิด</button>

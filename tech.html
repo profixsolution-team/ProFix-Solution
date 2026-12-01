@@ -85,6 +85,7 @@ svg.i{width:16px;height:16px;flex:0 0 auto;stroke:currentColor;fill:none;stroke-
 .chip{flex:0 0 auto;border:0;border-radius:12px;padding:8px 12px;font-size:13.5px;font-weight:600;background:#fff;color:var(--ink2);display:flex;align-items:center;gap:6px}
 .chip em{font-style:normal;font-size:11.5px;background:#eef1f6;border-radius:6px;padding:0 6px}
 .chip.on{color:#fff}.chip.on em{background:rgba(255,255,255,.25)}
+.qelse{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;font-size:12.5px;color:var(--ink3);margin:-6px 0 10px}.qelse button{border:0;background:#fff;border-radius:10px;padding:6px 10px;font:inherit;font-size:12.5px;font-weight:600;color:var(--today);box-shadow:0 2px 8px rgba(15,23,42,.05)}
 .chip.on.today{background:var(--today)}.chip.on.send{background:var(--send)}.chip.on.late{background:var(--late)}.chip.on.done{background:var(--done)}.chip.on.next{background:var(--next)}
 .filters{background:#fff;border-radius:16px;padding:10px;margin-bottom:12px;display:grid;gap:8px;grid-template-columns:minmax(0,1fr);box-shadow:0 2px 8px rgba(15,23,42,.04)}
 .filters select,.filters input{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:#fff;min-width:0}
@@ -521,7 +522,7 @@ function setTab(t){
   tab=t;render();window.scrollTo(0,0);
   if(t==='hist'&&!hist.jobs&&!hist.loading)loadHist();
 }
-function goCat(k){cat=k;setTab('jobs');}
+function goCat(k){cat=k;q='';setTab('jobs');}
 function tabbar(){
   if(isAdm())return admTabbar();
   const b=(k,ic,l)=>`<button class="tab${tab===k?' on':''}" onclick="setTab('${k}')">${I(ic)}${l}</button>`;
@@ -559,15 +560,25 @@ function viewHome(){
     <div class="h3">ทำก่อน ${first.length?`<a onclick="goCat('${c.late.length?'late':c.today.length?'today':'send'}')">ดูทั้งหมด${I('chev','width:14px;height:14px')}</a>`:''}</div>
     ${first.length?first.map(j=>card(j)).join(''):`<div class="empty">ไม่มีงานค้าง${c.next.length?` · นัดล่วงหน้า ${c.next.length} งาน`:''}</div>`}`;
 }
-function jobsListHtml(){
+// ค้นหาเฉพาะหมวดที่เลือก (2026-12-01) · ตัวเลขบนชิปตอนค้นหา = จำนวนที่เจอในหมวดนั้น · หมวดนี้ไม่เจอ → บอกว่าเจอในหมวดไหน แตะไปได้
+const qMatch=(qq,keys)=>j=>!qq||keys.map(k=>j[k]).join(' ').toLowerCase().includes(qq);
+function qElsewhere(c,cur,order,label,go){
+  const o=order.filter(k=>k!==cur&&c[k].length);
+  return o.length?`<div class="qelse">เจอในหมวดอื่น: ${o.map(k=>`<button onclick="${go(k)}">${esc(label(k))} ${c[k].length}</button>`).join('')}</div>`:'';
+}
+function jobsCats(){
   const c=classify(byKind(jobs,jKind)),qq=q.trim().toLowerCase();
-  const match=j=>!qq||[j.id,j.branch,j.client,j.type,j.ref].join(' ').toLowerCase().includes(qq);
-  const list=qq?[...c.today,...c.send,...c.late,...c.next,...c.done].filter(match):c[cat];
-  return list.length?list.map(j=>card(j)).join(''):`<div class="empty">${qq?'ไม่พบงานที่ค้นหา':'ไม่มีงานในหมวดนี้'}</div>`;
+  if(qq){const m=qMatch(qq,['id','branch','client','type','ref']);for(const k in c)c[k]=c[k].filter(m);}
+  return c;
+}
+function jobsListHtml(){
+  const c=jobsCats(),qq=q.trim(),list=c[cat]||[];
+  if(list.length)return list.map(j=>card(j)).join('');
+  return `<div class="empty">${qq?`ไม่พบ "${esc(qq)}" ในหมวด${esc(CAT[cat].t)}`:'ไม่มีงานในหมวดนี้'}</div>${qq?qElsewhere(c,cat,CAT_ORDER,k=>CAT[k].t.replace('/ยังไม่เข้า',''),k=>`cat='${k}';onSearch(q)`):''}`;
 }
 function chipsHtml(){
-  const c=classify(byKind(jobs,jKind)),qq=q.trim();
-  return CAT_ORDER.map(k=>`<button class="chip ${k}${!qq&&cat===k?' on':''}" onclick="cat='${k}';q='';render()">${CAT[k].t.replace('/ยังไม่เข้า','')} <em>${c[k].length}</em></button>`).join('');
+  const c=jobsCats();
+  return CAT_ORDER.map(k=>`<button class="chip ${k}${cat===k?' on':''}" onclick="cat='${k}';render()">${CAT[k].t.replace('/ยังไม่เข้า','')} <em>${c[k].length}</em></button>`).join('');
 }
 // พิมพ์ค้นหา → อัปเดตเฉพาะรายการ (ไม่วาดช่องค้นหาใหม่ — พิมพ์ไทยบน iPhone ไม่สะดุด)
 function onSearch(v){q=v;$('jch').innerHTML=chipsHtml();$('jl').innerHTML=jobsListHtml();}
@@ -1155,32 +1166,38 @@ function admViewHome(){
     <div class="h3">ทีม <a style="color:var(--ink3);cursor:default">เรียง: ต้องดูก่อน</a></div>
     ${rows.length?rows.map(card).join(''):'<div class="empty">ยังไม่มีทีม</div>'}`;
 }
-function admGo(k){admCat=k;admTeam=null;admTab='team';admRender();window.scrollTo(0,0);}
-function admOpenTeam(n){admTeam=n;admTab='team';const cc=classify(admJobsOf(n));admCat=cc.late.length?'late':cc.today.length?'today':cc.send.length?'send':'done';admRender();window.scrollTo(0,0);}
+function admGo(k){admCat=k;admQ='';admTeam=null;admTab='team';admRender();window.scrollTo(0,0);}
+function admOpenTeam(n){admTeam=n;admQ='';admTab='team';const cc=classify(admJobsOf(n));admCat=cc.late.length?'late':cc.today.length?'today':cc.send.length?'send':'done';admRender();window.scrollTo(0,0);}
 function admTeamChips(){
   const T=admTeams(),late=n=>classify(byKind(admJobsOf(n),admKind)).late.length;
   const ch=(n,lab,on,badge)=>`<button class="tchip${on?' on':''}" onclick="admTeam=${n===null?'null':`'${esc(n)}'`};admQ='';admRender()">${esc(lab)}${badge?`<i>${badge}</i>`:''}</button>`;
   const allLate=classify(admJobsOf(null)).late.length;
   return `<div class="tchips">${ch(null,'ทุกทีม',admTeam===null||admTeam===undefined,allLate)}${T.map(t=>ch(t.name,tShort(t.name),admTeam===t.name,late(t.name))).join('')}</div>`;
 }
-function admListHtml(){
+const ADM_SEG={today:'นัดวันนี้',send:'ต้องส่ง',late:'เลยนัด',done:'รอตรวจ',next:'นัดล่วงหน้า'};
+function admCats(){
   const L=byKind(admTeam==null?admJobsOf(null):admJobsOf(admTeam),admKind),c=classify(L),qq=admQ.trim().toLowerCase();
-  const list=qq?[...c.late,...c.today,...c.send,...c.done,...c.next].filter(j=>[j.id,j.branch,j.client,j.type,j.ref,j.team].join(' ').toLowerCase().includes(qq)):c[admCat]||[];
-  return list.length?list.map(admCard).join(''):`<div class="empty">${qq?'ไม่พบงานที่ค้นหา':'ไม่มีงานในหมวดนี้'}</div>`;
+  if(qq){const m=qMatch(qq,['id','branch','client','type','ref','team']);for(const k in c)c[k]=c[k].filter(m);}
+  return c;
 }
+function admListHtml(){
+  const c=admCats(),qq=admQ.trim(),list=c[admCat]||[];
+  if(list.length)return list.map(admCard).join('');
+  return `<div class="empty">${qq?`ไม่พบ "${esc(qq)}" ในหมวด${esc(ADM_SEG[admCat]||'')}`:'ไม่มีงานในหมวดนี้'}</div>${qq?qElsewhere(c,admCat,['late','today','send','done','next'],k=>ADM_SEG[k],k=>`admCat='${k}';admRender()`):''}`;
+}
+function admSegHtml(){const c=admCats();return ['today','send','late','done'].map(k=>`<button class="${admCat===k?'on':''}" style="--c:var(--${k})" onclick="admCat='${k}';admRender()"><b>${c[k].length}</b>${ADM_SEG[k]}</button>`).join('');}
 function admViewTeam(){
   if(admTeam===undefined)admTeam=null;
   const L0=admTeam==null?admJobsOf(null):admJobsOf(admTeam),L=byKind(L0,admKind),c=classify(L);
-  const sg=(k,l)=>`<button class="${admCat===k&&!admQ?'on':''}" style="--c:var(--${k})" onclick="admCat='${k}';admQ='';admRender()"><b>${c[k].length}</b>${l}</button>`;
   const ppl=admTeam!=null?(ADM.teams.find(t=>t.name===admTeam)||{}).people||[]:[];
   const lead=ppl.find(p=>p.leader&&p.phone)||ppl.find(p=>p.phone);
   return `<div class="tbar"><b>${admTeam==null?'งานทุกทีม':esc(tLabel(admTeam))}</b>${admTeam!=null&&admTeam!==''?`<button class="ibtn" onclick="asTeamGo(admTeam)" aria-label="ดูแบบช่างทีมนี้">${I('eye')}</button>`:''}${lead?`<a class="ibtn" href="${telHref(lead.phone)}" aria-label="โทรหัวหน้าทีม">${I('phone')}</a>`:''}<button class="ibtn rf" onclick="loadAdmin(true)" aria-label="รีเฟรช">${I('refresh')}</button></div>
     ${admTeamChips()}
     ${kindSeg(admKind,'setAdmKind',L0)}
-    <div class="seg4">${sg('today','นัดวันนี้')}${sg('send','ต้องส่ง')}${sg('late','เลยนัด')}${sg('done','รอตรวจ')}</div>
-    <div class="search">${I('srch')}<input id="aq" type="search" placeholder="ค้นหา PR / สาขา${admTeam==null?' / ทีม':''}" value="${esc(admQ)}" oninput="admQ=this.value;$('ajl').innerHTML=admListHtml()"></div>
+    <div class="seg4" id="aseg">${admSegHtml()}</div>
+    <div class="search">${I('srch')}<input id="aq" type="search" placeholder="ค้นหา PR / สาขา${admTeam==null?' / ทีม':''}" value="${esc(admQ)}" oninput="admQ=this.value;$('aseg').innerHTML=admSegHtml();$('ajl').innerHTML=admListHtml()"></div>
     <div id="ajl" style="margin-top:12px">${admListHtml()}</div>
-    ${c.next.length&&!admQ?`<div class="mnote">นัดล่วงหน้า ${c.next.length} งาน — ค้นหาด้วย PR/สาขาเพื่อดู</div>`:''}`;
+    ${c.next.length&&admCat!=='next'?`<div class="mnote" style="cursor:pointer" onclick="admCat='next';admRender()">นัดล่วงหน้า ${c.next.length} งาน — แตะเพื่อดู</div>`:''}`;
 }
 function admCard(j){
   const k=catOf(j),od=overDays(j);
