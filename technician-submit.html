@@ -300,6 +300,30 @@ body.pm-t2 #pm-wrap{display:none!important;}
 .icam-shot:active{background:#fff}
 .icam-alt{width:84px;border:0;background:transparent;color:#cbd5e1;font:inherit;font-size:12px;line-height:1.3}
 .icam-sp{width:84px}
+/* ถ่ายต่อเนื่อง + ดูรูปเต็มจอ + แถบรูปค้าง (2026-12-01) */
+.icam-top{align-items:flex-start}.icam-nm{flex:1;min-width:0}.icam-nm b{display:block;font-size:15px}.icam-nm small{display:block;font-weight:400;font-size:12px;color:#cbd5e1;margin-top:1px}
+.icam-seq{display:flex;gap:3px;margin-top:7px}.icam-seq:empty{display:none}.icam-seq i{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.25)}.icam-seq i.d{background:var(--green)}.icam-seq i.c{background:#fff}
+.icam-ex{position:absolute;right:12px;top:calc(96px + env(safe-area-inset-top));width:84px;height:84px;border-radius:10px;border:2px solid #fff;background:#334 center/cover;display:none;align-items:flex-end;padding:3px;z-index:2}
+.icam-ex i{font-style:normal;font-size:10px;color:#fff;text-shadow:0 1px 2px #000}
+.icam-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:3}
+.icam-toast{position:absolute;left:50%;bottom:calc(122px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(15,30,20,.92);border:1px solid var(--green);color:#fff;border-radius:12px;padding:8px 13px;font-size:13px;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .3s;pointer-events:none;z-index:3}
+.icam-lr{width:84px;display:flex;justify-content:center;flex:none}
+.icam-last{width:58px;height:58px;border-radius:10px;border:2px solid #fff;background:#222 center/cover;padding:0}
+.icam-side{display:flex;flex-direction:column;gap:8px;width:84px}.icam-side button{border:0;border-radius:10px;background:rgba(255,255,255,.16);color:#fff;font:inherit;font-size:13px;padding:9px 0}
+#zv{position:fixed;inset:0;z-index:400;background:#000;display:flex;flex-direction:column;touch-action:none}
+#zv.hidden{display:none}
+.zv-top{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;color:#fff;font-size:13px}.zv-top>div{flex:1;min-width:0}.zv-top b{display:block;font-size:15px}.zv-top small{display:block;color:#aab4c0}
+.zv-b{width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:18px;flex:none}
+.zv-st{flex:1;min-height:0;overflow:hidden;position:relative;display:flex;align-items:center;justify-content:center;touch-action:none}
+.zv-st img{max-width:100%;max-height:100%;transform-origin:0 0;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;-webkit-touch-callout:none}
+.zv-nav{display:flex;justify-content:space-between;align-items:center;padding:10px 16px calc(14px + env(safe-area-inset-bottom));color:#cbd5e1;font-size:13px}
+.zv-hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.6);color:#fff;border-radius:10px;padding:7px 12px;font-size:13px;white-space:nowrap;pointer-events:none;transition:opacity .6s}
+.sl-seq{display:block;width:100%;border:0;border-radius:12px;padding:11px 12px;margin:0 0 10px;background:var(--accent);color:#0d1117;font:inherit;font-weight:700;font-size:15px;text-align:left}.sl-seq small{display:block;font-weight:500;font-size:12px;opacity:.8}
+#up-pill{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translateX(-50%);z-index:250;border-radius:20px;padding:7px 14px;font-size:12.5px;font-weight:600;box-shadow:0 4px 18px rgba(0,0,0,.5);white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis;border:1px solid var(--border2);background:var(--surface2);color:var(--text)}
+#up-pill.err{background:var(--red-dim);border-color:var(--red);color:#fff}
+#up-pill.hidden{display:none}
+.ph-tw{position:absolute;left:4px;top:4px;background:rgba(210,153,34,.95);color:#111;border-radius:5px;font-size:10px;font-weight:700;padding:0 4px;font-style:normal;pointer-events:none}
+.thumb img,.pm-th img{cursor:zoom-in}
 .sl-pop{position:fixed;inset:0;z-index:260;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
 .sl-pop-in{width:100%;max-width:560px;max-height:92vh;overflow-y:auto;background:var(--surface);border-radius:20px 20px 0 0;padding:14px 16px 22px}
 .sl-pop-h{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px}.sl-pop-h>div,.sl-pop-h>b{flex:1}.sl-pop-h b{font-size:16px;display:block}.sl-pop-h small{font-size:12px;color:var(--text2)}.sl-pop-h button{border:0;background:var(--surface2);color:var(--text);width:32px;height:32px;border-radius:9px;font-size:15px;flex:none}
@@ -1300,18 +1324,22 @@ async function saveLocalDraftNow(){
   try{
     const prefix=localDraftKey()+':';
     const local=[];
-    for(const cat of Object.keys(photos)) for(const p of photos[cat]) if(!p.existing && p.status==='ready' && (p.compressed||p.file)) local.push({cat,p});
-    const draft={ v:1, savedAt:new Date().toISOString(), fields:{}, checks:{}, parts:techPartRows, photoIds:local.map(x=>x.p.id) };
+    // กันรูปหาย (2026-12-01): รูปจากกล้องในหน้าที่ยังบีบอัดไม่เสร็จ เก็บไฟล์ดิบไว้ก่อน (raw) · เปิดหน้าใหม่ = บีบอัด+ลายน้ำให้อีกรอบ
+    for(const cat of Object.keys(photos)) for(const p of photos[cat]) if(!p.existing && (p.compressed||p.file) && (p.status==='ready' || (p.status==='compressing'&&p.file&&/^cam-\d+\.jpg$/.test(p.file.name||'')))) local.push({cat,p});
+    // รูป PM รายเครื่องที่ยังอัปไม่สำเร็จ (มีไฟล์ในหน่วยความจำ) → เก็บด้วย · เดิมร่างเก็บเฉพาะรูปที่อัปแล้ว รูปค้างหายถ้าไลน์ปิดหน้า
+    const pmPend=[]; (pmItems||[]).forEach(it=>['before','during','after'].forEach(c=>(it.photos?.[c]||[]).forEach(p=>{ if(p&&!p.url&&p.blob instanceof Blob) pmPend.push({it,c,p}); })));
+    const draft={ v:1, savedAt:new Date().toISOString(), fields:{}, checks:{}, parts:techPartRows, photoIds:local.map(x=>x.p.id), pmPending:pmPend.map(x=>x.p.id) };
     draft.pm=pmSnapshot(); draft.slots=slotSnapshot();
     LOCAL_DRAFT_FIELDS.forEach(id=>{ const el=document.getElementById(id); if(el) draft.fields[id]=el.value; });
     LOCAL_DRAFT_CHECKS.forEach(id=>{ const el=document.getElementById(id); if(el) draft.checks[id]=!!el.checked; });
     localStorage.setItem(localDraftKey(), JSON.stringify(draft));
     // รูป: เขียนเฉพาะที่ยังไม่มีใน DB + ลบรูปที่ช่างลบออกแล้ว
     await draftDbDo('readwrite', st=>{
-      const keep=new Set(local.map(x=>prefix+x.p.id));
+      const keep=new Set([...local.map(x=>prefix+x.p.id), ...pmPend.map(x=>prefix+'pm:'+x.p.id)]);
       const rq=st.getAllKeys();
       rq.onsuccess=()=>{ (rq.result||[]).forEach(k=>{ if(String(k).startsWith(prefix)&&!keep.has(k)) st.delete(k); }); };
-      local.forEach(({cat,p})=>{ if(!p._localSaved){ st.put({cat,id:p.id,blob:p.compressed||p.file,width:p.width||0,height:p.height||0,fileKey:p.fileKey||'',name:p.file?.name||'',slot:p.slot||'',takenAt:p.takenAt||'',timeSrc:p.timeSrc||''}, prefix+p.id); p._localSaved=true; } });
+      local.forEach(({cat,p})=>{ const lv=p.status==='ready'?'ready':'raw'; if((p._localSaved===true?'ready':p._localSaved)!==lv){ st.put({cat,id:p.id,blob:lv==='raw'?p.file:(p.compressed||p.file),raw:lv==='raw',lm:Number(p.file?.lastModified)||0,width:p.width||0,height:p.height||0,fileKey:p.fileKey||'',name:p.file?.name||'',slot:p.slot||'',takenAt:p.takenAt||'',timeSrc:p.timeSrc||'',timePicked:!!p.timePicked}, prefix+p.id); p._localSaved=lv; } });
+      pmPend.forEach(({it,c,p})=>{ if(!p._localSaved){ st.put({pm:true,itemKey:it.key||'',assetId:it.asset_id||'',cat:p.upCat||c,id:p.id,blob:p.blob,slot:p.slot||'',takenAt:p.takenAt||'',timeSrc:p.timeSrc||'',timePicked:!!p.timePicked,rev:p.rev||0}, prefix+'pm:'+p.id); p._localSaved=true; } });
     }).catch(e=>console.warn('local draft photos save failed',e));
     const hint=document.getElementById('local-draft-hint');
     if(hint){ hint.textContent='💾 บันทึกร่างในเครื่องอัตโนมัติ '+new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})+' น.'; hint.style.display=''; }
@@ -1319,10 +1347,11 @@ async function saveLocalDraftNow(){
 }
 async function clearLocalDraft(){
   try{ localStorage.removeItem(localDraftKey()); }catch(e){}
+  try{ Object.values(photos).forEach(a=>(a||[]).forEach(p=>{ if(p) p._localSaved=false; })); (pmItems||[]).forEach(it=>['before','during','after'].forEach(c=>(it.photos?.[c]||[]).forEach(p=>{ if(p) p._localSaved=false; }))); }catch(e){} // ลบในเครื่องแล้ว → รูปที่ยังค้างต้องเขียนใหม่รอบหน้า
   try{ const prefix=localDraftKey()+':'; await draftDbDo('readwrite', st=>{ const rq=st.getAllKeys(); rq.onsuccess=()=>(rq.result||[]).forEach(k=>{ if(String(k).startsWith(prefix)) st.delete(k); }); }); }catch(e){}
 }
 async function restoreLocalDraft(){
-  let draft=null;
+  let draft=null; const rawRedo=[];
   try{ draft=JSON.parse(localStorage.getItem(localDraftKey())||'null'); }catch(e){}
   if(draft&&draft.v===1){
     const serverStamp=Math.max(Date.parse(jobData?.technicianReport?.draftSavedAt||'')||0, Date.parse(jobData?.techSubmittedAt||'')||0, Date.parse(jobData?.technicianReport?.returnedForFixAt||'')||0, Date.parse(jobData?.technicianReport?.adminPhotoEditAt||'')||0); // adminPhotoEditAt = แอดมินเรียงรูปใน console (2026-12-01) → ร่างในเครื่องที่เก่ากว่าใช้ไม่ได้
@@ -1334,17 +1363,31 @@ async function restoreLocalDraft(){
       if(draft.pm&&pmCtx&&draft.pm.visit_id===pmCtx.visit.id){ pmApplySnapshot(draft.pm); pmRender(); pmSignRender(); }
       if(draft.slots) slotApplySnapshot(draft.slots);
       try{ toggleNoParts(); }catch(e){}
-      let restored=0;
+      let restored=0, pmRestored=0;
       try{
         const prefix=localDraftKey()+':';
         const rows=await draftDbDo('readonly', st=>st.getAll());
         (rows||[]).forEach(r=>{
+          if(r&&r.pm){ // รูป PM ที่ยังอัปไม่สำเร็จ → ใส่คืนเครื่องเดิม แล้วอัปต่อ
+            if(!r.blob||!pmCtx||!(draft.pmPending||[]).includes(r.id)) return;
+            const it=pmItemOf(r.itemKey)||(r.assetId?pmItemOf(r.assetId):null); if(!it) return;
+            it.photos=it.photos||{}; const arr=it.photos[r.cat]=it.photos[r.cat]||[];
+            if(['before','during','after'].some(c=>(it.photos[c]||[]).some(p=>p&&p.id===r.id))) return;
+            arr.push({ id:r.id, blob:r.blob, dataUrl:URL.createObjectURL(r.blob), status:'error', upCat:r.cat, _localSaved:true, ...(r.slot?{slot:r.slot}:{}), ...(r.rev?{rev:r.rev}:{}), ...(r.takenAt?{takenAt:r.takenAt,timeSrc:r.timeSrc||'',timePicked:!!r.timePicked}:{}) });
+            pmRestored++; return;
+          }
           if(!r||!r.blob||!photos[r.cat]||!(draft.photoIds||[]).includes(r.id)) return;
           if(photos[r.cat].some(p=>p.id===r.id)) return;
+          if(r.raw){ // ไฟล์ดิบจากกล้องในหน้า (หน้าปิดไปก่อนบีบอัดเสร็จ) → บีบอัด+ลายน้ำใหม่
+            const file=new File([r.blob], r.name||('cam-'+(r.lm||Date.now())+'.jpg'), {type:'image/jpeg', lastModified:r.lm||Date.now()});
+            const e={ id:r.id, file, fileKey:r.fileKey, compressed:null, dataUrl:null, status:'compressing', _localSaved:'raw', ...(r.slot?{slot:r.slot}:{}) };
+            photos[r.cat].push(e); rawRedo.push({cat:r.cat,e}); restored++; return;
+          }
           photos[r.cat].push({ id:r.id, file:null, fileKey:r.fileKey, compressed:r.blob, dataUrl:URL.createObjectURL(r.blob), width:r.width, height:r.height, status:'ready', _localSaved:true, ...(r.slot?{slot:r.slot}:{}), ...(r.takenAt?{takenAt:r.takenAt,timeSrc:r.timeSrc||''}:{}) });
           restored++;
         });
       }catch(e){ console.warn('local draft photos restore failed', e); }
+      if(pmRestored){ try{ pmRender(); }catch(e){} setTimeout(()=>pmRetryFailed(),800); restored+=pmRestored; }
       const t=new Date(draft.savedAt).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
       const bar=document.getElementById('local-draft-bar');
       if(bar){ bar.innerHTML=`♻️ กู้คืนข้อมูลที่กรอกค้างไว้ในเครื่องนี้ (${esc(t)} น.${restored?` · รูป ${restored} รูป`:''}) <button type="button" onclick="discardLocalDraft()" style="margin-left:6px;border:1px solid currentColor;background:transparent;color:inherit;border-radius:8px;padding:2px 8px;font:inherit;font-size:12px;">ทิ้งร่างนี้</button>`; bar.style.display=''; }
@@ -1352,6 +1395,18 @@ async function restoreLocalDraft(){
   }
   if(slotOn()) slotRender();
   localDraftEnabled=true;
+  if(rawRedo.length) setTimeout(()=>rawRedoRun(rawRedo),0);
+}
+// รูปดิบที่กู้คืน → บีบอัด+ลายน้ำ (ช่องรูป) หรือบีบอัดอย่างเดียว (ฟอร์มแบบเดิม) เหมือนตอนถ่าย
+async function rawRedoRun(list){
+  for(const {cat,e} of list){
+    try{
+      if(e.slot){ const f=slotFind(e.slot); if(!f) throw new Error('no slot'); const ti=await photoTimeInfo(e.file); const r=await slotCompress(e.file, slotStampLines(f,ti)); Object.assign(e,{ compressed:r.blob, dataUrl:r.dataUrl, width:r.width, height:r.height, status:'ready', takenAt:ti.at.toISOString(), timeSrc:ti.src }); }
+      else { const r=await compressImage(e.file); Object.assign(e,{ compressed:r.blob, dataUrl:r.dataUrl, width:r.width, height:r.height, status:'ready' }); }
+    }catch(err){ console.warn('raw photo redo', err); e.status='error'; }
+    try{ if(e.slot) slotRender(); else renderThumbs(cat); }catch(_){}
+  }
+  scheduleLocalDraftSave();
 }
 async function discardLocalDraft(){
   if(!confirm('ทิ้งข้อมูลที่กรอกค้างไว้ในเครื่อง แล้วเริ่มจากข้อมูลบนระบบ?')) return;
@@ -1653,7 +1708,7 @@ function slotOpen(id){
   const ps=slotPhotosOf(id), na=(slotState.na||{})[id], ex=f.s.ex?SLOT_EX_BASE+f.s.ex+'.jpg':'';
   const box=document.getElementById('slot-pop');
   box.innerHTML=`<div class="sl-pop-in"><div class="sl-pop-h"><div style="min-width:0"><b>${esc(f.label)}</b><small>${esc(f.unitLabel)}${f.p?' · '+esc(f.p.l):''}${f.s.opt?' · ไม่บังคับ':''}</small></div><button type="button" onclick="slotPopClose()">✕</button></div>
-    ${ps.length?`<div class="sl-mine">${ps.map(p=>`<span><img src="${esc(p.dataUrl||p.url)}" onclick="window.open(this.src,'_blank')">${p.status==='compressing'?'<i>...</i>':''}<button type="button" onclick="slotRemove('${p.id}')">×</button></span>`).join('')}</div>`:''}
+    ${ps.length?`<div class="sl-mine" data-zv data-zt="${esc(f.label)}" data-zs="${esc(f.unitLabel)}">${ps.map(p=>`<span><img src="${esc(p.dataUrl||p.url)}" onclick="zvFrom(this)">${phTimeBadge(p)}${p.status==='compressing'?'<i>...</i>':''}<button type="button" onclick="slotRemove('${p.id}')">×</button></span>`).join('')}</div>`:''}
     ${ex?`<div class="sl-exbig" style="background-image:url('${esc(ex)}')"><i>รูปตัวอย่าง</i></div>`:''}
     ${f.s.tip?`<div class="sl-tip">💡 ${esc(f.s.tip)}</div>`:''}
     ${na?`<div class="sl-tip" style="color:var(--yellow)">ตั้งเป็น N/A แล้ว: ${esc(na)} <button type="button" class="sl-lnk" onclick="slotNA('${id}',false)">ยกเลิก N/A</button></div>`:''}
@@ -1691,16 +1746,28 @@ async function slotGeoWait(ms){ const wasBusy=slotGeoBusy; slotGeoRefresh(); if(
 async function readPhotoExif(file){
   try{
     const buf=await file.slice(0, 256*1024).arrayBuffer(); const v=new DataView(buf);
-    if(v.byteLength<4||v.getUint16(0)!==0xFFD8) return null; // ไม่ใช่ JPEG (HEIC/PNG/ภาพแคป) → ไม่มีข้อมูล
-    let o=2;
-    while(o+4<=v.byteLength){
-      const m=v.getUint16(o), len=v.getUint16(o+2);
-      if(m===0xFFE1 && o+10<=v.byteLength && v.getUint32(o+4)===0x45786966){ return parseExifTiff(v, o+10); }
-      if((m&0xFF00)!==0xFF00 || m===0xFFDA) break;
-      o+=2+len;
+    if(v.byteLength>=4&&v.getUint16(0)===0xFFD8){
+      let o=2;
+      while(o+4<=v.byteLength){
+        const m=v.getUint16(o), len=v.getUint16(o+2);
+        if(m===0xFFE1 && o+10<=v.byteLength && v.getUint32(o+4)===0x45786966){ const r=parseExifTiff(v, o+10); if(r&&r.taken) return r; break; }
+        if((m&0xFF00)!==0xFF00 || m===0xFFDA) break;
+        o+=2+len;
+      }
     }
+    // ไม่ใช่ JPEG (HEIC จาก iPhone ฯลฯ) หรือหาในหัว JPEG ไม่เจอ → ค้นหา "Exif\0\0"+หัว TIFF ในไฟล์ (2026-12-01 · สูงสุด 4MB)
+    const big=file.size>buf.byteLength?await file.slice(0, Math.min(file.size, 4*1024*1024)).arrayBuffer():buf;
+    const t=exifScan(new Uint8Array(big)); if(t>=0) return parseExifTiff(new DataView(big), t);
   }catch(e){}
   return null;
+}
+function exifScan(u){
+  for(let i=0;i+10<u.length;i++){
+    if(u[i]===0x45&&u[i+1]===0x78&&u[i+2]===0x69&&u[i+3]===0x66&&u[i+4]===0&&u[i+5]===0){
+      const a=u[i+6], b=u[i+7]; if((a===0x49&&b===0x49&&u[i+8]===0x2A&&u[i+9]===0)||(a===0x4D&&b===0x4D&&u[i+8]===0&&u[i+9]===0x2A)) return i+6;
+    }
+  }
+  return -1;
 }
 function parseExifTiff(v, t){
   const le=v.getUint16(t)===0x4949, u16=o=>v.getUint16(o,le), u32=o=>v.getUint32(o,le);
@@ -1748,25 +1815,95 @@ let slotPickSrc='cam'; // ปุ่มที่ช่างกด: cam = ถ่�
 // ปัญหา: ใน LINE (แอนดรอยด์) ปุ่ม <input capture> เปิดแอปกล้องแยก → ระบบปิดหน้าเว็บทิ้งระหว่างถ่าย → กลับมาหน้าโหลดใหม่ รูปที่ถ่ายหาย
 // แก้: เปิดกล้องในหน้าเว็บเอง (getUserMedia แบบเดียวกับสแกน QR) ไม่ออกจากหน้า · เปิดไม่ได้ → ปุ่ม "ใช้กล้องของมือถือ" (แบบเดิม)
 let icamStream=null, icamFail=false, icamIdle=null;
+// ---------- ถ่ายต่อเนื่อง (2026-12-01 · ตาม mockups/tech-photo-upload-v1.html) ----------
+// กด "📷 ถ่ายต่อเนื่อง" ครั้งเดียว → กดชัตเตอร์ทีละรูป ระบบใส่ช่องที่ยังว่างให้ตามลำดับ แล้วเลื่อนไปช่องถัดไปเอง ไม่ต้องเปิด/ปิดหน้าต่างทุกช่อง
+// ใช้เฉพาะรูปรายเครื่องในฟอร์ม PM (ผู้ใช้ 2026-12-01: งานทั่วไปไม่เปลี่ยน) · โค้ด kind 'slot'/'legacy' ยังรองรับไว้ แต่ไม่มีปุ่มเรียก
+let CS=null; // { kind:'slot'|'pm'|'legacy', keys:[ช่อง], i, st:{ช่อง:'p'|'na'}, it, cat, shots:[{src,t}] }
+function camSeqStartPm(){
+  const it=pmCur; if(!it) return; const keys=pmBulkRows(it).map(r=>r.k);
+  if(!keys.length) return tsToast('ช่วงนี้ถ่ายครบแล้ว',1500);
+  CS={ kind:'pm', it, keys, i:0, st:{}, shots:[] }; slotCamOpen(true);
+}
+function camSeqInfo(){
+  const c=CS; if(!c) return null;
+  if(c.kind==='legacy') return { label:'📷 '+(CAT_LABEL[c.cat]||'รูป'), sub:c.shots.length?`ถ่ายแล้ว ${c.shots.length} รูป · กดชัตเตอร์ต่อได้เลย`:'กดชัตเตอร์ได้เรื่อย ๆ ไม่ต้องกดตกลง', ex:'' };
+  const k=c.keys[c.i]; if(k==null) return { label:'ครบแล้ว ✓', sub:'', ex:'' };
+  let label=k, sub='', ex='';
+  if(c.kind==='slot'){ const f=slotFind(k); if(f){ label=f.label; sub=f.unitLabel+(f.p?' · '+f.p.l:'')+(f.s.opt?' · ไม่บังคับ':''); ex=f.s.ex?SLOT_EX_BASE+f.s.ex+'.jpg':''; } }
+  else { const f=pmSlotFind(c.it,k); if(f){ label=f.s.l; sub=pmItemName(c.it)+' · '+f.p.l+(f.s.opt?' · ไม่บังคับ':''); ex=f.s.ex?SLOT_EX_BASE+f.s.ex+'.jpg':''; } }
+  return { label:String(label).replace(/^รูปถ่าย|^รูป/,'').trim(), sub:`ช่อง ${c.i+1}/${c.keys.length} · ${sub}`, ex };
+}
+function icamUi(){
+  const g=id=>document.getElementById(id), t=g('icam-t'), s=g('icam-s'), pr=g('icam-prog'), ex=g('icam-ex'), L=g('icam-l'), R=g('icam-r'); if(!t) return;
+  if(!CS){ t.textContent=slotCamLabel(); s.textContent=''; pr.innerHTML=''; ex.style.display='none';
+    L.innerHTML='<button type="button" class="icam-alt" onclick="slotCamNative()">ใช้กล้อง<br>ของมือถือ</button>'; R.innerHTML=''; return; }
+  const inf=camSeqInfo(); t.textContent=inf.label; s.textContent=inf.sub;
+  pr.innerHTML=CS.keys?CS.keys.map((k,j)=>`<i class="${CS.st[k]?'d':j===CS.i?'c':''}"></i>`).join(''):'';
+  ex.style.display=inf.ex?'flex':'none'; if(inf.ex) ex.style.backgroundImage=`url('${esc(inf.ex)}')`;
+  const last=CS.shots[CS.shots.length-1];
+  L.innerHTML=last?`<button type="button" class="icam-last" style="background-image:url('${esc(last.src)}')" onclick="camSeqZoom()" aria-label="ดูรูปล่าสุด"></button>`:'';
+  R.innerHTML=CS.kind==='legacy'?`<div class="icam-side"><button type="button" onclick="camSeqEnd()">เสร็จ${CS.shots.length?' ('+CS.shots.length+')':''}</button></div>`
+    :'<div class="icam-side"><button type="button" onclick="camSeqSkip()">ข้าม ›</button><button type="button" onclick="camSeqNA()">N/A</button></div>';
+}
+function icamToast(msg){ const e=document.getElementById('icam-toast'); if(!e) return; e.textContent=msg; e.style.opacity=1; clearTimeout(icamToast.t); icamToast.t=setTimeout(()=>{ e.style.opacity=0; },1400); }
+function camSeqZoom(){ if(CS&&CS.shots.length) zvOpen(CS.shots.map(x=>({src:x.src,t:x.t})), CS.shots.length-1); }
+function camSeqNext(){
+  const c=CS; if(!c||!c.keys) return;
+  do{ c.i++; }while(c.i<c.keys.length && c.st[c.keys[c.i]]);
+  if(c.i>=c.keys.length){
+    const left=c.keys.filter(k=>!c.st[k]).length;
+    icamUi(); setTimeout(()=>{ if(CS===c){ camSeqEnd(); tsToast(left?`ถ่ายครบรอบแล้ว · ข้ามไว้ ${left} ช่อง`:'ถ่ายครบทุกช่องแล้ว ✓',2400); } },650);
+    return;
+  }
+  icamUi();
+}
+function camSeqSkip(){ if(CS&&CS.keys){ icamToast('ข้ามไปก่อน กลับมาถ่ายทีหลังได้'); camSeqNext(); } }
+function camSeqNA(){
+  const c=CS; if(!c||!c.keys) return; const k=c.keys[c.i]; if(k==null) return;
+  const r=prompt('เหตุผลที่ไม่มีรูปช่องนี้ (เช่น ไม่มีปั๊มน้ำทิ้ง)','ไม่มีจุดนี้'); if(r===null||CS!==c) return; const why=r.trim()||'ไม่มีจุดนี้';
+  if(c.kind==='slot'){ slotState.na[k]=why; slotRender(); }
+  else { c.it.slot_na=c.it.slot_na||{}; c.it.slot_na[k]=why; if(pmCur===c.it) pmSheetRender(); }
+  scheduleLocalDraftSave(); c.st[k]='na'; icamToast('N/A · '+why); camSeqNext();
+}
+function camSeqEnd(){ const c=CS; CS=null; slotCamClose(); if(c) setTimeout(()=>c.shots.forEach(x=>{ try{ URL.revokeObjectURL(x.src); }catch(e){} }),60000); }
+function camSeqTake(file){
+  const c=CS; if(!c) return; slotPickSrc='cam';
+  const src=URL.createObjectURL(file);
+  if(c.kind==='legacy'){ c.shots.push({src,t:CAT_LABEL[c.cat]||''}); addPhotos(c.cat,[file]); icamToast(`✓ ${c.shots.length} รูป`); icamUi(); return; }
+  const k=c.keys[c.i]; if(k==null) return; const inf=camSeqInfo();
+  c.st[k]='p'; c.shots.push({src,t:inf.label});
+  if(c.kind==='slot') slotAddFiles([file],k); else pmSlotAdd([file],k,c.it);
+  icamToast('✓ '+inf.label); camSeqNext();
+}
 function slotCamLabel(){ try{ if(slotCur.slot){ const f=slotFind(slotCur.slot); return f?f.label:''; } if(pmSlotKey&&pmCur){ const f=pmSlotFind(pmCur,pmSlotKey); return f?f.s.l:''; } }catch(e){} return ''; }
-function slotCamNative(){ slotCamClose(true); slotPickSrc='cam'; document.getElementById('slot-cam').click(); }
+function slotCamNative(){
+  const c=CS; CS=null; slotCamClose(true); slotPickSrc='cam';
+  if(c){ // ถ่ายต่อเนื่องแต่เปิดกล้องในหน้าไม่ได้ → ใช้กล้องของมือถือกับช่องปัจจุบัน
+    if(c.kind==='legacy') return document.getElementById('inp-'+c.cat).click();
+    const k=c.keys[c.i]; if(k==null) return;
+    if(c.kind==='slot'){ slotCur.slot=k; pmSlotKey=''; } else { pmSlotKey=k; slotCur.slot=''; }
+  }
+  document.getElementById('slot-cam').click();
+}
 function icamLive(){ return !!(icamStream && icamStream.getVideoTracks().some(t=>t.readyState==='live')); }
-async function slotCamOpen(){
+async function slotCamOpen(seq){
+  if(!seq) CS=null; // ปุ่มถ่ายทีละช่อง = โหมดปกติ
   slotPickSrc='cam'; slotGeoRefresh(); clearTimeout(icamIdle);
   if(icamFail || !navigator.mediaDevices?.getUserMedia) return slotCamNative();
   let box=document.getElementById('icam');
-  // กล้องยังเปิดค้างจากรูปก่อน (ภายใน 40 วิ) → โชว์ทันที ไม่ต้องเปิดกล้องใหม่ (เปิดกล้องใหม่ทุกครั้งช้า 1-2 วิบนแอนดรอยด์)
+  // กล้องยังเปิดค้างจากรูปก่อน (ภายใน 2 นาที) → โชว์ทันที ไม่ต้องเปิดกล้องใหม่ (เปิดใหม่ช้า 1-2 วิ และไลน์อาจถามสิทธิ์กล้องซ้ำ)
   if(box && icamLive() && document.getElementById('icam-v')){
-    box.querySelector('.icam-top span').textContent=slotCamLabel(); box.className='icam';
+    box.className='icam'; icamUi();
     const v=document.getElementById('icam-v'); if(v.paused) v.play().catch(()=>{}); return;
   }
   slotCamStop();
   if(!box){ box=document.createElement('div'); box.id='icam'; document.body.appendChild(box); }
-  box.innerHTML=`<video id="icam-v" playsinline muted autoplay></video>
-    <div class="icam-top"><button type="button" onclick="slotCamClose()">✕</button><span>${esc(slotCamLabel())}</span></div>
-    <div class="icam-msg" id="icam-msg">กำลังเปิดกล้อง…</div>
-    <div class="icam-bot"><button type="button" class="icam-alt" onclick="slotCamNative()">ใช้กล้อง<br>ของมือถือ</button><button type="button" class="icam-shot" id="icam-shot" onclick="slotCamShot()" aria-label="ถ่ายรูป"></button><span class="icam-sp"></span></div>`;
-  box.className='icam';
+  box.innerHTML=`<video id="icam-v" playsinline muted autoplay></video><div class="icam-flash" id="icam-flash"></div>
+    <div class="icam-top"><button type="button" onclick="camSeqEnd()">✕</button><div class="icam-nm"><b id="icam-t"></b><small id="icam-s"></small><div class="icam-seq" id="icam-prog"></div></div></div>
+    <div class="icam-ex" id="icam-ex"><i>ตัวอย่าง</i></div>
+    <div class="icam-msg" id="icam-msg">กำลังเปิดกล้อง…</div><div class="icam-toast" id="icam-toast"></div>
+    <div class="icam-bot"><div class="icam-lr" id="icam-l"></div><button type="button" class="icam-shot" id="icam-shot" onclick="slotCamShot()" aria-label="ถ่ายรูป"></button><div class="icam-lr" id="icam-r"></div></div>`;
+  box.className='icam'; icamUi();
   try{
     icamStream=await navigator.mediaDevices.getUserMedia({ video:{ facingMode:{ideal:'environment'}, width:{ideal:1600}, height:{ideal:1200} }, audio:false });
     const v=document.getElementById('icam-v'); if(!v||!document.getElementById('icam')?.classList.contains('icam')){ slotCamStop(); return; }
@@ -1779,26 +1916,96 @@ async function slotCamOpen(){
   }
 }
 function slotCamStop(){ clearTimeout(icamIdle); if(icamStream){ icamStream.getTracks().forEach(t=>t.stop()); icamStream=null; } }
-// ปิดหน้ากล้อง: hard = ปิดกล้องจริงทันที · ปกติ = ซ่อนไว้ กล้องค้าง 40 วิ เผื่อถ่ายช่องถัดไป แล้วค่อยปิด
+// ปิดหน้ากล้อง: hard = ปิดกล้องจริงทันที · ปกติ = ซ่อนไว้ กล้องค้าง 2 นาที เผื่อถ่ายช่องถัดไป (เดิม 40 วิ · ไลน์บางเครื่องถามสิทธิ์กล้องทุกครั้งที่เปิดใหม่)
 function slotCamClose(hard){
   const b=document.getElementById('icam');
+  if(hard) CS=null;
   if(hard || !icamLive()){ slotCamStop(); if(b){ b.className='hidden'; b.innerHTML=''; } return; }
   if(b) b.className='hidden';
   const v=document.getElementById('icam-v'); if(v) try{ v.pause(); }catch(e){}
-  clearTimeout(icamIdle); icamIdle=setTimeout(()=>slotCamClose(true), 40000);
+  clearTimeout(icamIdle); icamIdle=setTimeout(()=>slotCamClose(true), 120000);
 }
 async function slotCamShot(){
   const v=document.getElementById('icam-v'); if(!v||!v.videoWidth){ tsToast('กล้องยังไม่พร้อม รอสักครู่',1500); return; }
-  // ย่อตั้งแต่ตอนจับภาพ (ด้านยาวไม่เกิน 1600) แล้วปิดหน้ากล้องทันที — บีบอัด/ลายน้ำทำต่อเบื้องหลัง
+  if(CS&&CS.keys&&CS.keys[CS.i]==null) return;
+  // ย่อตั้งแต่ตอนจับภาพ (ด้านยาวไม่เกิน 1600) — บีบอัด/ลายน้ำทำต่อเบื้องหลัง · ถ่ายทีละช่อง = ปิดหน้ากล้องทันที · ถ่ายต่อเนื่อง = กล้องเปิดค้าง
   const k=Math.min(1,1600/Math.max(v.videoWidth,v.videoHeight));
   const c=document.createElement('canvas'); c.width=Math.round(v.videoWidth*k); c.height=Math.round(v.videoHeight*k); c.getContext('2d').drawImage(v,0,0,c.width,c.height);
-  slotCamClose();
+  const seq=!!CS;
+  if(seq){ const fl=document.getElementById('icam-flash'); if(fl){ fl.style.transition='none'; fl.style.opacity=.8; setTimeout(()=>{ fl.style.transition='opacity .35s'; fl.style.opacity=0; },40); } }
+  else slotCamClose();
   let blob=null; try{ blob=dataUrlToBlob(c.toDataURL('image/jpeg',0.88)); }catch(e){} c.width=c.height=0;
   if(!blob){ tsToast('ถ่ายรูปไม่สำเร็จ ลองใหม่',2000); return; }
-  slotPickSrc='cam';
-  slotAddFiles([new File([blob],'cam-'+Date.now()+'.jpg',{type:'image/jpeg',lastModified:Date.now()})]);
+  const file=new File([blob],'cam-'+Date.now()+'.jpg',{type:'image/jpeg',lastModified:Date.now()});
+  if(seq&&CS) return camSeqTake(file);
+  slotPickSrc='cam'; slotAddFiles([file]);
 }
 document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='hidden' && icamStream) slotCamClose(true); });
+// ---------- ดูรูปเต็มจอ + ซูม (2026-12-01) ----------
+// แตะรูปที่ถ่ายแล้ว → เต็มจอในหน้า (เดิมเปิดแท็บใหม่ ในไลน์มักไม่ขึ้น · หน้าฟอร์มล็อกการถ่างนิ้ว) · ถ่างนิ้ว/แตะ 2 ครั้งซูม · ลากดู · ปัดซ้ายขวาเปลี่ยนรูป
+let ZV=null;
+function zvFrom(el){
+  const box=el.closest('[data-zv]')||el.parentElement; if(!box) return;
+  const imgs=[...box.querySelectorAll('img')].filter(m=>m.getAttribute('src'));
+  zvOpen(imgs.map(m=>({ src:m.getAttribute('src'), t:m.dataset.zt||box.dataset.zt||'', s:box.dataset.zs||'' })), Math.max(0,imgs.indexOf(el)));
+}
+function zvOpen(list,i){
+  list=(list||[]).filter(x=>x&&x.src); if(!list.length) return;
+  let box=document.getElementById('zv');
+  if(!box){ box=document.createElement('div'); box.id='zv'; document.body.appendChild(box);
+    box.innerHTML=`<div class="zv-top"><button type="button" class="zv-b" onclick="zvClose()">✕</button><div><b id="zv-t"></b><small id="zv-s"></small></div></div>
+      <div class="zv-st" id="zv-st"><img id="zv-img" alt=""><div class="zv-hint" id="zv-h">ถ่างนิ้ว หรือแตะ 2 ครั้งเพื่อซูม</div></div>
+      <div class="zv-nav"><button type="button" class="zv-b" id="zv-p" onclick="zvGo(-1)">‹</button><span id="zv-n"></span><button type="button" class="zv-b" id="zv-x" onclick="zvGo(1)">›</button></div>`;
+    zvBind(document.getElementById('zv-st')); document.getElementById('zv-img').onload=()=>zvApply(); }
+  ZV={ list, i:Math.max(0,Math.min(list.length-1,i|0)), s:1, x:0, y:0 };
+  box.className=''; zvShow();
+  const h=document.getElementById('zv-h'); h.style.opacity=1; clearTimeout(zvOpen.t); zvOpen.t=setTimeout(()=>{ h.style.opacity=0; },1600);
+}
+function zvClose(){ const b=document.getElementById('zv'); if(b) b.className='hidden'; ZV=null; }
+function zvShow(){ if(!ZV) return; const it=ZV.list[ZV.i], g=id=>document.getElementById(id);
+  ZV.s=1; ZV.x=0; ZV.y=0; g('zv-img').src=it.src; zvApply();
+  g('zv-t').textContent=String(it.t||'รูป').replace(/^รูปถ่าย|^รูป/,'').trim()||'รูป'; g('zv-s').textContent=it.s||'';
+  const n=ZV.list.length; g('zv-n').textContent=n>1?`${ZV.i+1} / ${n}`:''; g('zv-p').style.visibility=g('zv-x').style.visibility=n>1?'':'hidden'; }
+function zvGo(d){ if(!ZV||ZV.list.length<2) return; ZV.i=(ZV.i+d+ZV.list.length)%ZV.list.length; zvShow(); }
+function zvApply(){ if(!ZV) return; const img=document.getElementById('zv-img'), st=document.getElementById('zv-st'); if(!img||!st) return;
+  const W=st.clientWidth, H=st.clientHeight, iw=img.offsetWidth, ih=img.offsetHeight, ox=img.offsetLeft, oy=img.offsetTop;
+  if(ZV.s<=1.01){ ZV.s=1; ZV.x=0; ZV.y=0; }
+  else { ZV.x=iw*ZV.s>W?Math.min(-ox,Math.max(W-ox-iw*ZV.s,ZV.x)):(W-iw*ZV.s)/2-ox; ZV.y=ih*ZV.s>H?Math.min(-oy,Math.max(H-oy-ih*ZV.s,ZV.y)):(H-ih*ZV.s)/2-oy; }
+  img.style.transform=`translate(${ZV.x}px,${ZV.y}px) scale(${ZV.s})`; }
+function zvZoomAt(cx,cy,ns){ const img=document.getElementById('zv-img'); ns=Math.max(1,Math.min(5,ns));
+  const ox=img.offsetLeft, oy=img.offsetTop, px=(cx-ox-ZV.x)/ZV.s, py=(cy-oy-ZV.y)/ZV.s; ZV.x=cx-ox-px*ns; ZV.y=cy-oy-py*ns; ZV.s=ns; zvApply(); }
+function zvBind(st){
+  const P=new Map(); let pinch=null, pan=null, lastTap=0, swipe=null;
+  const pos=e=>{ const r=st.getBoundingClientRect(); return { x:e.clientX-r.left, y:e.clientY-r.top }; };
+  st.addEventListener('pointerdown',e=>{ if(!ZV) return; try{ st.setPointerCapture(e.pointerId); }catch(_){} const p=pos(e); P.set(e.pointerId,p);
+    if(P.size===2){ const [a,b]=[...P.values()]; pinch={ d:Math.hypot(a.x-b.x,a.y-b.y)||1, s:ZV.s }; pan=null; swipe=null; }
+    else if(P.size===1){ const now=Date.now(); if(now-lastTap<300){ zvZoomAt(p.x,p.y,ZV.s>1.2?1:2.5); lastTap=0; pan=null; swipe=null; return; } lastTap=now; pan={ x:p.x, y:p.y, ox:ZV.x, oy:ZV.y }; swipe=ZV.s===1?{ x:p.x, y:p.y, t:now }:null; } });
+  st.addEventListener('pointermove',e=>{ if(!ZV||!P.has(e.pointerId)) return; P.set(e.pointerId,pos(e));
+    if(pinch&&P.size===2){ const [a,b]=[...P.values()]; zvZoomAt((a.x+b.x)/2,(a.y+b.y)/2,pinch.s*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d); }
+    else if(pan&&P.size===1&&ZV.s>1){ const p=P.get(e.pointerId); ZV.x=pan.ox+p.x-pan.x; ZV.y=pan.oy+p.y-pan.y; zvApply(); } });
+  const up=e=>{ const p=P.get(e.pointerId); P.delete(e.pointerId); if(P.size<2) pinch=null;
+    if(ZV&&swipe&&p&&ZV.s===1){ const dx=p.x-swipe.x, dy=p.y-swipe.y; if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)&&Date.now()-swipe.t<700) zvGo(dx<0?1:-1); }
+    if(!P.size){ pan=null; swipe=null; } };
+  st.addEventListener('pointerup',up); st.addEventListener('pointercancel',up);
+  st.addEventListener('wheel',e=>{ if(!ZV) return; e.preventDefault(); const p=pos(e); zvZoomAt(p.x,p.y,ZV.s*(e.deltaY<0?1.2:1/1.2)); },{ passive:false });
+}
+// เฉพาะงาน PM (pmCtx · ผู้ใช้ 2026-12-01) — ป้ายเวลาบนรูปที่เลือกจากเครื่อง แต่ไฟล์ไม่มีเวลาถ่าย (รูปที่เซฟจากแชทไลน์ / แคปจอ) → ลายน้ำใช้เวลาไฟล์หรือเวลาที่แนบ
+function phTimeBadge(p){ return pmCtx&&p&&p.timePicked&&p.timeSrc&&p.timeSrc!=='exif'?`<em class="ph-tw">⚠ ${p.timeSrc==='file'?'เวลาไฟล์':'เวลาแนบ'}</em>`:''; }
+function phTimeWarn(n){ if(n&&pmCtx) tsToast(`⚠ ${n>1?n+' รูปนี้':'รูปนี้'}ไม่มีเวลาถ่ายในไฟล์ (มักเป็นรูปที่เซฟจากแชทไลน์/แคปจอ) — ลายน้ำจะใช้เวลาไฟล์/เวลาที่แนบ · ถ้ามีรูปต้นฉบับในแกลเลอรี ให้เลือกรูปนั้นแทน`,5500); }
+// ---------- แถบรูปค้าง (2026-12-01) ----------
+// รูปที่ยังบีบอัด/อัปไม่เสร็จ → แถบบอกช่างว่าอย่าเพิ่งปิด · อัปไม่สำเร็จ → แตะเพื่อลองใหม่ (และลองเองทุก 30 วิ ถ้ามีเน็ต)
+function upPillCount(){ let busy=0, err=0;
+  Object.values(photos||{}).forEach(a=>(a||[]).forEach(p=>{ if(p&&p.status==='compressing') busy++; }));
+  (pmItems||[]).forEach(it=>['before','during','after'].forEach(c=>(it.photos?.[c]||[]).forEach(p=>{ if(!p) return; if(p.status==='uploading'||p.status==='compressing') busy++; else if(p.status==='error'&&p.blob instanceof Blob) err++; })));
+  return { busy, err }; }
+function upPill(){
+  let el=document.getElementById('up-pill'); const { busy, err }=upPillCount();
+  if(!busy&&!err){ if(el) el.className='hidden'; return; }
+  if(!el){ el=document.createElement('div'); el.id='up-pill'; el.onclick=()=>{ if(upPillCount().err){ pmRetryFailed(); tsToast('กำลังลองอัปใหม่…',1500); } }; document.body.appendChild(el); }
+  el.className=err?'err':''; el.textContent=err?`⚠️ อัปรูปไม่สำเร็จ ${err} รูป · แตะเพื่อลองใหม่${busy?` · กำลังอัป ${busy}`:''}`:`☁️ กำลังเตรียม/อัปรูป ${busy} รูป · อย่าเพิ่งปิดหน้านี้`;
+}
+setInterval(upPill,1500);
+setInterval(()=>{ if(navigator.onLine!==false && upPillCount().err) pmRetryFailed(); },30000);
 function slotStampLines(f,ti){ return slotStampBase(f.unitLabel, f.label, ti); }
 function slotCompress(file, lines, maxW=1280, quality=0.72){
   return new Promise((resolve,reject)=>{
@@ -1824,26 +2031,29 @@ function slotCompress(file, lines, maxW=1280, quality=0.72){
     img.onerror=e=>{ URL.revokeObjectURL(src); reject(e); }; img.src=src;
   });
 }
-async function slotAddFiles(files){
-  if(!slotCur.slot&&pmSlotKey&&pmCur){ const fl=Array.from(files||[]); document.getElementById('slot-cam').value=''; document.getElementById('slot-gal').value=''; return pmSlotAdd(fl); }
-  const id=slotCur.slot; const f=id&&slotFind(id); if(!f) return;
+async function slotAddFiles(files, tid){ // tid = ช่องปลายทางจากการถ่ายต่อเนื่อง (ไม่เปิดหน้าต่างช่อง)
+  if(!tid&&!slotCur.slot&&pmSlotKey&&pmCur){ const fl=Array.from(files||[]); document.getElementById('slot-cam').value=''; document.getElementById('slot-gal').value=''; return pmSlotAdd(fl); }
+  const id=tid||slotCur.slot; const f=id&&slotFind(id); if(!f) return;
   const list=Array.from(files||[]).filter(x=>x.type.startsWith('image/')).slice(0,SLOT_PER()); // ช่องละ 1 รูป (สาขาไม่จำกัด = หลายรูป)
   document.getElementById('slot-cam').value=''; document.getElementById('slot-gal').value='';
   if(!list.length) return;
   if((slotState.na||{})[id]) delete slotState.na[id];
   const oldIds=new Set(photoUnlimited?[]:slotPhotosOf(id).map(p=>p.id)); // รูปเดิมของช่องนี้ → ลบเมื่อรูปใหม่พร้อม (ถ้ารูปใหม่พัง รูปเดิมยังอยู่) · สาขาไม่จำกัด = เก็บรูปเดิมไว้ (เพิ่มรูป)
   const entries=list.map(file=>{ const e={ id:Date.now()+'-'+Math.random().toString(36).slice(2,7), file, fileKey:`${file.name}|${file.size}|${file.lastModified}`, compressed:null, dataUrl:null, status:'compressing', slot:id }; photos[f.cat].push(e); return e; });
-  slotRender(); slotOpen(id);
+  slotRender(); if(!tid) slotOpen(id);
+  saveLocalDraftNow(); // กันรูปหาย: รูปจากกล้องในหน้าเก็บลงเครื่องทันที ก่อนบีบอัดเสร็จ
+  const picked=slotPickSrc==='gal'; let noTime=0;
   await slotGeoWait(3000);
   for(const e of entries){
-    try{ const ti=await photoTimeInfo(e.file); ti.picked=slotPickSrc==='gal'; const r=await slotCompress(e.file, slotStampLines(f,ti)); Object.assign(e,{ compressed:r.blob, dataUrl:r.dataUrl, width:r.width, height:r.height, status:'ready', takenAt:ti.at.toISOString(), timeSrc:ti.src });
+    try{ const ti=await photoTimeInfo(e.file); ti.picked=picked; const r=await slotCompress(e.file, slotStampLines(f,ti)); Object.assign(e,{ compressed:r.blob, dataUrl:r.dataUrl, width:r.width, height:r.height, status:'ready', takenAt:ti.at.toISOString(), timeSrc:ti.src, timePicked:picked });
+      if(picked&&ti.src!=='exif') noTime++;
       if(oldIds.size) ['before','during','after'].forEach(c=>{ photos[c]=(photos[c]||[]).filter(p=>!oldIds.has(p.id)); }); }
     catch(err){ e.status='error'; }
-    slotRender(); if(slotCur.slot===id) slotOpen(id);
+    slotRender(); if(!tid&&slotCur.slot===id) slotOpen(id);
   }
-  scheduleLocalDraftSave();
+  scheduleLocalDraftSave(); phTimeWarn(noTime);
   // ถ่ายเสร็จ 1 รูป → ปิดหน้าต่างให้เลย (ถ่ายเพิ่มได้โดยกดช่องเดิม)
-  if(slotCur.slot===id && entries.every(e=>e.status==='ready')) slotPopClose();
+  if(!tid && slotCur.slot===id && entries.every(e=>e.status==='ready')) slotPopClose();
 }
 // ---------- รูปแยกช่องในหน้า "บันทึก PM รายเครื่อง" (งาน PM ที่ผูกแผน) ----------
 // แต่ละเครื่อง (pmItems) ใช้แม่แบบตามชนิด: แอร์ → pm_air2 (แบบเดิม pm_air) · ตู้แช่ → pm_fridge2 (แบบเดิม pm_fridge) · ไส้กรอง → pm_filter · อื่น ๆ → รูปก่อน/หลังแบบเดิม
@@ -2063,6 +2273,7 @@ function pmSlotCardHtml(it){
   return `<div class="card"><div class="sec-title">📸 รูปของเครื่องนี้ <span class="req-star">*</span> <span class="sl-test">แยกช่อง</span></div>
     <div class="sec-sub">กดช่องเพื่อดูรูปตัวอย่างแล้วถ่าย · ไม่มีจุดนั้นกด N/A · ${miss?`<b style="color:var(--yellow)">ยังขาด ${miss} ช่อง</b>`:'<b style="color:var(--green)">ครบทุกช่อง ✓</b>'}</div>
     ${ps.length>1?`<div class="sl-tabs">${ps.map(tab).join('')}</div>`:''}<div class="sl-ph">${esc(p.l)}</div>
+    ${(()=>{const n=pmBulkRows(it).length;return n>1?`<button type="button" class="sl-seq" onclick="camSeqStartPm()">📷 ถ่ายต่อเนื่อง ${n} ช่องที่ยังว่าง<small>กดชัตเตอร์ทีละรูป ระบบใส่ช่องให้เอง ไม่ต้องเปิดทีละช่อง</small></button>`:'';})()}
     ${(()=>{const n=pmBulkRows(it).length;return n>1?`<button type="button" class="sl-bulk" onclick="pmBulkPick()">📥 อัปหลายรูปทีเดียว<small>${esc(p.l)} · ช่องว่าง ${n} ช่อง · ถ่ายเรียงตามช่อง ระบบเรียงตามเวลาถ่ายให้</small></button>`:'';})()}
     ${p.slots.some(sl=>{const k=p.k+'.'+sl.k;return pmSlotPhotos(it,k).length||(it.slot_na||{})[k];})?`<button type="button" class="sl-edit" onclick="pmBulkEdit()"><span class="ic">✏️</span><span><b>แก้ไข / จัดรูปใหม่</b><small>สลับ · แทรก · เพิ่ม · เอาออก — ทั้ง ${p.slots.length} ช่องของหัวข้อนี้</small></span><span class="go">›</span></button>`:''}
     <div class="sl-grid">${p.slots.map(cell).join('')}</div></div>`;
@@ -2074,7 +2285,7 @@ function pmSlotOpen(k){
   const ph=pmSlotPhotos(it,k), na=(it.slot_na||{})[k], ex=f.s.ex?SLOT_EX_BASE+f.s.ex+'.jpg':'';
   const box=document.getElementById('slot-pop');
   box.innerHTML=`<div class="sl-pop-in"><div class="sl-pop-h"><div style="min-width:0"><b>${esc(f.s.l)}</b><small>${esc(pmItemName(it))} · ${esc(f.p.l)}${f.s.opt?' · ไม่บังคับ':''}</small></div><button type="button" onclick="slotPopClose()">✕</button></div>
-    ${ph.length?`<div class="sl-mine">${ph.map(x=>`<span><img src="${esc(x.dataUrl||x.url)}" onclick="window.open(this.src,'_blank')">${x.status==='uploading'||x.status==='compressing'?'<i>…</i>':''}<button type="button" onclick="pmSlotRemove('${x.id}')">×</button></span>`).join('')}</div>`:''}
+    ${ph.length?`<div class="sl-mine" data-zv data-zt="${esc(f.s.l)}" data-zs="${esc(pmItemName(it))}">${ph.map(x=>`<span><img src="${esc(x.dataUrl||x.url)}" onclick="zvFrom(this)">${phTimeBadge(x)}${x.status==='uploading'||x.status==='compressing'?'<i>…</i>':''}<button type="button" onclick="pmSlotRemove('${x.id}')">×</button></span>`).join('')}</div>`:''}
     ${ex?`<div class="sl-exbig" style="background-image:url('${esc(ex)}')"><i>รูปตัวอย่าง</i></div>`:''}
     ${f.s.tip?`<div class="sl-tip">💡 ${esc(f.s.tip)}</div>`:''}
     ${na?`<div class="sl-tip" style="color:var(--yellow)">ตั้งเป็น N/A แล้ว: ${esc(na)} <button type="button" class="sl-lnk" onclick="pmSlotNA('${k}',false)">ยกเลิก N/A</button></div>`:''}
@@ -2086,20 +2297,21 @@ function pmSlotNA(k,on){ const it=pmCur; if(!it) return; it.slot_na=it.slot_na||
   if(on){ const r=prompt('เหตุผลที่ไม่มีรูปช่องนี้ (เช่น ไม่มีปั๊มน้ำทิ้ง)','ไม่มีจุดนี้'); if(r===null) return; it.slot_na[k]=r.trim()||'ไม่มีจุดนี้'; } else delete it.slot_na[k];
   slotPopClose(); pmSheetRender(); scheduleLocalDraftSave(); }
 function pmSlotRemove(pid){ const it=pmCur; if(!it) return; ['before','during','after'].forEach(c=>{ it.photos[c]=(it.photos[c]||[]).filter(x=>x.id!==pid); }); pmSheetRender(); scheduleLocalDraftSave(); if(pmSlotKey) pmSlotOpen(pmSlotKey); }
-async function pmSlotAdd(files){
-  const it=pmCur, k=pmSlotKey, f=it&&pmSlotFind(it,k); if(!f) return;
+async function pmSlotAdd(files, kk, itArg){ // kk/itArg = ช่องปลายทางจากการถ่ายต่อเนื่อง
+  const it=itArg||pmCur, k=kk||pmSlotKey, f=it&&pmSlotFind(it,k); if(!f) return;
   const list=Array.from(files||[]).filter(x=>x.type.startsWith('image/')).slice(0,SLOT_PER()); if(!list.length) return; // ช่องละ 1 รูป (สาขาไม่จำกัด = หลายรูป)
   it.photos[f.cat]=it.photos[f.cat]||[]; if((it.slot_na||{})[k]) delete it.slot_na[k];
   const oldIds=new Set(photoUnlimited?[]:pmSlotPhotos(it,k).map(p=>p.id)); // รูปเดิมของช่องนี้ → ลบเมื่อรูปใหม่บีบอัดเสร็จ · สาขาไม่จำกัด = เพิ่มรูป
   const picked=slotPickSrc==='gal';
   const entries=list.map(()=>{ const e={ id:Date.now()+'-'+Math.random().toString(36).slice(2,7), status:'compressing', slot:k }; it.photos[f.cat].push(e); return e; });
-  pmSheetRender(); slotPopClose(); // ขึ้น "กำลังอัป…" ในช่องทันที ไม่ต้องรอพิกัด
-  await slotGeoWait(3000);
+  if(pmCur===it) pmSheetRender(); if(!kk) slotPopClose(); // ขึ้น "กำลังอัป…" ในช่องทันที ไม่ต้องรอพิกัด
+  await slotGeoWait(3000); let noTime=0;
   for(let i=0;i<list.length;i++){ const e=entries[i];
-    try{ const ti=await photoTimeInfo(list[i]); ti.picked=picked; const c=await slotCompress(list[i], slotStampBase(pmItemName(it), f.s.l, ti)); e.blob=c.blob; e.dataUrl=c.dataUrl; e.takenAt=ti.at.toISOString(); e.timeSrc=ti.src;
+    try{ const ti=await photoTimeInfo(list[i]); ti.picked=picked; const c=await slotCompress(list[i], slotStampBase(pmItemName(it), f.s.l, ti)); e.blob=c.blob; e.dataUrl=c.dataUrl; e.takenAt=ti.at.toISOString(); e.timeSrc=ti.src; e.timePicked=picked; if(picked&&ti.src!=='exif') noTime++;
       if(oldIds.size) ['before','during','after'].forEach(c=>{ it.photos[c]=(it.photos[c]||[]).filter(p=>!oldIds.has(p.id)); }); }catch(err){ e.status='error'; pmRefreshPhotos(); continue; }
     pmUploadEntry(e, f.cat);
   }
+  phTimeWarn(noTime);
 }
 // ตอนบันทึกร่าง/ส่งงาน: รูปรายเครื่องแบบแยกช่อง → ใส่ในรูปของงานด้วย (หน้าตรวจรูป/ใบงานรูปภาพ/PDF ของแอดมินเห็นครบ)
 function pmSlotJobImages(){
@@ -2143,6 +2355,7 @@ async function addPhotos(cat, files){
     const entry = { id, file, fileKey, compressed:null, dataUrl:null, status:'compressing' };
     photos[cat].push(entry);
     renderThumbs(cat);
+    if(/^cam-\d+\.jpg$/.test(file.name||'')) saveLocalDraftNow(); // กันรูปหาย: รูปจากกล้องในหน้าเก็บลงเครื่องทันที
     // compress async
     compressImage(file).then(({blob, dataUrl, width, height})=>{
       entry.compressed = blob;
@@ -2236,9 +2449,10 @@ function compressImage(file, maxW=1100, quality=0.68){
 function renderThumbs(cat){
   scheduleLocalDraftSave();
   const el = document.getElementById('th-'+cat);
+  el.dataset.zv='1'; el.dataset.zt=CAT_LABEL[cat]||'';
   el.innerHTML = photos[cat].map(p=>`
     <div class="thumb">
-      ${p.dataUrl ? `<img src="${p.dataUrl}">` : ''}
+      ${p.dataUrl ? `<img src="${p.dataUrl}" onclick="zvFrom(this)">` : ''}
       ${p.status==='compressing' ? '<div class="pct">...</div>' : ''}
       <button class="rm" onclick="removePhoto('${cat}','${p.id}')">×</button>
     </div>`).join('');
@@ -2981,7 +3195,7 @@ function pmSheetRender(scrollTop){
   const t=pmType(it.asset_type), g=it.asset_type?t.g:'';
   const list=pmAllAssets();
   const idx=pmItems.indexOf(it);
-  const photoRow=(slot,label,cls)=>`<div><div class="pm-ph-h ${cls}">${label}</div><div class="pm-tb">${(it.photos[slot]||[]).map(p=>`<span class="pm-th">${p.dataUrl||p.url?`<img src="${esc(p.dataUrl||p.url)}">`:''}${p.status==='uploading'||p.status==='compressing'?'<i class="pm-pct">…</i>':p.status==='error'?`<i class="pm-pct err" onclick="pmRetry('${slot}','${p.id}')">⟳</i>`:''}<b onclick="pmDelPhoto('${slot}','${p.id}')">×</b></span>`).join('')}<label class="pm-th add">＋<input type="file" accept="image/*" multiple class="hidden" onchange="pmAddPhotos('${slot}',this.files);this.value=''"></label></div></div>`;
+  const photoRow=(slot,label,cls)=>`<div><div class="pm-ph-h ${cls}">${label}</div><div class="pm-tb" data-zv data-zt="${esc(String(label).replace(/<[^>]*>/g,''))}" data-zs="${esc(pmItemName(it))}">${(it.photos[slot]||[]).map(p=>`<span class="pm-th">${p.dataUrl||p.url?`<img src="${esc(p.dataUrl||p.url)}" onclick="zvFrom(this)">`:''}${p.status==='uploading'||p.status==='compressing'?'<i class="pm-pct">…</i>':p.status==='error'?`<i class="pm-pct err" onclick="pmRetry('${slot}','${p.id}')">⟳</i>`:''}<b onclick="pmDelPhoto('${slot}','${p.id}')">×</b></span>`).join('')}<label class="pm-th add">＋<input type="file" accept="image/*" multiple class="hidden" onchange="pmAddPhotos('${slot}',this.files);this.value=''"></label></div></div>`;
   sh.innerHTML=`
   <div class="pm-sh-top"><button type="button" class="pm-back" onclick="pmClose()">‹</button><div style="min-width:0"><div class="pm-sh-t">บันทึก PM รายเครื่อง</div><div class="pm-sh-s">${esc(pmShowCode(it)||'เครื่องใหม่')}${it.asset_type?' · '+esc(it.asset_type):''}</div></div></div>
   <div class="wrap pm-sh-body">
