@@ -381,6 +381,8 @@ body[data-theme="light"] tr:hover td{background:rgba(23,95,255,.04);}
 .sb-lh i{width:20px;height:20px;border-radius:50%;background:#06c755;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:10px}
 .sb-bub{background:#fff;color:#111;border-radius:4px 16px 16px 16px;padding:10px 12px;font-size:13px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
 .sb-tm{font-size:10.5px;color:#eef2ff;margin:3px 0 0 4px}
+.sb-ct{white-space:pre-wrap}.sb-ct::first-line{color:#dc2626;font-weight:700}
+.sb-btn{margin-top:10px;background:#dc2626;color:#fff;text-align:center;border-radius:8px;padding:7px;font-weight:700;white-space:normal}
 .sb-r{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;margin-bottom:8px}
 .sb-ic{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;flex:none}
 .sb-ic.ok{background:var(--green)}.sb-ic.bad{background:var(--red)}.sb-ic.wait{background:var(--text3)}
@@ -15276,7 +15278,6 @@ async function returnReportForFix(noteArg){
 // ===== ส่งกลับแก้ + แจ้ง LINE ช่างที่เลือก (2026-12-01 · ตาม mockups/console-sendback-line-v1.html) =====
 // ส่ง LINE ผ่าน Edge Function tech-portal (action console_*) ด้วย token ที่ล็อกอิน console · ข้อความเดียวกับที่แอดมินตีกลับจาก LINE
 const SB_REASONS=['รูปไม่ครบ','รูปไม่ชัด','ถ่ายป้ายฉลากใหม่','กรอกสาเหตุ/วิธีแก้เพิ่ม','อะไหล่ไม่ตรง','ยังไม่มีลายเซ็นลูกค้า'];
-const SB_LIFF_URL='https://liff.line.me/2012087004-vwA8b0uF';
 var SBK=null;
 async function techPortalCall(action,extra){
   const {data:{session}}=await sbClient.auth.getSession();
@@ -15299,7 +15300,9 @@ async function sbOpen(){
   if(SBK===me&&!me.res)sbForm();
 }
 function sbNote(){const r=[...SBK.picked].join(' · '),t=String(SBK.extra||'').trim();return r&&t?r+' — '+t:(r||t);}
-function sbText(){const n=sbNote();return `↩️ งานถูกตีกลับให้แก้\n${SBK.id} · ${SBK.branch}${n?`\nหมายเหตุ: ${n}`:''}\nเปิดงาน: ${SB_LIFF_URL}?job=${encodeURIComponent(SBK.id)}`;}
+function sbText(){const n=sbNote();return `↩️ งานถูกตีกลับให้แก้\n${SBK.id}${SBK.branch?' · '+SBK.branch:''}${n?`\nหมายเหตุ: ${n}`:''}`;}
+// ใน LINE เป็นการ์ด + ปุ่ม "แก้ไข" สีแดง (เปิดงานใน LIFF) — พรีวิวให้เหมือนกัน
+const sbCard=t=>`<div class="sb-ct">${esc(t)}</div><div class="sb-btn">แก้ไข</div>`;
 function sbTo(){return (SBK.people||[]).filter(p=>p.line&&SBK.on.has(p.id));}
 function sbForm(){
   const P=SBK.people,mine=(P||[]).filter(p=>p.mine),added=(P||[]).filter(p=>!p.mine&&SBK.on.has(p.id)),other=(P||[]).filter(p=>!p.mine&&p.line&&!SBK.on.has(p.id));
@@ -15324,7 +15327,7 @@ function sbTick(id,v){if(v)SBK.on.add(id);else SBK.on.delete(id);sbUpd();}
 function sbAdd(){const v=(document.getElementById('sb-oth')||{}).value;if(!v)return;SBK.on.add(v);sbForm();}
 function sbReason(b){const r=b.textContent;if(SBK.picked.has(r))SBK.picked.delete(r);else SBK.picked.add(r);b.classList.toggle('on',SBK.picked.has(r));sbUpd();}
 function sbUpd(){
-  const b=document.getElementById('sb-bub');if(!b||!SBK)return;b.textContent=sbText();
+  const b=document.getElementById('sb-bub');if(!b||!SBK)return;b.innerHTML=sbCard(sbText());
   const n=sbTo().length,ok=!!sbNote();
   document.getElementById('sb-cnt').textContent=n?n+' คน':'ไม่แจ้ง';
   document.getElementById('sb-sum').textContent=ok?'สถานะงานจะเป็น "ต้องแก้ไข" · ช่างเห็นหมายเหตุบนการ์ดงานใน LINE':'เลือกเหตุผลหรือพิมพ์ก่อน';
@@ -15365,7 +15368,7 @@ function sbResult(){
       ${rows}
       <div class="tm" style="font-size:12px;margin-top:10px">"ส่งถึงแล้ว" = LINE รับข้อความเข้าแชทของช่างแล้ว · LINE ไม่บอกว่าช่างเปิดอ่านหรือยัง · ดูย้อนหลังได้ที่แท็บ "ประวัติ" ของงาน</div>
     </div>
-    <div>${rs&&rs.length?`<div class="sb-l">ข้อความที่ส่งไป</div><div class="sb-lp"><div class="sb-lh"><i>P</i>ProFix ช่าง</div><div class="sb-bub">${esc(R.text)}</div><div class="sb-tm">${t} น.</div></div>`:''}</div></div>
+    <div>${rs&&rs.length?`<div class="sb-l">ข้อความที่ส่งไป</div><div class="sb-lp"><div class="sb-lh"><i>P</i>ProFix ช่าง</div><div class="sb-bub">${sbCard(R.text)}</div><div class="sb-tm">${t} น.</div></div>`:''}</div></div>
     <div class="arr-f"><span style="flex:1"></span>${rs===null?'':'<button type="button" class="btn btn-primary" onclick="sbClose()">ปิด</button>'}</div></div>`;
 }
 
