@@ -5968,8 +5968,8 @@ async function saveAdminTask(openQueueAfter=false){
         }
         // บริษัท -> job.company เฉพาะตอนงานยังไม่ได้เลือกบริษัทเอง
         if(data.company&&!lj.company)lj.company=data.company;
-        // Claim/Charge -> job.billType (กันทับค่าที่แก้แยกไว้ในคิวช่าง)
-        if((!lj.billType||lj.billType===(before?.billType||''))&&lj.billType!==data.billType)lj.billType=data.billType;
+        // Claim/Charge -> job.billType · แก้ค่านี้ในงาน Admin = ส่งไปคิวช่างเสมอ (2026-12-01: เดิมไม่ส่งถ้าคิวช่างตั้งแยกไว้ → ป้าย CLAIM ค้าง) · ไม่ได้แก้ = เติมเฉพาะคิวช่างที่ยังว่าง
+        if((normBillType(data.billType)!==normBillType(before?.billType||'')||!lj.billType)&&lj.billType!==data.billType)lj.billType=data.billType;
       }
     }
   }else{
@@ -6782,6 +6782,8 @@ async function saveJob(){if(!guardEdit())return;
         if(job.branch&&job.branch!=='ไม่ระบุ'&&(!t.client||t.client===(before?.branch||''))&&t.client!==job.branch)t.client=job.branch;
         if(job.type&&(!t.jobType||t.jobType===(before?.type||''))&&t.jobType!==job.type)t.jobType=job.type;
       }else if((!t.client||t.client===(before?.client||''))&&t.client!==(job.client||''))t.client=job.client||t.client;
+      // Claim/Charge ที่แก้ในคิวช่าง -> งาน Admin คู่กัน (2026-12-01) · เดิมไม่ส่ง → ล้าง/เปลี่ยนในคิวช่างแล้วป้ายยังดึง CLAIM เก่าจากงาน Admin
+      if(normBillType(job.billType)!==normBillType(before?.billType||'')&&(t.billType||'')!==(job.billType||''))t.billType=job.billType||'';
     });
   }else{
     const isAuto=!(data.ref&&data.ref!=='N/A');
