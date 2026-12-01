@@ -117,6 +117,9 @@ svg.i{width:16px;height:16px;flex:0 0 auto;stroke:currentColor;fill:none;stroke-
 .dh .sub{font-size:13px;color:var(--ink2)}
 .warn{border-radius:14px;padding:10px 12px;font-size:13.5px;margin-top:12px;display:flex;gap:8px;line-height:1.45}
 .warn svg.i{margin-top:2px;flex:0 0 auto}
+.fixb{border-radius:14px;padding:12px 14px;margin-top:12px;display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.4;border:1.5px solid}
+.fixb svg.i{width:22px;height:22px;flex:0 0 auto;margin-top:1px}.fixb small{display:block;font-size:12.5px;opacity:.85;margin-top:2px}
+.fixb.ok{background:#e9f8ef;color:#0d6b37;border-color:#7fd3a3}.fixb.rj{background:#fdecec;color:#b42318;border-color:#f3a6a6}
 .warn.o{background:#fff3e0;color:#9a4d00}.jc .note.cn,.warn.y.cn{border-left:4px solid var(--an);background:#f3f4f6;background:color-mix(in srgb,var(--an) 12%,#fff);color:#1f2937;color:color-mix(in srgb,var(--an) 62%,#000)}.warn.r{background:var(--red-dim);color:#a4161a}.warn.y{background:#fff8db;color:#7a5b00}
 .info{background:#fff;border-radius:20px;margin-top:12px;padding:2px 14px;box-shadow:0 2px 10px rgba(15,23,42,.04)}
 .ir{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
@@ -533,7 +536,7 @@ async function loadJobs(manual){
   if(admAsTeam!=null)return asTeamReload(manual);
   if(!jobs.length)$('app').innerHTML='<div class="loading"><div class="spin"></div>กำลังโหลดงาน...</div>';
   const rb=document.querySelector('.ibtn.rf');if(rb)rb.classList.add('spin');
-  try{const d=await api('jobs',{});me=d.tech||me;jobs=d.jobs||[];showTop();render();if(manual)toast('อัปเดตแล้ว');if(manual&&hist.jobs)loadHist();}
+  try{const d=await api('jobs',JOB_PARAM?{jobId:JOB_PARAM}:{});me=d.tech||me;jobs=d.jobs||[];showTop();render();if(manual)toast('อัปเดตแล้ว');if(manual&&hist.jobs)loadHist();}
   catch(e){if(e.status===403&&e.data&&e.data.tech){me=e.data.tech;return route();}showError(e.message);}
 }
 function render(){
@@ -660,8 +663,17 @@ async function scanQR(){
 
 // ===== รายละเอียดงานแบบเต็ม (แตะการ์ด) =====
 function findJob(id){return jobs.find(x=>x.id===id)||(hist.jobs||[]).find(x=>x.id===id);}
+// การ์ด "แก้ไข" ที่ส่งใน LINE เปลี่ยนสีทีหลังไม่ได้ → กดการ์ดเข้ามาแล้วหน้านี้บอกสถานะล่าสุดแทน (2026-12-01)
+// returnedAt = เวลาที่แอดมินส่งกลับล่าสุด (console / LINE) · ส่งงานหลังจากนั้น = แก้ไขแล้ว
+function fixState(j){
+  const ret=Date.parse(j.returnedAt||'')||0,sub=Date.parse(j.techSubmittedAt||'')||0;
+  if(j.done)return `<div class="fixb ok">${I('check')}<span><b>งานนี้ปิดแล้ว</b>${ret?' · ไม่ต้องแก้เพิ่ม':''}<small>สถานะ: ${esc(j.status||'')}</small></span></div>`;
+  if(!ret)return '';
+  if(sub>ret)return `<div class="fixb ok">${I('check')}<span><b>แก้ไขแล้ว</b> · ส่งเมื่อ ${esc(thTime(j.techSubmittedAt))}<small>${j.waitingAdmin?'รอแอดมินตรวจอีกครั้ง':'สถานะ: '+esc(j.status||'')}</small></span></div>`;
+  return `<div class="fixb rj">${I('alert')}<span><b>ต้องแก้ไข</b> · แอดมินส่งกลับ ${esc(thTime(j.returnedAt))}<small>แก้ตามหมายเหตุด้านล่าง แล้วกด "ส่งงาน" อีกครั้ง</small></span></div>`;
+}
 function openDetail(id,toDocs){
-  const j=findJob(id);if(!j)return;
+  const j=findJob(id);if(!j){if(id===JOB_PARAM)toast('ไม่พบงาน '+id+' ในทีมของคุณ');return;}
   const k=catOf(j),od=overDays(j);
   const ir=(ic,c,lab,val,go)=>val?`<div class="ir"><div class="ic ${c}">${I(ic)}</div><div class="v"><small>${lab}</small><div>${val}</div></div>${go||''}</div>`:'';
   const tIn=j.dateIn?`${esc(thDate(j.dateIn))} ${esc(j.timeIn||'')}`:'';
@@ -670,11 +682,12 @@ function openDetail(id,toDocs){
     :k==='late'?`<div class="warn r">${I('alert')}<span><b>เลยนัด ${od} วัน</b> ยังไม่ได้เข้า — ถึงสาขาแล้วกด "เริ่มงาน" หรือโทรนัดใหม่</span></div>`
     :k==='today'&&!j.inProgress?`<div class="warn o" style="background:#eef3ff;color:#1747b8">${I('cal')}<span>นัดวันนี้ — ถึงสาขาแล้วกด "เริ่มงาน"</span></div>`
     :k==='done'?`<div class="warn o" style="background:#e9f8ef;color:#0d6b37">${I('check')}<span>ส่งงานแล้ว${j.techSubmittedAt?' '+esc(thTime(j.techSubmittedAt)):''} — รอแอดมินตรวจ</span></div>`:'';
+  const fx=fixState(j);
   const d=j.docs||[];
   $('detail').innerHTML=`<div class="d-head"><button class="d-close" onclick="closeDetail()" aria-label="กลับ">${I('back')}</button><b>รายละเอียดงาน</b></div>
     <div class="d-body">
       <div class="dh"><div class="tags">${stLabel(k,1)}${btPill(j)}${lvlChip(j)}</div>
-        <div class="br">${esc(j.branch||'-')}</div><div class="sub">${esc(j.id)}${j.type?' · '+esc(j.type):''}</div>${warn}</div>
+        <div class="br">${esc(j.branch||'-')}</div><div class="sub">${esc(j.id)}${j.type?' · '+esc(j.type):''}</div>${fx||warn}</div>
       ${j.reviewNote?`<div class="warn y${noteC(j.reviewNoteColor)?' cn':''}" style="margin-top:12px${noteC(j.reviewNoteColor)?';--an:'+noteC(j.reviewNoteColor):''}">${I('note')}<span><b>หมายเหตุจากแอดมิน</b><br>${esc(j.reviewNote)}</span></div>`:''}
       <div class="info">
         ${ir('cal','c1','วันนัด',esc(hasDate(j)?thDate(j.date)+' '+(+j.date.slice(0,4)+543):'ยังไม่ระบุวัน'))}
@@ -1121,7 +1134,7 @@ async function loadAdmin(manual){
   if(!ADM.loaded)$('app').innerHTML='<div class="loading"><div class="spin"></div>กำลังโหลดงานทุกทีม...</div>';
   const rb=document.querySelector('.ibtn.rf');if(rb)rb.classList.add('spin');
   try{
-    const d=await api('admin',{});me=d.tech||me;jobs=d.jobs||[];
+    const d=await api('admin',JOB_PARAM?{jobId:JOB_PARAM}:{});me=d.tech||me;jobs=d.jobs||[];
     const teams=(d.teams||[]).slice();if(jobs.some(j=>!String(j.team||'').trim()))teams.push({name:'',people:[]});
     ADM={teams,loaded:true,jobs};showTop();admRender();if(manual)toast('อัปเดตแล้ว');
     if(JOB_PARAM&&!loadAdmin.job){loadAdmin.job=1;openDetail(JOB_PARAM);}
