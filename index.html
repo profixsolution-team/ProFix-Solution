@@ -810,6 +810,12 @@ select option{background:var(--surface2);}
 .fapm-li{display:flex;align-items:center;gap:7px;font-size:12.5px;padding:2px 0}.fapm-li i{width:8px;height:8px;border-radius:50%;flex:none}.fapm-li.me{font-weight:600}
 .fapm-foot{display:flex;flex-direction:column;gap:6px;margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:12.5px}
 .fapm-chk{display:flex;align-items:flex-start;gap:8px;margin:0;font-weight:400;cursor:pointer}.fapm-chk input{width:auto!important;flex:none;margin:2px 0 0;padding:0}
+/* ทีมช่างตามแผน PM (2026-12-02) — บรรทัดในกล่อง PM ฟอร์ม Admin + ข้อความใต้ช่องทีมในฟอร์มคิวช่าง */
+.fapm-team{margin-top:10px;padding:7px 10px;border-radius:10px;background:var(--green-dim);color:var(--text);font-size:12.5px}
+.fj-pm-hint{font-size:11.5px;margin-top:5px;line-height:1.45}.fj-pm-hint:empty{display:none}
+.fj-pm-hint.ok{color:var(--green)}.fj-pm-hint.warn{color:var(--yellow)}.fj-pm-hint.mute{color:var(--text3)}.fj-pm-hint .tm{font-size:11px}
+.fj-pm-hint button{border:0;background:none;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;padding:0 2px;text-decoration:underline}
+select.fj-pm-auto{border-color:var(--green)!important;box-shadow:0 0 0 3px rgba(63,185,80,.18)}
 .pmfc-in{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:end;margin-bottom:12px}
 .pmfc-in label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--text2);margin:0}
 .pmfc-in .pmfc-chk{flex-direction:row;align-items:center;gap:6px;padding-bottom:8px}.pmfc-in input[type=checkbox]{width:auto!important;margin:0}
@@ -2767,7 +2773,7 @@ body.pfpv-lock{overflow:hidden;}
       <div class="form-row"><div class="form-group"><label>บริษัทลูกค้า</label><div class="select-tools"><select id="fj-client"></select><button class="btn btn-ghost btn-sm" onclick="openListManager('clients')" type="button">จัดการ</button></div></div><div class="form-group"><label>เลขงานลูกค้า</label><input type="text" id="fj-ref" placeholder="WO-XXXX"></div></div>
       <div class="form-row"><div class="form-group"><label>ชื่อสาขา</label><input type="text" id="fj-branch" placeholder="เช่น เซ็นทรัลลาดพร้าว"></div><div class="form-group"><label>ประเภทงาน</label><div class="select-tools"><select id="fj-type"></select><button class="btn btn-ghost btn-sm" onclick="openListManager('jobTypes')" type="button">จัดการ</button></div></div></div>
       </div>
-      <div class="form-row"><div class="form-group"><label>ทีมช่าง</label><div class="select-tools"><select id="fj-team"></select><button class="btn btn-ghost btn-sm" onclick="openListManager('teams')" type="button">จัดการ</button></div></div><div class="form-group"><label>วันนัด</label><input type="date" id="fj-date" onclick="openDatePicker(this)" onfocus="openDatePicker(this)"></div></div>
+      <div class="form-row"><div class="form-group"><label>ทีมช่าง</label><div class="select-tools"><select id="fj-team"></select><button class="btn btn-ghost btn-sm" onclick="openListManager('teams')" type="button">จัดการ</button></div><div id="fj-pm-hint" class="fj-pm-hint"></div></div><div class="form-group"><label>วันนัด</label><input type="date" id="fj-date" onclick="openDatePicker(this)" onfocus="openDatePicker(this)"></div></div>
       <div id="fj-detail-fields2">
       <div class="form-row"><div class="form-group"><label>สถานะ</label><div class="select-tools"><select id="fj-status"></select><button class="btn btn-ghost btn-sm" onclick="openListManager('jobStatuses')" type="button">จัดการ</button></div></div><div class="form-group"><label>ระดับงาน (Level) <span style="font-size:9px;color:var(--text3);">ดึงจากใบ PR</span></label><select id="fj-level"><option value="">ไม่ระบุ</option><option value="1">Level 1 (Urgent)</option><option value="2">Level 2</option><option value="3">Level 3</option></select></div></div>
       <div class="form-group"><label>หมายเหตุ</label><textarea id="fj-note" placeholder="รายละเอียด..."></textarea></div>
@@ -5983,7 +5989,7 @@ async function saveAdminTask(openQueueAfter=false){
   }
   await savePendingAdminPdf(data.jobId,taskId);
   closeM('m-admin');renderAdmin();renderDash();fillSelects();saveState();
-  await pmAdmApply(data.jobId,data.due); // กล่องแผน PM ในฟอร์ม: ผูก PR / ย้ายวันนัดในแผน
+  await pmAdmApply(data.jobId,data.due,taskId); // กล่องแผน PM ในฟอร์ม: ผูก PR / ย้ายวันนัดในแผน (+ จำรอบที่เลือกไว้ให้ฟอร์มคิวช่างเติมทีม)
   if(data.jobId)pmAutoLinkSoon(); // งาน PM ที่ได้เลข PR แล้ว → ผูกเข้าแผน PM ของสาขานั้นอัตโนมัติ
   await writeAuditLog(action,'admin_task',taskId,before,patchFromDiff(before||{},after||{}),after);
   if(openQueueAfter)setTimeout(()=>openJobFromAdmin(taskId),0);
@@ -8683,7 +8689,7 @@ function salesDocTheme(company){
   }
   return {primary:'#17325c',primaryText:'#ffffff',soft:'#eef2f8',copies:['#17325c','#c2560f','#2b7fb8']}; // น้ำเงิน / ส้ม / ฟ้า
 }
-function salesCompanyProfiles(){
+function salesCompanyProfilesAll(){
   const d=quoteCompanyDefaults();
   const defaults=[
     {id:'profix',label:'ProFix Solution',displayName:d.displayName,name:d.name,branch:d.branch,address:d.address,phone:d.phone,taxId:d.taxId,email:d.email,logoUrl:d.logoUrl,bankAccount:d.bankAccount},
@@ -8691,8 +8697,32 @@ function salesCompanyProfiles(){
     {id:'pp-mp-supply',label:'บริษัท พีพี แอนด์ เอ็มพี ซัพพลาย จำกัด',displayName:'บริษัท พีพี แอนด์ เอ็มพี ซัพพลาย จำกัด',name:'บริษัท พีพี แอนด์ เอ็มพี ซัพพลาย จำกัด',branch:'สำนักงานใหญ่',address:'88/82 หมู่9 ต.คลองห้า อ.คลองหลวง จ.ปทุมธานี 12120',phone:'098-6266622',taxId:'0245557002535',email:'profixsolution.team@gmail.com',logoUrl:d.logoUrl,bankAccount:''},
   ];
   const saved=(salesCompanyProfileItems||[]).map(p=>({...p,label:p.label||p.displayName||p.name||'บริษัท'}));
-  return [...defaults,...saved,{id:'custom',label:'กำหนดเอง / Custom'}];
+  // 2026-12-02: ใช้จริงแค่ ProFix + PP&MP → ProFix/PP&MP ที่เคยกด "บันทึกเป็นตัวเลือก" รวมเข้าตัวหลัก (ไม่ขึ้นซ้ำ ใช้ข้อมูลที่บันทึกล่าสุด · id เดิมเก็บเป็น aliases)
+  //  PT แอคคูลิตี้ (ตัวหลัก + ที่บันทึกไว้) = เลิกใช้ → retired: ซ่อนจากตัวเลือก แต่ยังอ่านชื่อ/ป้ายของงาน-เอกสารเก่าได้ · ข้อมูลที่บันทึกไว้ไม่ถูกลบ
+  const out=defaults.map(x=>({...x,aliases:[],alt:[x.name],retired:isRetiredCompany(x)}));
+  const byId={};out.forEach(x=>{byId[x.id]=x;});
+  saved.forEach(p=>{
+    if(isRetiredCompany(p)){out.push({...p,retired:true});return;}
+    const nm=p.name||p.displayName||p.label||'';
+    const key=isPpmpCompany(nm)?'pp-mp-supply':isProfixCompany(nm)?'profix':'';
+    const t=key&&byId[key];
+    if(!t){out.push(p);return;}
+    ['displayName','name','branch','address','phone','taxId','email','logoUrl','bankAccount'].forEach(f=>{if(String(p[f]||'').trim())t[f]=p[f];});
+    if(p.label)t.label=p.label;
+    if(p.id&&p.id!==t.id)t.aliases.push(p.id);
+    if(p.name&&!t.alt.includes(p.name))t.alt.push(p.name);
+  });
+  // ชื่อนิติบุคคล (name) ใช้แยกเลขเอกสารตามบริษัท → ถ้าชื่อที่บันทึกไว้ไม่ตรงกับชื่อเดิม ใช้ชื่อที่เอกสารขายล่าสุดใช้อยู่ (กันเลขรันใหม่จากศูนย์)
+  out.forEach(t=>{if(!t.alt||t.alt.length<2||!(salesInvoices||[]).length)return;let best='',bt='';
+    salesInvoices.forEach(x=>{const n=String(x.company_name||'').trim();if(!t.alt.includes(n))return;const d=String(x.created_at||x.invoice_date||'');if(d>bt){bt=d;best=n;}});
+    if(best)t.name=best;});
+  return [...out,{id:'custom',label:'กำหนดเอง / Custom'}];
 }
+function isRetiredCompany(p){return /แอคคูลิตี้|accoolity/i.test([p&&p.name,p&&p.displayName,p&&p.label,p&&p.id].join(' '));}
+// ตัวเลือกบริษัทที่ใช้อยู่ (ไม่รวมที่เลิกใช้) — dropdown บริษัทผู้ออกเอกสาร / ผู้จ่ายเงินช่าง
+function salesCompanyProfiles(){return salesCompanyProfilesAll().filter(p=>!p.retired);}
+// หาโปรไฟล์จาก id (รวม id เดิมของโปรไฟล์ที่ถูกรวม และที่เลิกใช้)
+function salesProfileFind(id){if(!id)return null;return salesCompanyProfilesAll().find(p=>p.id===id||(p.aliases||[]).includes(id))||null;}
 // ===== แยกตามบริษัท (ตัวกรอง "บริษัท" ในแต่ละหน้า: ProFix / PP&MP / PT แอคคูลิตี้ / บริษัทที่บันทึกเพิ่ม) =====
 // งาน: job.company (เลือกตอนเปิดงาน) → ถ้าไม่ได้ระบุ ดูจากบิลขายล่าสุดที่ผูก PR นั้นอัตโนมัติ
 // งาน Admin: บริษัทของงาน (PR) ที่ผูกอยู่ → ถ้ายังไม่มีงาน ใช้ task.company
@@ -8705,28 +8735,32 @@ function companyFilters(){
   return companyFilterState;
 }
 const COMPANY_SHORT_LABEL={'profix':'ProFix','pp-mp-supply':'PP&MP','pt-accoolity':'PT แอคคูลิตี้'};
-function companyChoices(){
+// all=true รวมบริษัทที่เลิกใช้ (ใช้อ่านชื่อ/ป้ายของข้อมูลเก่า) · ปกติ = ตัวเลือกในฟอร์ม/ตัวกรอง
+function companyChoices(all){
   const seen=new Set(),out=[];
-  salesCompanyProfiles().forEach(p=>{
-    if(p.id==='custom')return;
+  salesCompanyProfilesAll().forEach(p=>{
+    if(p.id==='custom'||(p.retired&&!all))return;
     const name=String(p.name||'').trim();
-    if(!name||seen.has(name))return;
+    if(!name)return;
+    if(seen.has(name)){const k=out.find(o=>o.name===name);if(k&&p.id&&p.id!==k.id)k.aliases=[...k.aliases,p.id,...(p.aliases||[])];return;} // ชื่อซ้ำ = บริษัทเดียวกัน → id เดิมเป็นชื่อเรียกแทน
     seen.add(name);
-    out.push({id:p.id,name,label:COMPANY_SHORT_LABEL[p.id]||p.label||name});
+    out.push({id:p.id,name,label:COMPANY_SHORT_LABEL[p.id]||p.label||name,alt:p.alt||[name],aliases:p.aliases||[],retired:!!p.retired});
   });
   return out;
 }
+// id บริษัทแบบตัวหลัก: id เดิมของโปรไฟล์ ProFix/PP&MP ที่บันทึกเพิ่มไว้ → profix / pp-mp-supply
+function companyCanon(id){if(!id||id==='none'||id==='profix'||id==='pp-mp-supply'||id==='pt-accoolity'||String(id).startsWith('name:'))return id||'';const c=companyChoices(true).find(x=>x.id===id||x.aliases.includes(id));return c?c.id:id;}
 function companyIdFromName(name){
   const n=String(name||'').trim();if(!n)return '';
-  const hit=companyChoices().find(c=>c.name===n);
+  const all=companyChoices(true),hit=all.find(c=>c.name===n)||all.find(c=>c.alt.includes(n));
   if(hit)return hit.id;
   return isProfixCompany(n)?'profix':'name:'+n;
 }
-function companyNameFromId(id){const c=companyChoices().find(x=>x.id===id);return c?c.name:(String(id||'').startsWith('name:')?String(id).slice(5):'');}
+function companyNameFromId(id){const c=companyChoices(true).find(x=>x.id===companyCanon(id));return c?c.name:(String(id||'').startsWith('name:')?String(id).slice(5):'');}
 function companyLabel(id){
   if(!id)return 'ยังไม่ระบุ';
   if(String(id).startsWith('name:'))return String(id).slice(5);
-  const c=companyChoices().find(x=>x.id===id);return c?c.label:id;
+  const c=companyChoices(true).find(x=>x.id===companyCanon(id));return c?c.label:id;
 }
 let salesCompanyMapCache={src:null,len:-1,map:{}};
 function salesCompanyByJob(){
@@ -8742,13 +8776,13 @@ function salesCompanyByJob(){
   salesCompanyMapCache={src,len:src.length,map};
   return map;
 }
-function jobCompanyId(j){if(!j)return '';if(j.company)return j.company;return salesCompanyByJob()[normalizePR(j.id)]||'';}
+function jobCompanyId(j){if(!j)return '';if(j.company)return companyCanon(j.company);return salesCompanyByJob()[normalizePR(j.id)]||'';}
 function prCompanyId(pr){
   if(!pr)return '';
   const j=liveJobs().find(x=>sameJob(x.id,pr));
   return j?jobCompanyId(j):(salesCompanyByJob()[normalizePR(pr)]||'');
 }
-function taskCompanyId(t){if(!t)return '';return (t.jobId&&prCompanyId(t.jobId))||t.company||'';}
+function taskCompanyId(t){if(!t)return '';return (t.jobId&&prCompanyId(t.jobId))||companyCanon(t.company||'');}
 function saleCompanyId(inv){return companyIdFromName(inv&&inv.company_name);}
 function purchaseCompanyId(inv){
   if(!inv)return '';
@@ -8757,7 +8791,7 @@ function purchaseCompanyId(inv){
   return '';
 }
 // cid = id บริษัท หรือฟังก์ชันที่คืน id (คำนวณเฉพาะตอนมีตัวกรอง)
-function companyMatch(scope,cid){const f=companyFilters()[scope]||'';if(!f)return true;if(typeof cid==='function')cid=cid();if(f==='none')return !cid;return cid===f;}
+function companyMatch(scope,cid){const f=companyFilters()[scope]||'';if(!f)return true;if(typeof cid==='function')cid=cid();if(f==='none')return !cid;return companyCanon(cid)===companyCanon(f);}
 const COMPANY_FILTER_RENDER={dash:()=>renderDash(),admin:()=>renderAdmin(),jobs:()=>renderJobs(),cal:()=>renderCalendar(),fin:()=>renderFin(),pur:()=>renderPurchaseTax(),sale:()=>renderSalesTax(),rpt:()=>renderReports()};
 // งานที่ไม่ได้เลือกบริษัทเองต้องดูจากบิลขาย → ถ้ายังไม่ได้โหลดบิลขาย ให้โหลดแล้ววาดหน้านั้นใหม่
 function companyEnsureSales(scope){
@@ -8781,6 +8815,7 @@ function companyFilterHtml(scope){
 // select บริษัทในฟอร์มงาน/งาน Admin (เก็บเป็น id) ; autoId = บริษัทที่ระบบเดาจากบิลขาย (แสดงเป็นตัวเลือกว่าง)
 function fillCompanySelect(selId,value,emptyLabel){
   const el=document.getElementById(selId);if(!el)return;
+  value=companyCanon(value);
   const opts=[['',emptyLabel||'— เลือกบริษัท —'],...companyChoices().map(c=>[c.id,c.label])];
   if(value&&!opts.some(o=>o[0]===value))opts.push([value,companyLabel(value)]);
   el.innerHTML=opts.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('');
@@ -8788,19 +8823,21 @@ function fillCompanySelect(selId,value,emptyLabel){
 }
 function renderSalesCompanyProfileOptions(selected='custom'){
   const sel=document.getElementById('sale-company-profile');if(!sel)return;
-  sel.innerHTML=salesCompanyProfiles().map(p=>`<option value="${esc(p.id)}"${p.id===selected?' selected':''}>${esc(p.label)}</option>`).join('');
+  const cur=salesProfileFind(selected),list=salesCompanyProfiles();if(cur&&cur.retired)list.splice(list.length-1,0,cur); // เอกสารเก่าที่ใช้บริษัทที่เลิกใช้ → ยังแสดงค่าเดิม
+  const sid=cur?cur.id:selected;
+  sel.innerHTML=list.map(p=>`<option value="${esc(p.id)}"${p.id===sid?' selected':''}>${esc(p.retired?(p.name||p.label):p.label)}${p.retired?' (เลิกใช้)':''}</option>`).join('');
 }
 function inferSalesCompanyProfile(company){
-  const profiles=salesCompanyProfiles().filter(p=>p.id!=='custom');
+  const profiles=salesCompanyProfilesAll().filter(p=>p.id!=='custom');
   const hit=profiles.find(p=>
     String(p.name||'')===String(company.name||'')&&
     String(p.taxId||'')===String(company.taxId||'')&&
     String(p.logoUrl||'')===String(company.logoUrl||'')
-  );
+  )||(String(company.name||'').trim()?profiles.find(p=>!p.retired&&(p.alt||[p.name]).includes(String(company.name).trim())&&String(p.taxId||'')===String(company.taxId||'')):null); // เอกสารเก่าที่ออกก่อนรวมโปรไฟล์ (โลโก้/ข้อมูลไม่ตรงตัวล่าสุด) → ยังเลือกบริษัทเดิมให้
   return hit?.id||'custom';
 }
 function applySalesCompanyProfile(id){
-  const p=salesCompanyProfiles().find(x=>x.id===id);
+  const p=salesProfileFind(id);
   if(!p||p.id==='custom')return;
   document.getElementById('sale-company-display').value=p.displayName||'';
   document.getElementById('sale-company-name').value=p.name||'';
@@ -11284,7 +11321,7 @@ function tpTeamDraft(team,periodKey){
   return {team,jobs,picked,gross,wht,adjust:adj,adjustNote:tpState.adjustNote[team]||'',net:tpRound(gross-wht+adj)};
 }
 function tpPayee(team){return techPay.payees[team]||{team};}
-function tpPayerProfile(id){const list=salesCompanyProfiles();return list.find(p=>p.id===(id||techPay.settings.payer_company||'profix'))||list[0];}
+function tpPayerProfile(id){return salesProfileFind(id||techPay.settings.payer_company||'profix')||salesCompanyProfiles()[0];}
 
 // ===== การเงิน & จ่ายช่าง (รวม 2 หน้า) =====
 // แท็บ "จ่ายช่าง": ทุกงานที่แต่ละทีมเข้า แยกตามเดือน (ย้อนหลังได้ทุกเดือน) · กดงาน → กรอกค่าแรง/ค่าของ/รายรับ + ดึงจากบิลซื้อที่ระบุ PR
@@ -11805,7 +11842,8 @@ function tpOpenSettings(){
   document.getElementById('tps-start').value=String(techPay.settings.start_date||'').slice(0,10);
   document.getElementById('tps-rate').value=Number(techPay.settings.wht_rate??3);
   const sel=document.getElementById('tps-payer');
-  sel.innerHTML=salesCompanyProfiles().filter(p=>p.id!=='custom').map(p=>`<option value="${esc(p.id)}" ${p.id===techPay.settings.payer_company?'selected':''}>${esc(p.label)}</option>`).join('');
+  const payer=salesProfileFind(techPay.settings.payer_company||'profix'),plist=salesCompanyProfiles().filter(p=>p.id!=='custom');if(payer&&payer.retired)plist.push(payer);
+  sel.innerHTML=plist.map(p=>`<option value="${esc(p.id)}" ${payer&&p.id===payer.id?'selected':''}>${esc(p.retired?(p.name||p.label):p.label)}${p.retired?' (เลิกใช้)':''}</option>`).join('');
   openM('m-tp-settings');
 }
 async function tpSaveSettings(){
@@ -17503,7 +17541,7 @@ function pmRows(){
   const cs=new Map(pm.contracts.map(c=>[c.id,c])),ss=new Map(pm.sites.map(s=>[s.id,s])),out=[];
   pm.visits.forEach(v=>{if(v.status==='cancelled')return;const s=ss.get(v.site_id),c=cs.get(v.contract_id);if(!s||!c)return;
     const g=pmSiteGeo(s),st=pmVisitState(v);
-    out.push({v,s,c,st,k:st.k,team:pmVTeam(v),date:String(v.planned_date||'').slice(0,10),prov:g.prov,region:g.region,cid:c.id,co:c.company_id||'',q:pmNorm([s.branch,v.job_id,g.prov,s.address,c.client].join(' '))});});
+    out.push({v,s,c,st,k:st.k,team:pmVTeam(v),date:String(v.planned_date||'').slice(0,10),prov:g.prov,region:g.region,cid:c.id,co:companyCanon(c.company_id||''),q:pmNorm([s.branch,v.job_id,g.prov,s.address,c.client].join(' '))});});
   return out;
 }
 
@@ -17679,7 +17717,7 @@ function pmExRow(r,i){const j=r.v.job_id?pmJob(r.v.job_id):null,[tin,tdone]=pmEx
 function pmPlanRowsAll(){const rows=pmRows(),have=new Set(rows.map(r=>r.cid+'|'+(+r.v.round_no)+'|'+r.s.id));
   pm.contracts.forEach(c=>{const rs=[...new Set(rows.filter(r=>r.cid===c.id).map(r=>+r.v.round_no))];const rounds=rs.length?rs:[pmRoundsOf(c)[0]];
     pmSitesOf(c.id).forEach(s=>rounds.forEach(n=>{if(have.has(c.id+'|'+n+'|'+s.id))return;const g=pmSiteGeo(s),st=pmVisitState(null);
-      rows.push({v:{id:'',round_no:n,job_id:null,note:null},s,c,st,k:st.k,team:'',date:'',prov:g.prov,region:g.region,cid:c.id,co:c.company_id||'',q:''});}));});
+      rows.push({v:{id:'',round_no:n,job_id:null,note:null},s,c,st,k:st.k,team:'',date:'',prov:g.prov,region:g.region,cid:c.id,co:companyCanon(c.company_id||''),q:''});}));});
   return rows;}
 function pmExBase(){return pmPlanRowsAll().filter(r=>(!pmF.contract||r.cid===pmF.contract)&&(!pmF.co||(pmF.co==='none'?!r.co:r.co===pmF.co)));}
 function pmExRows(){return pmExBase().filter(r=>pmEx.teams.includes(r.team||'__none')&&pmEx.regions.includes(r.region||'__none')&&(r.date?(!pmEx.from||r.date>=pmEx.from)&&(!pmEx.to||r.date<=pmEx.to):pmEx.undated));}
@@ -18252,6 +18290,7 @@ async function pmAdmRender(){
       <div class="fapm-rounds">${rounds.map(x=>{const st=pmVisitState(x.v);return `<button type="button" class="${cur&&x.r===cur.r?'on':''}" onclick="pmAdm.round=${x.r};pmAdm.week='';pmAdmRender()">รอบ ${x.r}<small>${x.v&&x.v.planned_date?esc(pmThDateY(x.v.planned_date)):'ไม่มีวัน'} · <span style="color:${st.c}">${esc(x.v&&x.v.job_id?x.v.job_id:st.l)}</span></small></button>`;}).join('')}</div></div>`:''}
     <div class="fapm-plan"><div><div class="tm">วันนัดตามแผน</div><div class="v">${plan?esc(pmThDateY(plan)):'<span class="tm">ยังไม่ได้กำหนด</span>'}</div></div>
       ${plan?(sameDay?'<span class="fapm-ok">✓ ตรงกับวันกำหนดเสร็จ</span>':`<button type="button" class="btn btn-primary btn-sm" onclick="pmAdmUsePlan('${plan}')">ใช้วันนี้</button>`):''}</div>
+    ${team&&!other?`<div class="fapm-team">👷 ทีมตามแผน: <b>${esc(team)}</b> — จะเลือกให้อัตโนมัติตอนกด "ถัดไป: เปิดคิวช่าง"</div>`:''}
     <div class="fapm-wk"><button type="button" class="fapm-nav" onclick="pmAdm.week='${shift(-1)}';pmAdmRender()">‹</button><div class="fapm-strip">${strip}</div><button type="button" class="fapm-nav" onclick="pmAdm.week='${shift(1)}';pmAdmRender()">›</button></div>
     <div class="fapm-cap"><span>${showTeam?`แผนของ${esc(showTeam)}`:'แผนทุกทีม'} · กดวันเพื่อตั้งเป็นวันกำหนดเสร็จ</span>${team?`<button type="button" class="fapm-link" onclick="pmAdm.teamAll=!pmAdm.teamAll;pmAdmRender()">${pmAdm.teamAll?'ดูเฉพาะ'+esc(team):'ดูทุกทีม'}</button>`:''}</div>
     ${sel?`<div class="fapm-day"><div class="tm">${esc(pmThDateY(sel))} · ${wk.filter(x=>String(x.planned_date).slice(0,10)===sel).length} สาขา</div>${dayList||'<div class="tm">ยังไม่มีงานในแผนวันนี้</div>'}</div>`:''}
@@ -18262,9 +18301,10 @@ async function pmAdmRender(){
 function pmAdmUsePlan(d){const el=document.getElementById('fa-due');if(el)el.value=d;pmAdm.move=false;pmAdmRender();}
 function pmAdmPickDay(d){const el=document.getElementById('fa-due');if(el)el.value=d;const box=document.getElementById('fa-pm-box');const v=box&&pmVisit(box.dataset.c,+box.dataset.r,box.dataset.s);pmAdm.move=!!(v&&String(v.planned_date||'').slice(0,10)!==d);pmAdmRender();}
 // เรียกหลังบันทึกงาน Admin
-async function pmAdmApply(pr,due){
+async function pmAdmApply(pr,due,taskId){
   const box=document.getElementById('fa-pm-box');if(!box||box.style.display==='none'||!box.dataset.s||!box.dataset.r)return;
   const c=pm.contracts.find(x=>x.id===box.dataset.c),s=pm.sites.find(x=>x.id===box.dataset.s),r=+box.dataset.r;if(!c||!s)return;
+  if(taskId)pmAdmPicks.set(taskId,{c:c.id,s:s.id,r}); // ฟอร์มคิวช่างที่เปิดต่อจากงานนี้ใช้รอบเดียวกันหาทีม (แม้ไม่ได้ติ๊กผูก PR)
   const v=pmVisit(c.id,r,s.id),f={};
   if(pmAdm.link&&pr&&!(v&&v.job_id))f.job_id=pr;
   if(pmAdm.move&&due&&!(v&&v.job_id&&!(pr&&sameJob(v.job_id,pr))))f.planned_date=due;
@@ -18280,6 +18320,62 @@ document.addEventListener('change',e=>{if(e.target&&e.target.closest&&e.target.c
 (function(){const o=openAdminModal,e=editAdminTask;
   openAdminModal=function(){const r=o.apply(this,arguments);pmAdmSoon(true);return r;};
   editAdminTask=function(){const r=e.apply(this,arguments);pmAdmSoon(true);return r;};})();
+
+// ---------- เติม "ทีมช่าง" ในฟอร์มเปิดคิวช่างจากแผน PM (2026-12-02) ----------
+// เฉพาะงานใหม่ · หา "รอบ PM" ของงานนี้: (1) PR ผูกกับรอบแล้ว (2) รอบที่เลือกไว้ในกล่อง PM ของฟอร์ม Admin (3) จับคู่เอง: เป็นงาน PM + ลูกค้าตรงสัญญาที่ใช้งาน
+//  + วันนัดอยู่ในช่วงสัญญา + สาขาตรงแบบมั่นใจ (เกณฑ์เดียวกับตัวผูก PR อัตโนมัติ) + รอบที่ยังเปิดที่วันนัดในแผนใกล้วันนัดในฟอร์ม ≤60 วัน (สาขาที่ยังไม่มีวันนัดเลย = รอบแรกที่ว่าง)
+// ไม่ชัด → ไม่เติม · dropdown ทีมไม่มีค่าว่าง (ค้างค่าครั้งก่อน) จึงถือว่า "ว่าง" = แอดมินยังไม่ได้เปลี่ยนช่องทีมในฟอร์มนี้ — เลือกเองแล้วไม่ทับ แค่บอกทีมตามแผน
+var pmAdmPicks=new Map(); // taskId → {c,s,r} รอบที่กล่อง PM ในฟอร์ม Admin เลือกไว้ตอนบันทึก (อยู่ในเครื่องจนรีเฟรช)
+var fjPm={touched:false,seq:0,t:null,prev:null}; // prev = ค่าทีมก่อนระบบเติม (คืนค่าเมื่อเปลี่ยนสาขาแล้วไม่ใช่งานในแผนแล้ว)
+function pmPlanVisitOpen(v,pr){return v&&(!v.job_id||(pr&&sameJob(v.job_id,pr)))&&!['done','skipped','cancelled'].includes(v.status);}
+function pmPlanTeamFor(q){
+  if(!pm.loaded||pm.missing)return null;
+  const pr=canonPR(q.pr||''),live=pmLiveVisits();
+  const out=(v,how)=>{const s=pm.sites.find(x=>x.id===v.site_id),c=pm.contracts.find(x=>x.id===v.contract_id);return {v,s,c,how,team:pmTeamCanon(v.team||'')};};
+  if(pr){const v=live.find(x=>x.job_id&&sameJob(x.job_id,pr));if(v)return out(v,'pr');}
+  const pk=q.taskId&&pmAdmPicks.get(q.taskId);
+  if(pk){const v=live.find(x=>x.contract_id===pk.c&&x.site_id===pk.s&&+x.round_no===+pk.r);if(v&&pmPlanVisitOpen(v,pr))return out(v,'admin');}
+  if(!PM_KW.test(q.text||''))return null;
+  const d=pmDay(q.date),rc=pmCoName(q.client);if(!d||!rc||!String(q.branch||'').trim())return null;
+  const cs=pm.contracts.filter(c=>{if(c.status!=='active')return false;const k=pmCoName(c.client);return k&&(k.includes(rc)||rc.includes(k))&&pmInWin(c,d);});
+  for(const c of cs){
+    const site=pmAutoSite(q.branch,c.client,pmSitesOf(c.id));if(!site)continue;
+    const open=live.filter(v=>v.contract_id===c.id&&v.site_id===site.id&&pmPlanVisitOpen(v,pr));if(!open.length)return null;
+    const near=open.filter(x=>x.planned_date).map(x=>({x,n:Math.abs(pmDDiff(x.planned_date,d))})).filter(o=>o.n<=60).sort((a,b)=>a.n-b.n);
+    if(near.length)return out(near[0].x,'match');
+    if(open.some(x=>x.planned_date))return null; // จัดวันไว้แล้วแต่ห่างทุกรอบ → ไม่เดา
+    return out(open.slice().sort((a,b)=>a.round_no-b.round_no)[0],'match');
+  }
+  return null;
+}
+function fjPmQuery(){
+  const v=id=>(document.getElementById(id)?.value||'').trim();
+  const t=pendingJobFromAdminId?adminTasks.find(x=>x.id===pendingJobFromAdminId&&!isDeletedRecord(x)):null;
+  return {pr:v('fj-ref'),client:v('fj-client'),branch:v('fj-branch')||(t&&t.client)||'',date:v('fj-date'),taskId:t?t.id:'',
+    text:[v('fj-type'),v('fj-note'),t&&t.type,t&&t.jobType,t&&t.detail].filter(Boolean).join(' ')};
+}
+function fjPmSoon(){clearTimeout(fjPm.t);fjPm.t=setTimeout(fjPmRender,200);}
+function fjPmUndo(){const sel=document.getElementById('fj-team');if(fjPm.prev!=null&&!fjPm.touched&&sel)sel.value=fjPm.prev;fjPm.prev=null;}
+function fjPmClear(){const h=document.getElementById('fj-pm-hint');if(h){h.className='fj-pm-hint';h.innerHTML='';}document.getElementById('fj-team')?.classList.remove('fj-pm-auto');}
+async function fjPmRender(){
+  const seq=++fjPm.seq,sel=document.getElementById('fj-team'),h=document.getElementById('fj-pm-hint');if(!sel||!h)return;
+  if(editJobId||!AUTH||AUTH.role!=='admin'||!document.getElementById('m-job')?.classList.contains('open'))return fjPmClear();
+  if(!pm.loaded){try{await pmLoad();}catch(e){}if(seq!==fjPm.seq)return;}
+  const r=pmPlanTeamFor(fjPmQuery());
+  if(!r){fjPmUndo();fjPmClear();return;}
+  const where=`รอบ ${esc(r.v.round_no)} · ${esc(r.s?r.s.branch:(r.v.branch||''))}${r.v.planned_date?' · นัด '+esc(pmThDateY(r.v.planned_date)):''}`;
+  if(!r.team){fjPmUndo();sel.classList.remove('fj-pm-auto');h.className='fj-pm-hint mute';h.innerHTML=`สาขานี้อยู่ในแผน PM ${where} แต่ยังไม่ได้จัดทีม — เลือกทีมเอง`;return;}
+  if(!fjPm.touched){if(fjPm.prev==null)fjPm.prev=sel.value;setSelectKeep('fj-team',r.team);sel.classList.add('fj-pm-auto');h.className='fj-pm-hint ok';h.innerHTML=`✓ ดึงทีมจากแผน PM: <b>${esc(r.team)}</b><br><span class="tm">${where}</span>`;return;}
+  sel.classList.remove('fj-pm-auto');
+  if(sel.value===r.team){h.className='fj-pm-hint ok';h.innerHTML=`✓ ตรงกับทีมในแผน PM <span class="tm">(${where})</span>`;return;}
+  h.className='fj-pm-hint warn';h.innerHTML=`แผน PM จัด <b>${esc(r.team)}</b> ไว้ — <button type="button" onclick="fjPm.touched=false;fjPmRender()">ใช้ทีมตามแผน</button>`;
+}
+document.addEventListener('change',e=>{const id=e.target&&e.target.id;if(!id||!e.target.closest||!e.target.closest('#m-job'))return;
+  if(id==='fj-team'){fjPm.touched=true;fjPm.prev=null;fjPmSoon();}else if(/^fj-(client|branch|type|date|ref|note)$/.test(id))fjPmSoon();});
+document.addEventListener('input',e=>{const id=e.target&&e.target.id;if(id&&/^fj-(branch|ref|note)$/.test(id)&&e.target.closest&&e.target.closest('#m-job'))fjPmSoon();});
+(function(){const o=openJobModal,e=editJob;
+  openJobModal=function(){fjPm.touched=false;fjPm.prev=null;fjPmClear();const r=o.apply(this,arguments);fjPmSoon();return r;};
+  editJob=function(){fjPm.touched=false;fjPm.prev=null;fjPm.seq++;fjPmClear();return e.apply(this,arguments);};})();
 
 // ---------- เลื่อนแผนต่อกัน (ถามก่อน) ----------
 // ย้ายวันนัดของงานหนึ่งไป "ช้ากว่าเดิม" → เสนอเลื่อนงานถัดไปของทีมเดียวกันออกไปเท่ากัน (นับวันทำงาน ข้ามวันอาทิตย์)
