@@ -812,6 +812,7 @@ select option{background:var(--surface2);}
 .fapm-chk{display:flex;align-items:flex-start;gap:8px;margin:0;font-weight:400;cursor:pointer}.fapm-chk input{width:auto!important;flex:none;margin:2px 0 0;padding:0}
 /* ทีมช่างตามแผน PM (2026-12-02) — บรรทัดในกล่อง PM ฟอร์ม Admin + ข้อความใต้ช่องทีมในฟอร์มคิวช่าง */
 .fapm-team{margin-top:10px;padding:7px 10px;border-radius:10px;background:var(--green-dim);color:var(--text);font-size:12.5px}
+.sale-taxwarn{font-size:11.5px;line-height:1.5;color:var(--yellow);background:var(--yellow-dim);border-radius:6px;padding:6px 8px;margin:-2px 0 4px}.sale-taxwarn button{border:0;background:none;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;padding:0 2px;text-decoration:underline}
 .fj-pm-hint{font-size:11.5px;margin-top:5px;line-height:1.45}.fj-pm-hint:empty{display:none}
 .fj-pm-hint.ok{color:var(--green)}.fj-pm-hint.warn{color:var(--yellow)}.fj-pm-hint.mute{color:var(--text3)}.fj-pm-hint .tm{font-size:11px}
 .fj-pm-hint button{border:0;background:none;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;padding:0 2px;text-decoration:underline}
@@ -2907,9 +2908,10 @@ body.pfpv-lock{overflow:hidden;}
                 <div class="doc-group">
                   <select id="sale-company-profile" onchange="applySalesCompanyProfile(this.value)"></select>
                   <input id="sale-company-display" placeholder="ชื่อแบรนด์ (แสดงบนเอกสาร)">
-                  <input id="sale-company-name" placeholder="ชื่อบริษัท (นิติบุคคล)" onchange="refreshSalesDocNo()">
+                  <input id="sale-company-name" placeholder="ชื่อบริษัท (นิติบุคคล)" onchange="refreshSalesDocNo();salesCompanyTaxCheck()">
                   <input id="sale-company-branch" placeholder="สำนักงานใหญ่ / สาขา">
-                  <input id="sale-company-taxid" placeholder="Tax ID บริษัท">
+                  <input id="sale-company-taxid" placeholder="Tax ID บริษัท" oninput="salesCompanyTaxCheck()">
+                  <div id="sale-company-taxwarn" class="sale-taxwarn" style="display:none"></div>
                   <textarea id="sale-company-address" placeholder="ที่อยู่บริษัท" style="min-height:44px;"></textarea>
                   <input id="sale-company-phone" placeholder="โทรศัพท์">
                   <input id="sale-company-email" placeholder="อีเมล">
@@ -8680,7 +8682,7 @@ function salesDocCustomerInfo(inv={}){
   return {taxId:inv.customer_tax_id||'',address:inv.customer_address||'',phone:inv.customer_phone||'',branchNo:inv.customer_branch_no||''};
 }
 function salesDocImageUrl(v){return quoteImageUrl(v);}
-// ตรวจว่าเป็นบริษัท ProFix ไหม (จากชื่อ ไม่ใช้ Tax ID เพราะ ProFix กับ PP&MP ใช้เลขภาษีเดียวกัน)
+// ตรวจว่าเป็นบริษัท ProFix ไหม (จากชื่อ ไม่ใช้ Tax ID — เอกสารเก่าของ ProFix หลายใบมีเลขของ PP&MP ติดไป · เลขจริงดู companyTaxIdOf)
 // ใช้ร่วมกันทั้งสีเอกสาร + รูปแบบเลขรันใบกำกับ (ProFix=ปี ค.ศ. 4 หลัก, อื่นๆ=ปี พ.ศ. 2 หลัก)
 function isProfixCompany(nameOrCompany){
   const key=String((nameOrCompany&&typeof nameOrCompany==='object')
@@ -8724,12 +8726,29 @@ function salesCompanyProfilesAll(){
     if(p.id&&p.id!==t.id)t.aliases.push(p.id);
     if(p.name&&!t.alt.includes(p.name))t.alt.push(p.name);
   });
+  out.forEach(t=>{if(companyTaxIdOf(t.id))t.taxId=companyTaxIdOf(t.id);}); // เลขภาษีจริงทับค่าที่บันทึก (2026-12-04)
   // ชื่อนิติบุคคล (name) ใช้แยกเลขเอกสารตามบริษัท → ถ้าชื่อที่บันทึกไว้ไม่ตรงกับชื่อเดิม ใช้ชื่อที่เอกสารขายล่าสุดใช้อยู่ (กันเลขรันใหม่จากศูนย์)
   out.forEach(t=>{if(!t.alt||t.alt.length<2||!(salesInvoices||[]).length)return;let best='',bt='';
     salesInvoices.forEach(x=>{const n=String(x.company_name||'').trim();if(!t.alt.includes(n))return;const d=String(x.created_at||x.invoice_date||'');if(d>bt){bt=d;best=n;}});
     if(best)t.name=best;});
   return [...out,{id:'custom',label:'กำหนดเอง / Custom'}];
 }
+// เลขผู้เสียภาษีจริง (ผู้ใช้ยืนยัน 2026-12-04: 2 นิติบุคคล คนละเลข จด VAT ทั้งคู่) — ใช้ทับค่าในโปรไฟล์ที่บันทึกไว้ (บางตัวคัดลอกเลขผิดไป)
+function companyTaxIdOf(k){return ({'profix':'0135569011527','pp-mp-supply':'0245557002535'})[k]||'';} // function (hoisted) — เรียกได้แม้ก่อนบรรทัดนี้รัน
+// บริษัทหลัก (ProFix/PP&MP) จากชื่อนิติบุคคล → id · ไม่ใช่ = ''
+function companyKeyOfName(nm){nm=String(nm||'');if(!nm.trim())return '';return isPpmpCompany(nm)?'pp-mp-supply':isProfixCompany(nm)?'profix':'';}
+// ตรวจเลขภาษีในฟอร์มเอกสารขาย: ชื่อเป็น ProFix/PP&MP แต่เลขไม่ตรง → เตือน + ปุ่มแก้ (ไม่แก้เองในเอกสารเดิม)
+function salesCompanyTaxCheck(){
+  const box=document.getElementById('sale-company-taxwarn');if(!box)return;
+  const nm=document.getElementById('sale-company-name')?.value||'',tx=String(document.getElementById('sale-company-taxid')?.value||'').replace(/\D/g,'');
+  const k=companyKeyOfName(nm),want=k&&companyTaxIdOf(k);
+  if(!want||tx===want){box.style.display='none';box.innerHTML='';return;}
+  box.style.display='';
+  box.innerHTML=`⚠ เลขผู้เสียภาษีของ <b>${esc(k==='profix'?'ProFix':'PP&MP')}</b> ควรเป็น <b class="mono">${want}</b>${tx?` (ตอนนี้ ${esc(tx)}${companyTaxIdOf(k==='profix'?'pp-mp-supply':'profix')===tx?' = เลขของอีกบริษัท':''})`:''} — <button type="button" onclick="salesCompanyTaxFix()">ใช้เลขที่ถูก</button>`;
+}
+function salesCompanyTaxFix(){const k=companyKeyOfName(document.getElementById('sale-company-name')?.value||'');const el=document.getElementById('sale-company-taxid');if(k&&el){el.value=companyTaxIdOf(k);salesCompanyTaxCheck();}}
+// เอกสารใหม่ (สร้าง/แปลงจากใบอื่น): ตั้งเลขภาษีตามบริษัทให้อัตโนมัติ
+function salesCompanyTaxAuto(){const k=companyKeyOfName(document.getElementById('sale-company-name')?.value||'');const el=document.getElementById('sale-company-taxid');if(k&&el)el.value=companyTaxIdOf(k);salesCompanyTaxCheck();}
 function isRetiredCompany(p){return /แอคคูลิตี้|accoolity/i.test([p&&p.name,p&&p.displayName,p&&p.label,p&&p.id].join(' '));}
 // ตัวเลือกบริษัทที่ใช้อยู่ (ไม่รวมที่เลิกใช้) — dropdown บริษัทผู้ออกเอกสาร / ผู้จ่ายเงินช่าง
 function salesCompanyProfiles(){return salesCompanyProfilesAll().filter(p=>!p.retired);}
@@ -8845,7 +8864,7 @@ function inferSalesCompanyProfile(company){
     String(p.name||'')===String(company.name||'')&&
     String(p.taxId||'')===String(company.taxId||'')&&
     String(p.logoUrl||'')===String(company.logoUrl||'')
-  )||(String(company.name||'').trim()?profiles.find(p=>!p.retired&&(p.alt||[p.name]).includes(String(company.name).trim())&&String(p.taxId||'')===String(company.taxId||'')):null); // เอกสารเก่าที่ออกก่อนรวมโปรไฟล์ (โลโก้/ข้อมูลไม่ตรงตัวล่าสุด) → ยังเลือกบริษัทเดิมให้
+  )||(String(company.name||'').trim()?profiles.find(p=>!p.retired&&(p.alt||[p.name]).includes(String(company.name).trim())&&(companyTaxIdOf(p.id)||String(p.taxId||'')===String(company.taxId||''))):null); // ProFix/PP&MP: จับจากชื่ออย่างเดียว (เอกสารเก่าอาจมีเลขภาษีผิด) // เอกสารเก่าที่ออกก่อนรวมโปรไฟล์ (โลโก้/ข้อมูลไม่ตรงตัวล่าสุด) → ยังเลือกบริษัทเดิมให้
   return hit?.id||'custom';
 }
 function applySalesCompanyProfile(id){
@@ -8855,6 +8874,7 @@ function applySalesCompanyProfile(id){
   document.getElementById('sale-company-name').value=p.name||'';
   document.getElementById('sale-company-branch').value=p.branch||'';
   document.getElementById('sale-company-taxid').value=p.taxId||'';
+  try{salesCompanyTaxCheck();}catch(e){}
   document.getElementById('sale-company-address').value=p.address||'';
   document.getElementById('sale-company-logo').value=p.logoUrl||'';
   document.getElementById('sale-company-phone').value=p.phone||'';
@@ -9492,6 +9512,7 @@ function openSalesModal(id='',prefJobId='',docType=''){
   document.getElementById('sale-company-name').value=saleCompany.name;
   document.getElementById('sale-company-branch').value=saleCompany.branch;
   document.getElementById('sale-company-taxid').value=saleCompany.taxId;
+  if(inv)salesCompanyTaxCheck();else salesCompanyTaxAuto(); // เอกสารเดิม = เตือนเฉย ๆ · ใบใหม่ = ใส่เลขที่ถูกให้
   document.getElementById('sale-company-address').value=saleCompany.address;
   document.getElementById('sale-company-logo').value=saleCompany.logoUrl;
   document.getElementById('sale-company-phone').value=saleCompany.phone;
@@ -10790,6 +10811,7 @@ async function mergeSalesDocsToTaxInvoice(){
   setv('sale-company-display',base.company_display_name||quoteCompanyDefaults().displayName);
   setv('sale-company-name',base.company_name||quoteCompanyDefaults().name);
   setv('sale-company-branch',base.company_branch||quoteCompanyDefaults().branch);
+  salesCompanyTaxAuto(); // 2026-12-04: เดิมไม่คัดลอกเลขภาษี → ใช้ค่าเริ่มต้น (ProFix ได้เลขของ PP&MP)
   salesDraftJobs=jobIds.slice();renderSalesJobChips(); // ลิงก์เลข PR ที่ติ๊กเลือกเข้าฟอร์มอัตโนมัติ (เป็น chips จริง ไม่ใช่ช่องซ่อน)
   setv('sale-travel-km', base.travel_km||0);
   setv('sale-travel-rate', base.travel_rate||0);
@@ -10824,6 +10846,7 @@ async function mergeSalesDocsToSummaryTax(){
   setv('sale-company-display',base.company_display_name||quoteCompanyDefaults().displayName);
   setv('sale-company-name',base.company_name||quoteCompanyDefaults().name);
   setv('sale-company-branch',base.company_branch||quoteCompanyDefaults().branch);
+  salesCompanyTaxAuto(); // 2026-12-04: เดิมไม่คัดลอกเลขภาษี → ใช้ค่าเริ่มต้น (ProFix ได้เลขของ PP&MP)
   salesDraftJobs=jobIds.slice();renderSalesJobChips(); // ลิงก์เลข PR ที่ติ๊กเลือกเข้าฟอร์มอัตโนมัติ (เป็น chips จริง ไม่ใช่ช่องซ่อน)
   // ยอดในบิลสรุป = ยอดก่อน VAT ของแต่ละใบอยู่แล้ว → ไม่บวก Overhead/ค่าเดินทาง/SLA ซ้ำ + คิด VAT 7% ใหม่ท้ายบิล
   setv('sale-overhead-enabled','no');
@@ -10870,6 +10893,7 @@ async function mergeTaxInvoicesToBillingInvoice(){
   setv('sale-company-display',base.company_display_name||quoteCompanyDefaults().displayName);
   setv('sale-company-name',base.company_name||quoteCompanyDefaults().name);
   setv('sale-company-branch',base.company_branch||quoteCompanyDefaults().branch);
+  salesCompanyTaxAuto(); // 2026-12-04: เดิมไม่คัดลอกเลขภาษี → ใช้ค่าเริ่มต้น (ProFix ได้เลขของ PP&MP)
   salesDraftJobs=jobIds.slice();renderSalesJobChips();
   // ใบวางบิล: บรรทัด = ยอดก่อน VAT ของใบกำกับแต่ละใบ แล้วคิด VAT ท้ายบิล (เปลี่ยน "การคิด VAT" ได้ บรรทัดจะปรับตาม) — ไม่คิด Overhead/เดินทาง/SLA ซ้ำ
   setv('sale-overhead-enabled','no');
@@ -15109,7 +15133,7 @@ function quoteCompanyDefaults(){
     branch:'สำนักงานใหญ่',
     address:'88/82 หมู่9 ต.คลองห้า อ.คลองหลวง จ.ปทุมธานี 12120',
     phone:'098-6266622',
-    taxId:'0245557002535',
+    taxId:'0135569011527', // = companyTaxIdOf(profix) · 2026-12-04: เดิมใส่ 0245557002535 (= เลขของ PP&MP) ผิด
     email:'profixsolution.team@gmail.com',
     logoUrl:new URL('assets/profix-logo-dark.svg',location.href).href,
     bankAccount:'',
