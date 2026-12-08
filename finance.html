@@ -1,0 +1,811 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>การเงิน — ไล่ statement · ProFix</title>
+<meta name="robots" content="noindex,nofollow">
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+:root{--brand:#175FFF;--ink:#0f172a;--ink2:#5b6476;--ink3:#9aa3b2;--line:#e6eaf1;--bg:#f2f4f8;--card:#fff;
+  --ok:#12A150;--ok-d:#e3f6ec;--warn:#c26a00;--warn-d:#fff4e0;--bad:#d92d30;--bad-d:#fdecea;--blue-d:#e8efff;--gray-d:#eef1f5;--vio:#7c3aed;--vio-d:#f1eaff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Anuphan,system-ui,sans-serif;font-size:14px;line-height:1.5}
+.wrap{max-width:1360px;margin:0 auto;padding:18px 18px 60px}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+h1{font-size:22px;margin:0}.sub{color:var(--ink2);font-size:13px}.sp{flex:1}
+a{color:var(--brand)}
+.seg{display:inline-flex;background:#fff;border:1px solid var(--line);border-radius:10px;padding:3px;flex-wrap:wrap}
+.seg button{border:0;background:none;font:inherit;font-size:13px;font-weight:600;padding:6px 11px;border-radius:8px;color:var(--ink2);cursor:pointer}
+.seg button.on{background:var(--brand);color:#fff}
+.btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 13px;font:inherit;font-weight:600;font-size:13px;cursor:pointer;color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.bad{color:var(--bad)}
+.btn.sm{padding:4px 10px;font-size:12px;border-radius:8px}
+.btn.ghost{background:none;border-color:transparent}
+.grid{display:grid;grid-template-columns:280px 1fr;gap:16px;align-items:start}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px}
+.card h3{margin:0;font-size:13px;color:var(--ink2);font-weight:600;padding:12px 14px 6px;display:flex;align-items:center}
+.acc{padding:10px 14px;border-top:1px solid var(--line);cursor:pointer}
+.acc:hover{background:#f8faff}.acc.on{background:var(--blue-d);box-shadow:inset 3px 0 0 var(--brand)}
+.acc .n{font-weight:600;font-size:13px;display:flex;gap:6px;align-items:center}
+.tag{font-size:11px;font-weight:600;border-radius:6px;padding:1px 6px}
+.t-co{background:var(--blue-d);color:var(--brand)}.t-own{background:var(--warn-d);color:var(--warn)}
+.acc .b{display:flex;justify-content:space-between;font-size:12px;color:var(--ink2);margin-top:3px;gap:6px}
+.bar{height:5px;background:var(--gray-d);border-radius:4px;margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
+.sum{padding:10px 14px;border-top:1px solid var(--line);font-size:13px}
+.sum .r{display:flex;justify-content:space-between;padding:3px 0;gap:8px}
+.mono{font-variant-numeric:tabular-nums}
+.imp{display:flex;gap:14px;align-items:center;padding:12px 14px;flex-wrap:wrap}
+.chk{font-size:13px;color:var(--ink2)}.chk b{color:var(--ink)}
+.okmark{color:var(--ok);font-weight:700}.badmark{color:var(--bad);font-weight:700}
+.tabs{display:flex;gap:6px;padding:10px 14px 0;flex-wrap:wrap;border-top:1px solid var(--line);align-items:center}
+.tabs button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px;font:inherit;font-size:12.5px;font-weight:600;color:var(--ink2);cursor:pointer}
+.tabs button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.tabs .c{opacity:.7;margin-left:4px}
+.tabs input{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:999px;padding:4px 12px;margin-left:auto;min-width:180px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font-size:12px;color:var(--ink3);font-weight:600;text-align:left;padding:10px 10px 6px;border-bottom:1px solid var(--line)}
+td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr.row{cursor:pointer}tr.row:hover td{background:#f8faff}tr.row.sel td{background:var(--blue-d)}
+tr.void td{opacity:.45;text-decoration:line-through}
+.tr{text-align:right}.in{color:var(--ok);font-weight:600}
+.desc{color:var(--ink2);font-size:12px}
+.chip{display:inline-block;font-size:11.5px;font-weight:600;border-radius:6px;padding:1px 7px;white-space:nowrap}
+.c-rcv{background:var(--ok-d);color:var(--ok)}.c-tech{background:var(--blue-d);color:var(--brand)}.c-sup{background:#e6f4f8;color:#0e7490}
+.c-own{background:var(--warn-d);color:var(--warn)}.c-ic{background:var(--vio-d);color:var(--vio)}.c-fee{background:var(--gray-d);color:var(--ink2)}
+.c-unk{background:var(--bad-d);color:var(--bad)}.c-per{background:var(--gray-d);color:var(--ink3)}.c-exp{background:#fdf2f8;color:#be185d}
+.conf{font-size:11px;font-weight:600}.hi{color:var(--ok)}.mid{color:var(--warn)}.lo{color:var(--bad)}
+.st{font-size:11.5px;font-weight:600;white-space:nowrap}.s-confirmed{color:var(--ok)}.s-pending{color:var(--bad)}.s-new{color:var(--brand)}.s-personal{color:var(--ink3)}.s-void{color:var(--ink3)}
+.dim{position:fixed;inset:0;background:rgba(15,23,42,.3);display:none;z-index:10}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:600px;max-width:100%;background:#fff;box-shadow:-10px 0 30px rgba(15,23,42,.15);transform:translateX(105%);transition:transform .2s;display:flex;flex-direction:column;z-index:11}
+body.d-open .dim{display:block}body.d-open .drawer{transform:none}
+.dh{padding:14px 18px;border-bottom:1px solid var(--line)}
+.dh .amt{font-size:24px;font-weight:700}
+.db{padding:12px 18px;overflow:auto;flex:1}
+.df{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.lbl{font-size:12px;color:var(--ink3);font-weight:600;margin:12px 0 6px}
+.inp,select.inp{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;width:100%;background:#fff}
+.al{border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:8px;display:grid;grid-template-columns:130px 1fr 26px;gap:6px;align-items:center}
+.al .full{grid-column:2 / span 1}
+.al .row2{grid-column:1 / span 3;display:grid;grid-template-columns:1fr 110px 90px;gap:6px}
+.al input.num{text-align:right}
+.x{border:0;background:none;color:var(--ink3);cursor:pointer;font-size:18px}
+.tot{display:flex;justify-content:space-between;padding:8px 10px;border-radius:8px;font-size:13px;font-weight:600}
+.tot.good{background:var(--ok-d);color:var(--ok)}.tot.bad{background:var(--bad-d);color:var(--bad)}
+.eff{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px}
+.eff div{padding:2px 0}
+.cbx{display:flex;gap:8px;align-items:center;font-size:13px;margin-top:10px;flex-wrap:wrap}
+.modal{position:fixed;inset:0;background:rgba(15,23,42,.35);display:none;align-items:flex-start;justify-content:center;z-index:20;overflow:auto;padding:30px 12px}
+.modal.open{display:flex}
+.mbox{background:#fff;border-radius:16px;max-width:980px;width:100%;padding:18px 20px}
+.mbox h2{margin:0 0 4px;font-size:18px}
+.maprow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+.maprow label{font-size:12px;color:var(--ink2);font-weight:600}
+.prev{max-height:280px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:8px}
+.prev table{font-size:12px}.prev td,.prev th{padding:5px 8px}
+.msg{padding:10px 12px;border-radius:10px;font-size:13px;margin:8px 0}
+.msg.ok{background:var(--ok-d);color:#0b6b35}.msg.bad{background:var(--bad-d);color:#9b1c1f}.msg.warn{background:var(--warn-d);color:#8a4b00}
+.center{max-width:420px;margin:80px auto;background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px}
+.center h1{margin-bottom:6px}
+.center .inp{margin-top:8px;padding:9px 11px}
+.empty{padding:40px;text-align:center;color:var(--ink3)}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;z-index:30;display:none}
+@media(max-width:960px){.grid{grid-template-columns:1fr}.maprow{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+
+<div id="v-login" class="center" style="display:none">
+  <h1>การเงิน</h1>
+  <div class="sub">เข้าสู่ระบบด้วยบัญชีเดียวกับ console (เฉพาะ admin)</div>
+  <input id="lg-email" class="inp" type="email" placeholder="อีเมล" autocomplete="username">
+  <input id="lg-pass" class="inp" type="password" placeholder="รหัสผ่าน" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+  <button class="btn pri" style="width:100%;margin-top:12px" onclick="doLogin()">เข้าสู่ระบบ</button>
+  <div id="lg-msg" class="sub" style="margin-top:8px"></div>
+</div>
+<div id="v-msg" class="center" style="display:none"></div>
+
+<div class="wrap" id="v-app" style="display:none">
+  <div class="top">
+    <div><h1>ไล่ statement</h1><div class="sub">การเงินเฟส 1 · <a href="./">กลับ console</a> · <span id="who"></span></div></div>
+    <div class="sp"></div>
+    <div class="seg" id="coSeg"></div>
+    <div class="seg" id="moSeg"></div>
+  </div>
+  <div class="grid">
+    <div>
+      <div class="card" id="accList"></div>
+      <div class="card" style="margin-top:14px">
+        <h3>ยอดค้างระหว่างกัน (จากรายการที่ยืนยันแล้ว)</h3>
+        <div class="sum" id="partySum"></div>
+      </div>
+    </div>
+    <div class="card" id="mainCard">
+      <div class="imp">
+        <button class="btn pri" onclick="openImport()">⬆︎ นำเข้า statement</button>
+        <button class="btn" onclick="openAccEdit()">ตั้งค่าบัญชี</button>
+        <div class="chk" id="impInfo"></div>
+      </div>
+      <div class="tabs" id="tabs"></div>
+      <div style="padding:6px 4px 4px;overflow-x:auto">
+        <table>
+          <thead><tr><th style="width:80px">วันที่</th><th>รายการจากธนาคาร</th><th class="tr" style="width:115px">เงินเข้า/ออก</th><th class="tr" style="width:110px">คงเหลือ</th><th style="width:140px">ประเภท</th><th>จับคู่กับ</th><th style="width:90px">สถานะ</th><th style="width:70px"></th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div style="padding:10px 14px;display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);flex-wrap:wrap">
+        <button class="btn ok sm" id="btnHi" onclick="confirmHigh()">✓ ยืนยันทั้งหมดที่มั่นใจสูง</button>
+        <span class="sub" id="hiCount"></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- drawer -->
+<div class="dim" onclick="closeD()"></div>
+<div class="drawer" id="drawer">
+  <div class="dh">
+    <div class="sub" id="dAcc"></div>
+    <div class="amt mono" id="dAmt"></div>
+    <div class="desc" id="dDesc"></div>
+  </div>
+  <div class="db">
+    <div class="lbl">ประเภท</div>
+    <select id="dType" class="inp" onchange="onTypeChange()"></select>
+    <div class="lbl">แยกยอดไปที่ (เอกสาร / งาน / บริษัท)</div>
+    <div id="dAl"></div>
+    <button class="btn sm" onclick="addAl()">＋ เพิ่มบรรทัด</button>
+    <div style="margin-top:10px" id="dTot"></div>
+    <div class="lbl">ผลที่จะเกิดเมื่อยืนยัน</div>
+    <div class="eff" id="dEff"></div>
+    <label class="cbx"><input type="checkbox" id="dRule"> จำไว้ครั้งหน้า: ถ้าคำอธิบายมีคำว่า <input id="dRulePat" class="inp" style="width:220px;padding:4px 8px"></label>
+    <div class="lbl">โน้ต / หลักฐาน</div>
+    <input id="dNote" class="inp" placeholder="เช่น ค่าแรงทีม 4 งวด 1–15 พ.ย. · สลิปอยู่ในไลน์กลุ่มช่าง">
+    <div id="dHist" class="sub" style="margin-top:10px"></div>
+  </div>
+  <div class="df">
+    <button class="btn ok" onclick="saveD('confirmed')">✓ ยืนยัน</button>
+    <button class="btn" onclick="saveD('pending')">รอตรวจ</button>
+    <button class="btn" id="dPer" onclick="savePersonal()">ไม่เกี่ยวบริษัท</button>
+    <div class="sp"></div>
+    <button class="btn bad sm" id="dVoid" onclick="voidD()">กลับรายการ</button>
+    <button class="btn ghost" onclick="closeD()">ปิด</button>
+  </div>
+</div>
+
+<!-- import modal -->
+<div class="modal" id="mImp">
+  <div class="mbox">
+    <div style="display:flex;align-items:center;gap:10px"><h2>นำเข้า statement</h2><div class="sp"></div><button class="btn ghost" onclick="closeM('mImp')">ปิด</button></div>
+    <div class="sub" id="impAcc"></div>
+    <div style="margin-top:10px"><input type="file" id="impFile" accept=".csv,.txt,.xls,.xlsx" onchange="onImpFile(this.files[0])"></div>
+    <div id="impBody"></div>
+  </div>
+</div>
+
+<!-- account modal -->
+<div class="modal" id="mAcc">
+  <div class="mbox" style="max-width:520px">
+    <div style="display:flex;align-items:center;gap:10px"><h2>ตั้งค่าบัญชี</h2><div class="sp"></div><button class="btn ghost" onclick="closeM('mAcc')">ปิด</button></div>
+    <div id="accEditBody"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ===================== PURE (ทดสอบได้ใน node) =====================
+// ==PURE-START==
+const round2=n=>Math.round((+n||0)*100)/100;
+const fmt=n=>(+n||0).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
+function parseNum(v){
+  if(v===null||v===undefined)return null;
+  if(typeof v==='number')return isFinite(v)?v:null;
+  let s=String(v).trim();if(!s||s==='-')return null;
+  let neg=false;
+  if(/^\(.*\)$/.test(s)){neg=true;s=s.slice(1,-1);}
+  s=s.replace(/[,\s฿]|THB|บาท/gi,'');
+  if(/^-/.test(s)){neg=!neg;s=s.slice(1);}else if(/^\+/.test(s))s=s.slice(1);
+  if(/-$/.test(s)){neg=!neg;s=s.slice(0,-1);}
+  if(!/^\d*\.?\d+$/.test(s))return null;
+  const n=parseFloat(s);return neg?-n:n;
+}
+const TH_MON={'ม.ค.':1,'ก.พ.':2,'มี.ค.':3,'เม.ย.':4,'พ.ค.':5,'มิ.ย.':6,'ก.ค.':7,'ส.ค.':8,'ก.ย.':9,'ต.ค.':10,'พ.ย.':11,'ธ.ค.':12};
+const EN_MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+function fixYear(y){y=+y;if(y<100)y+=(y>=60?2500:2000);if(y>2400)y-=543;return y;}
+function iso(y,m,d){if(!(m>=1&&m<=12&&d>=1&&d<=31&&y>1990&&y<2100))return null;return `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;}
+// คืน {date:'YYYY-MM-DD', time:'HH:MM'|''} หรือ null · รองรับ dd/mm/yyyy (พ.ศ./ค.ศ.), yyyy-mm-dd, 1 พ.ย. 69, 01-Nov-2026, Date, เลข serial ของ Excel
+function parseDate(v){
+  if(v===null||v===undefined||v==='')return null;
+  if(v instanceof Date&&!isNaN(v)){return {date:iso(v.getFullYear(),v.getMonth()+1,v.getDate()),time:(v.getHours()||v.getMinutes())?`${String(v.getHours()).padStart(2,'0')}:${String(v.getMinutes()).padStart(2,'0')}`:''};}
+  if(typeof v==='number'&&v>20000&&v<80000){const d=new Date(Math.round((v-25569)*86400000));const fr=v%1;const mins=Math.round(fr*1440);
+    return {date:iso(d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate()),time:mins?`${String(Math.floor(mins/60)).padStart(2,'0')}:${String(mins%60).padStart(2,'0')}`:''};}
+  const s=String(v).trim();
+  const tm=(s.match(/(\d{1,2})[:.](\d{2})(?::\d{2})?\s*(น\.)?\s*$/)||[]);
+  const time=tm[1]&&/[:]/.test(s)?`${tm[1].padStart(2,'0')}:${tm[2]}`:'';
+  let m;
+  if((m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/)))return wrap(iso(fixYear(m[1]),+m[2],+m[3]));
+  if((m=s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/)))return wrap(iso(fixYear(m[3]),+m[2],+m[1]));
+  if((m=s.match(/^(\d{1,2})\s*([ก-๙]{1,4}\.[ก-๙]{1,2}\.?)\s*(\d{2,4})/))){const mo=TH_MON[m[2].endsWith('.')?m[2]:m[2]+'.'];return wrap(iso(fixYear(m[3]),mo,+m[1]));}
+  if((m=s.match(/^(\d{1,2})[\s\-]([A-Za-z]{3})[A-Za-z]*[\s\-,]*(\d{2,4})/))){return wrap(iso(fixYear(m[3]),EN_MON[m[2].toLowerCase()],+m[1]));}
+  return null;
+  function wrap(d){return d?{date:d,time}:null;}
+}
+function parseTime(v){
+  if(v===null||v===undefined||v==='')return '';
+  if(typeof v==='number'&&v<1){const mins=Math.round(v*1440);return `${String(Math.floor(mins/60)).padStart(2,'0')}:${String(mins%60).padStart(2,'0')}`;}
+  if(v instanceof Date)return `${String(v.getHours()).padStart(2,'0')}:${String(v.getMinutes()).padStart(2,'0')}`;
+  const m=String(v).match(/(\d{1,2})[:.](\d{2})/);return m?`${m[1].padStart(2,'0')}:${m[2]}`:'';
+}
+function csvParse(text){
+  const rows=[];let row=[],f='',q=false;
+  const delim=(()=>{const first=text.split(/\r?\n/).slice(0,5).join('\n');const c=(first.match(/,/g)||[]).length,t=(first.match(/\t/g)||[]).length,sc=(first.match(/;/g)||[]).length;return t>c&&t>=sc?'\t':(sc>c?';':',');})();
+  for(let i=0;i<text.length;i++){const ch=text[i];
+    if(q){if(ch==='"'){if(text[i+1]==='"'){f+='"';i++;}else q=false;}else f+=ch;continue;}
+    if(ch==='"'){q=true;continue;}
+    if(ch===delim){row.push(f);f='';continue;}
+    if(ch==='\n'||ch==='\r'){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f='';continue;}
+    f+=ch;}
+  if(f!==''||row.length){row.push(f);rows.push(row);}
+  return rows.map(r=>r.map(c=>String(c).trim())).filter(r=>r.some(c=>c!==''));
+}
+const HDR={
+  date:/วันที่|date|วันทำรายการ|trans.*date|posting/i, time:/เวลา|time/i,
+  desc:/รายการ|รายละเอียด|description|detail|particular|ประเภท|channel|ช่องทาง|transaction/i,
+  out:/ถอน|withdraw|debit|จ่าย|เดบิต|ออก/i, in:/ฝาก|deposit|credit|รับ|เครดิต|เข้า/i,
+  amount:/จำนวนเงิน|^amount$|ยอดเงิน/i, bal:/คงเหลือ|balance|ยอดคงเหลือ/i, ref:/อ้างอิง|ref|เลขที่|cheque|เช็ค/i,
+  party:/ชื่อ|name|ผู้โอน|ผู้รับ|บัญชีคู่|counter/i
+};
+function detectHeader(rows){
+  let best=-1,bestScore=0;
+  for(let i=0;i<Math.min(rows.length,40);i++){const r=rows[i];let sc=0;
+    for(const k of ['date','desc','out','in','bal','amount'])if(r.some(c=>HDR[k].test(String(c))&&String(c).length<40))sc++;
+    if(sc>bestScore){bestScore=sc;best=i;}}
+  return bestScore>=2?best:-1;
+}
+function guessMap(hdr){
+  const m={date:-1,time:-1,desc:-1,desc2:-1,out:-1,in:-1,amount:-1,bal:-1,ref:-1};
+  const used=new Set();
+  const pick=(k,re)=>{for(let i=0;i<hdr.length;i++){if(used.has(i))continue;if(re.test(String(hdr[i]))){used.add(i);return i;}}return -1;};
+  m.bal=pick('bal',HDR.bal);m.date=pick('date',HDR.date);m.time=pick('time',HDR.time);
+  m.out=pick('out',HDR.out);m.in=pick('in',HDR.in);
+  if(m.out<0&&m.in<0)m.amount=pick('amount',HDR.amount);
+  m.desc=pick('desc',HDR.desc);m.desc2=pick('desc2',HDR.party);if(m.desc2<0)m.desc2=pick('desc2',HDR.desc);
+  m.ref=pick('ref',HDR.ref);
+  return m;
+}
+const normDesc=s=>String(s||'').replace(/\s+/g,' ').trim();
+// แปลงแถว → บรรทัดรายการ (เรียงเก่า→ใหม่) + เช็กยอดคงเหลือต่อเนื่อง
+function buildLines(rows,map,accId){
+  const out=[],errs=[];
+  rows.forEach((r,ri)=>{
+    const d=parseDate(r[map.date]);if(!d||!d.date)return;
+    let amtIn=map.in>=0?parseNum(r[map.in]):null,amtOut=map.out>=0?parseNum(r[map.out]):null;
+    if(map.amount>=0){const a=parseNum(r[map.amount]);if(a!==null){if(a>=0)amtIn=a;else amtOut=-a;}}
+    if(amtIn!==null&&amtIn<0){amtOut=-amtIn;amtIn=null;}
+    if(amtOut!==null&&amtOut<0)amtOut=-amtOut;
+    const dir=(amtIn||0)>0?'in':((amtOut||0)>0?'out':null);
+    if(!dir){return;}
+    const amount=round2(dir==='in'?amtIn:amtOut);
+    const time=(map.time>=0?parseTime(r[map.time]):'')||d.time||'';
+    const desc=normDesc([map.desc>=0?r[map.desc]:'',map.desc2>=0&&map.desc2!==map.desc?r[map.desc2]:''].filter(Boolean).join(' · '));
+    const bal=map.bal>=0?parseNum(r[map.bal]):null;
+    out.push({txn_date:d.date,txn_time:time,direction:dir,amount,bank_balance:bal===null?null:round2(bal),description:desc,bank_ref:map.ref>=0?String(r[map.ref]||''):'',_row:ri});
+  });
+  // เรียงเก่า→ใหม่ (ไฟล์บางธนาคารเรียงใหม่→เก่า)
+  if(out.length>1){const a=out[0].txn_date+out[0].txn_time,b=out[out.length-1].txn_date+out[out.length-1].txn_time;if(a>b)out.reverse();}
+  // เช็กยอดคงเหลือต่อเนื่อง
+  let mism=0;
+  for(let i=1;i<out.length;i++){const p=out[i-1],c=out[i];if(p.bank_balance===null||c.bank_balance===null)continue;
+    const exp=round2(p.bank_balance+(c.direction==='in'?c.amount:-c.amount));if(Math.abs(exp-c.bank_balance)>0.005){mism++;if(errs.length<5)errs.push({i,date:c.txn_date,expected:exp,got:c.bank_balance});}}
+  const hasBal=out.length&&out.every(l=>l.bank_balance!==null);
+  const open=hasBal?round2(out[0].bank_balance-(out[0].direction==='in'?out[0].amount:-out[0].amount)):null;
+  const close=hasBal?out[out.length-1].bank_balance:null;
+  // fingerprint + ลำดับบรรทัด
+  const seen={};
+  out.forEach((l,i)=>{l.line_no=i+1;const base=[accId,l.txn_date,l.txn_time,l.direction,l.amount.toFixed(2),l.bank_balance===null?'':l.bank_balance.toFixed(2),l.description].join('|');
+    seen[base]=(seen[base]||0)+1;l.fingerprint=base+'#'+seen[base];delete l._row;});
+  const tin=round2(out.filter(l=>l.direction==='in').reduce((s,l)=>s+l.amount,0)),tout=round2(out.filter(l=>l.direction==='out').reduce((s,l)=>s+l.amount,0));
+  return {lines:out,mismatch:mism,errs,open,close,hasBal,totalIn:tin,totalOut:tout,
+    balanceOk:hasBal?(mism===0&&Math.abs(round2(open+tin-tout)-close)<0.005):null,
+    dateFrom:out.length?out[0].txn_date:null,dateTo:out.length?out[out.length-1].txn_date:null};
+}
+function companyOfName(name,companies){
+  const s=String(name||'');
+  for(const c of companies||[]){if(c.name_pattern){try{if(new RegExp(c.name_pattern,'i').test(s))return c.id;}catch(e){}}}
+  return null;
+}
+const STOP=/^(บริษัท|บจ\.?|จำกัด|หจก\.?|ห้างหุ้นส่วน|มหาชน|co|ltd|company|limited|the|นาย|นาง|นางสาว|น\.ส\.|ร้าน|สาขา|ทีม)$/i;
+function nameTokens(s){return String(s||'').toLowerCase().replace(/[()\[\],.&\-_/]/g,' ').split(/\s+/).filter(w=>w.length>=3&&!STOP.test(w)&&!/^\d+$/.test(w));}
+function nameHit(desc,name){const d=String(desc||'').toLowerCase();return nameTokens(name).some(t=>d.includes(t));}
+const dayDiff=(a,b)=>(!a||!b)?999:Math.abs((Date.parse(a)-Date.parse(b))/86400000);
+function* combos(arr,k,start=0,acc=[]){if(acc.length===k){yield acc.slice();return;}for(let i=start;i<arr.length;i++){acc.push(arr[i]);yield* combos(arr,k,i+1,acc);acc.pop();}}
+const WHT_RATES=[0,0.03,0.01,0.02,0.05];
+// เดาประเภท + เสนอการจัดสรร สำหรับ 1 บรรทัด
+// ctx: {acc, accounts, companies, sales[], payouts[], purchases[], rules[], txns[], openOf(type,id)}
+function matchLine(line,ctx){
+  const acc=ctx.acc,isCo=acc.owner_type==='company',coId=acc.company_id;
+  const desc=(line.description||'')+' '+(line.counterparty||'');const dl=desc.toLowerCase();
+  const res=(type,conf,allocs,why,extra)=>Object.assign({type,conf,allocs,why},extra||{});
+  const A=(o)=>Object.assign({company_id:null,target_type:'other',target_id:'',target_label:'',job_id:'',amount:line.amount,wht_amount:0,category:'',note:''},o);
+  // 1) กฎที่จำไว้
+  for(const r of ctx.rules||[]){
+    if(!r.active||!r.pattern)continue;if(r.account_id&&r.account_id!==acc.id)continue;if(r.direction&&r.direction!==line.direction)continue;
+    if(!dl.includes(String(r.pattern).toLowerCase()))continue;
+    if(r.target_type==='tech_payout'){const m=payoutMatches(line,ctx,r.hint);if(m)return Object.assign(m,{conf:'hi',why:'กฎ: '+r.pattern+' · '+m.why});}
+    if(r.target_type==='purchase_invoice'){const m=purchaseMatches(line,ctx,r.hint);if(m)return Object.assign(m,{conf:'hi',why:'กฎ: '+r.pattern});}
+    if(r.target_type==='sales_invoice'){const m=salesMatches(line,ctx,r.hint);if(m)return Object.assign(m,{conf:'hi',why:'กฎ: '+r.pattern+' · '+m.why});}
+    if(['tech_payout','purchase_invoice','sales_invoice'].includes(r.target_type))return res(r.txn_type,'mid',[A({company_id:r.company_id||coId,target_type:r.target_type,target_label:r.hint||''})],'กฎ: '+r.pattern+' · หาเอกสารยอดตรงไม่เจอ');
+    return res(r.txn_type,'hi',[A({company_id:r.company_id||(r.target_type==='personal'?null:coId),target_type:r.target_type||'expense',category:r.category||'',target_label:r.hint||r.category||''})],'กฎ: '+r.pattern);
+  }
+  // 2) ค่าธรรมเนียม / ดอกเบี้ย / ภาษี
+  if(/ดอกเบี้ย|interest/i.test(desc)&&line.direction==='in')return res('interest','hi',[A({company_id:coId,target_type:isCo?'expense':'personal',category:'ดอกเบี้ยรับ',target_label:'ดอกเบี้ยรับ'})],'คำว่า ดอกเบี้ย');
+  if(/ค่าธรรมเนียม|\bfee\b|charge|ค่าบริการ/i.test(desc)&&line.direction==='out'&&line.amount<=500)return res('fee','hi',[A({company_id:coId,target_type:isCo?'expense':'personal',category:'ค่าธรรมเนียมธนาคาร',target_label:'ค่าธรรมเนียมธนาคาร'})],'คำว่า ค่าธรรมเนียม');
+  if(/ภาษี|revenue dept|สรรพากร|rd\b/i.test(desc)&&line.direction==='out'&&isCo)return res('tax','mid',[A({company_id:coId,target_type:'expense',category:'ภาษี',target_label:'ภาษี'})],'คำว่า ภาษี/สรรพากร');
+  // 3) โอนระหว่างบัญชีของเราเอง (ยอดเท่ากัน ทิศตรงข้าม ห่างไม่เกิน 1 วัน)
+  const pair=(ctx.txns||[]).find(t=>t.account_id!==acc.id&&t.status!=='void'&&t.direction!==line.direction&&Math.abs(t.amount-line.amount)<0.005&&dayDiff(t.txn_date,line.txn_date)<=1);
+  if(pair){
+    const pa=(ctx.accounts||[]).find(a=>a.id===pair.account_id);
+    if(pa){
+      const pIsCo=pa.owner_type==='company',label='คู่กับ '+pa.name+' '+pair.txn_date+(pair.txn_time?' '+pair.txn_time:'');
+      if(isCo&&pIsCo&&pa.company_id===coId)return res('transfer','hi',[A({target_type:'pair',company_id:coId,target_label:label})],'โอนระหว่างบัญชีบริษัทเดียวกัน',{pair_txn_id:pair.id});
+      if(isCo&&pIsCo){// ต่างบริษัท: นับฝั่งเงินออก ฝั่งเงินเข้าเป็นคู่
+        if(line.direction==='out')return res('ic','hi',[A({target_type:'intercompany',company_id:pa.company_id,target_label:label})],'โอนไปอีกบริษัท',{pair_txn_id:pair.id});
+        return res('pair','hi',[A({target_type:'pair',company_id:coId,target_label:label+' (นับที่ฝั่งเงินออก)'})],'รับจากอีกบริษัท',{pair_txn_id:pair.id});}
+      if(isCo&&!pIsCo)return res('own','hi',[A({target_type:'owner',company_id:coId,target_label:label})],line.direction==='in'?'เจ้าของโอนเข้าบริษัท':'บริษัทโอนคืนเจ้าของ',{pair_txn_id:pair.id});
+      if(!isCo&&pIsCo)return res('pair','hi',[A({target_type:'pair',company_id:pa.company_id,target_label:label+' (นับที่ฝั่งบัญชีบริษัท)'})],'คู่กับบัญชีบริษัท',{pair_txn_id:pair.id});
+      return res('transfer','hi',[A({target_type:'pair',target_label:label})],'โอนระหว่างบัญชีส่วนตัว',{pair_txn_id:pair.id});
+    }
+  }
+  // 4) เงินเข้า → ใบกำกับที่ยังไม่รับเงิน
+  if(line.direction==='in'){const m=salesMatches(line,ctx,'');if(m)return m;}
+  // 5) เงินออก → งวดจ่ายช่าง / บิลซื้อ
+  if(line.direction==='out'){
+    const m=payoutMatches(line,ctx,'');if(m)return m;
+    const p=purchaseMatches(line,ctx,'');if(p)return p;
+  }
+  return res('unk','lo',[A({company_id:coId,target_type:isCo?'other':'other',target_label:''})],'ไม่พบเอกสารยอดตรง');
+}
+function salesMatches(line,ctx,hint){
+  const coId=ctx.acc.company_id,desc=line.description||'';
+  const open=(ctx.sales||[]).map(s=>({s,open:round2(ctx.openOf('sales_invoice',s.id,s.total_amount))})).filter(x=>x.open>0.005&&(!hint||String(x.s.customer_name||'').toLowerCase().includes(String(hint).toLowerCase())));
+  const single=[];
+  for(const x of open){for(const r of WHT_RATES){
+    const full=Math.abs(x.open-x.s.total_amount)<0.005;if(r&&!full)continue;
+    const wht=round2((+x.s.subtotal||0)*r),exp=round2(x.open-wht);
+    if(Math.abs(exp-line.amount)<0.015){let sc=0;const sameCo=!coId||x.s._co===coId;if(sameCo)sc+=3;if(nameHit(desc,x.s.customer_name))sc+=3;sc+=Math.max(0,2-dayDiff(x.s.due_date||x.s.invoice_date,line.txn_date)/15);if(r===0)sc+=0.5;
+      single.push({x,wht,sc,sameCo});}}}
+  const mk=(list,conf,why)=>({type:'rcv',conf,why,allocs:list.map(({x,wht})=>({company_id:x.s._co,target_type:'sales_invoice',target_id:x.s.id,target_label:docLabel(x.s),job_id:x.s.job_id||'',amount:round2(x.open-wht),wht_amount:wht,category:'',note:''}))});
+  if(single.length){single.sort((a,b)=>b.sc-a.sc);const top=single[0];
+    const uniq=single.length===1||single[1].sc<top.sc-1;
+    const conf=uniq&&top.sameCo&&(nameHit(desc,top.x.s.customer_name)||single.length===1)?'hi':'mid';
+    return mk([top],conf,(top.wht?'ยอด = ใบกำกับ − หัก ณ ที่จ่าย ':'ยอดตรงกับใบกำกับ')+(single.length>1?` (มี ${single.length} ใบที่ยอดตรง)`:''));}
+  // หลายใบของลูกค้าเดียวกันรวมกัน
+  const byCust={};open.filter(x=>!coId||x.s._co===coId).forEach(x=>{const k=String(x.s.customer_name||'').trim();if(!k)return;(byCust[k]=byCust[k]||[]).push(x);});
+  for(const k in byCust){const list=byCust[k].filter(x=>x.open<=line.amount+0.01).sort((a,b)=>dayDiff(a.s.due_date,line.txn_date)-dayDiff(b.s.due_date,line.txn_date)).slice(0,14);
+    for(let n=2;n<=Math.min(6,list.length);n++){for(const c of combos(list,n)){for(const r of WHT_RATES){
+      const allFull=c.every(x=>Math.abs(x.open-x.s.total_amount)<0.005);if(r&&!allFull)continue;
+      const parts=c.map(x=>({x,wht:round2((+x.s.subtotal||0)*r)}));const sum=round2(parts.reduce((s,p)=>s+p.x.open-p.wht,0));
+      if(Math.abs(sum-line.amount)<0.02)return mk(parts,nameHit(desc,k)?'hi':'mid',`${n} ใบของ ${k} รวมพอดี`+(r?` (หัก ณ ที่จ่าย ${r*100}%)`:''));}}}}
+  return null;
+}
+function payoutMatches(line,ctx,hint){
+  const desc=line.description||'';
+  const open=(ctx.payouts||[]).map(p=>({p,open:round2(ctx.openOf('tech_payout',p.id,p.net))})).filter(x=>x.open>0.005&&(!hint||[x.p.team,x.p.payee_name].join(' ').toLowerCase().includes(String(hint).toLowerCase())));
+  const single=open.filter(x=>Math.abs(x.open-line.amount)<0.015).map(x=>({x,sc:(nameHit(desc,x.p.payee_name)||nameHit(desc,x.p.team)?3:0)+Math.max(0,3-dayDiff(x.p.paid_at||x.p.period_end,line.txn_date)/3)}));
+  const mk=(list,conf,why)=>({type:'tech',conf,why,allocs:list.map(x=>({company_id:x.p.payer_company||null,target_type:'tech_payout',target_id:x.p.id,target_label:payoutLabel(x.p),job_id:'',amount:x.open,wht_amount:0,category:'',note:''}))});
+  if(single.length){single.sort((a,b)=>b.sc-a.sc);const t=single[0];const uniq=single.length===1||single[1].sc<t.sc-1;
+    return mk([t.x],uniq&&(t.sc>=3||single.length===1)?'hi':'mid','ยอดตรงกับยอดโอนสุทธิของงวดช่าง'+(single.length>1?` (มี ${single.length} งวดที่ยอดตรง)`:''));}
+  // 2–3 งวดของผู้รับเดียวกัน (เช่น ทีมเดียวแต่ 2 บริษัท)
+  const byPayee={};open.forEach(x=>{const k=String(x.p.payee_name||x.p.team||'').trim();if(!k)return;(byPayee[k]=byPayee[k]||[]).push(x);});
+  for(const k in byPayee){const list=byPayee[k].filter(x=>dayDiff(x.p.paid_at||x.p.period_end,line.txn_date)<=20).slice(0,10);
+    for(let n=2;n<=Math.min(3,list.length);n++)for(const c of combos(list,n)){const sum=round2(c.reduce((s,x)=>s+x.open,0));if(Math.abs(sum-line.amount)<0.015)return mk(c,'mid',`${n} งวดของ ${k} รวมพอดี`);}}
+  return null;
+}
+function purchaseMatches(line,ctx,hint){
+  const desc=line.description||'';
+  const c=(ctx.purchases||[]).map(p=>({p,open:round2(ctx.openOf('purchase_invoice',p.id,p.total_amount))})).filter(x=>x.open>0.005&&Math.abs(x.open-line.amount)<0.015&&(!hint||String(x.p.supplier_name||'').toLowerCase().includes(String(hint).toLowerCase())));
+  if(!c.length)return null;
+  c.sort((a,b)=>(nameHit(desc,b.p.supplier_name)-nameHit(desc,a.p.supplier_name))||(dayDiff(a.p.invoice_date,line.txn_date)-dayDiff(b.p.invoice_date,line.txn_date)));
+  const t=c[0];
+  return {type:'sup',conf:(c.length===1&&nameHit(desc,t.p.supplier_name))?'hi':'mid',why:'ยอดตรงกับบิลซื้อ'+(c.length>1?` (มี ${c.length} ใบ)`:''),
+    allocs:[{company_id:t.p._co||null,target_type:'purchase_invoice',target_id:t.p.id,target_label:purchaseLabel(t.p),job_id:'',amount:t.open,wht_amount:0,category:'',note:''}]};
+}
+// คำที่ใช้จำกฎ: ตัดคำทั่วไปของธนาคารออก เหลือชื่อคน/ร้าน
+const BANK_WORDS=/^(โอนออก|รับโอน|โอนเงิน|โอน|ชำระบิล|ชำระเงิน|จ่ายบิล|พร้อมเพย์|promptpay|tr|to|fr|from|trf|transfer|tfr|x\d+|xxx\d*|ib|mb|atm|cdm|scb|kbank|ktb|bbl|ไป|จาก|บัญชี|เข้า|ออก|นาย|นาง|นางสาว|น\.ส\.|mr\.?|mrs\.?|ms\.?|·|-|:)$/i;
+function rulePatternOf(desc){
+  const parts=String(desc||'').split(/\s·\s/);
+  for(let i=parts.length-1;i>=0;i--){const w=parts[i].split(/\s+/).filter(x=>x&&!BANK_WORDS.test(x)&&!/^[\d,.:/\-]+$/.test(x));if(w.length)return w.slice(0,3).join(' ').slice(0,40);}
+  return '';
+}
+function docLabel(s){return `${s.doc_no||s.sales_invoice_no||s.id} · ${s.customer_name||''} · ฿${fmt(s.total_amount)}`;}
+function payoutLabel(p){return `งวดช่าง ${p.team||''} ${p.period_key||''}${p.payee_name?' · '+p.payee_name:''} · ฿${fmt(p.net)}`;}
+function purchaseLabel(p){return `${p.purchase_no||p.id} · ${p.supplier_name||''} · ฿${fmt(p.total_amount)}`;}
+// ยอดค้างสุทธิระหว่าง 2 ฝ่าย จากแถว fin_party_balances
+function netParties(rows){
+  const m={};
+  (rows||[]).forEach(r=>{const [a,b]=[r.debtor,r.creditor].sort();const k=a+'|'+b;m[k]=(m[k]||0)+(r.debtor===a?1:-1)*(+r.amount||0);});
+  return Object.entries(m).map(([k,v])=>{const [a,b]=k.split('|');v=round2(v);return v>0?{debtor:a,creditor:b,amount:v}:{debtor:b,creditor:a,amount:-v};}).filter(x=>x.amount>0.005);
+}
+// ==PURE-END==
+
+// ===================== APP =====================
+const SUPABASE_URL='https://cfikdkytopyqxvaytiks.supabase.co';
+const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNmaWtka3l0b3B5cXh2YXl0aWtzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA2MjE1NDksImV4cCI6MjA5NjE5NzU0OX0.VptLL8BeQaNLyy25L_rHauVPnzVMCgVauicpgJIIuDQ';
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'svc_admin_tracker_sb_auth'}});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const TYPES={rcv:['c-rcv','รับเงินลูกค้า'],tech:['c-tech','จ่ายค่าช่าง'],sup:['c-sup','จ่ายร้าน/ผู้ขาย'],expense:['c-exp','ค่าใช้จ่ายอื่น'],own:['c-own','เจ้าของ ↔ บริษัท'],ic:['c-ic','ระหว่างบริษัท'],transfer:['c-fee','โอนระหว่างบัญชี'],pair:['c-fee','คู่ของอีกรายการ'],fee:['c-fee','ค่าธรรมเนียม'],interest:['c-fee','ดอกเบี้ย'],tax:['c-exp','ภาษี'],loan:['c-ic','เงินกู้'],refund:['c-rcv','คืนเงิน'],personal:['c-per','ส่วนตัว'],unk:['c-unk','ไม่ทราบที่มา']};
+const TARGETS={sales_invoice:'ใบกำกับ/ใบแจ้งหนี้ขาย',purchase_invoice:'บิลซื้อ',tech_payout:'งวดจ่ายช่าง',job:'งาน (PR)',expense:'ค่าใช้จ่ายบริษัท',owner:'เจ้าของ ↔ บริษัท',intercompany:'ระหว่างบริษัท',pair:'คู่โอน (ไม่นับ)',personal:'ส่วนตัว',other:'อื่นๆ'};
+const STL={confirmed:'✓ ยืนยันแล้ว',new:'● ใหม่',pending:'รอตรวจ',personal:'ส่วนตัว',void:'กลับรายการ'};
+const EXP_CATS=['ค่าธรรมเนียมธนาคาร','ค่าน้ำมัน/เดินทาง','ค่าเครื่องมือ/อุปกรณ์','ค่าเช่า','ค่าโทรศัพท์/อินเทอร์เน็ต','เงินเดือน/ค่าจ้างพนักงาน','ภาษี','ประกันสังคม','ค่าใช้จ่ายสำนักงาน','ดอกเบี้ยรับ','ดอกเบี้ยจ่าย','อื่นๆ'];
+let ME=null,ACTOR='';
+const S={companies:[],accounts:[],txns:[],allocs:[],rules:[],sales:[],payouts:[],purchases:[],party:[],openMap:{},cur:null,co:'all',month:null,tab:'todo',q:'',sel:null,draft:null};
+
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.display='none',2600);}
+function show(v){['v-login','v-msg','v-app'].forEach(x=>$(x).style.display=x===v?'':'none');}
+function msg(html){$('v-msg').innerHTML=html;show('v-msg');}
+
+async function boot(){
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session){show('v-login');return;}
+  try{const {data,error}=await sb.rpc('profix_me');if(error)throw error;ME=(data&&data[0])||null;}catch(e){msg('<h1>เข้าใช้ไม่ได้</h1><div class="sub">'+esc(e.message||e)+'</div>');return;}
+  if(!ME||ME.role!=='admin'||ME.status!=='approved'||!ME.active){msg('<h1>เฉพาะ admin</h1><div class="sub">บัญชีนี้ไม่มีสิทธิ์ดูหน้าการเงิน</div><p><a href="./">กลับ console</a> · <a href="#" onclick="sb.auth.signOut().then(()=>location.reload())">ออกจากระบบ</a></p>');return;}
+  ACTOR=ME.display_name||ME.email||'admin';
+  $('who').textContent=ACTOR;
+  show('v-app');
+  await loadAll();
+}
+async function doLogin(){
+  const email=$('lg-email').value.trim(),password=$('lg-pass').value;
+  $('lg-msg').textContent='กำลังเข้าสู่ระบบ…';
+  const {error}=await sb.auth.signInWithPassword({email,password});
+  if(error){$('lg-msg').textContent='เข้าสู่ระบบไม่สำเร็จ: '+error.message;return;}
+  boot();
+}
+async function fetchAll(table,select,f){
+  let out=[],from=0;const N=1000;
+  for(;;){let q=sb.from(table).select(select).range(from,from+N-1);if(f)q=f(q);const {data,error}=await q;if(error)throw new Error(table+': '+error.message);out=out.concat(data||[]);if(!data||data.length<N)break;from+=N;}
+  return out;
+}
+async function loadAll(){
+  $('rows').innerHTML='<tr><td colspan="8" class="empty">กำลังโหลด…</td></tr>';
+  try{
+    const [co,acc,tx,al,ru,pb]=await Promise.all([
+      fetchAll('fin_companies','*',q=>q.order('sort')),
+      fetchAll('fin_accounts','*',q=>q.order('sort')),
+      fetchAll('fin_transactions','*',q=>q.order('txn_date').order('line_no')),
+      fetchAll('fin_allocations','*'),
+      fetchAll('fin_match_rules','*',q=>q.eq('active',true).order('created_at',{ascending:false})),
+      fetchAll('fin_party_balances','*')
+    ]);
+    Object.assign(S,{companies:co,accounts:acc,txns:tx.map(t=>({...t,amount:+t.amount,bank_balance:t.bank_balance===null?null:+t.bank_balance})),allocs:al.map(a=>({...a,amount:+a.amount,wht_amount:+a.wht_amount})),rules:ru,party:pb});
+  }catch(e){
+    const missing=/fin_|does not exist|relation/i.test(e.message||'');
+    $('rows').innerHTML=`<tr><td colspan="8" class="empty">${missing?'ยังไม่ได้รันไฟล์ <b>console_finance_phase1.sql</b> ใน Supabase SQL Editor':'โหลดไม่สำเร็จ'}<div class="desc">${esc(e.message||e)}</div></td></tr>`;return;
+  }
+  try{
+    const [sales,pay,pur]=await Promise.all([
+      fetchAll('sales_invoices','id,sales_invoice_no,doc_no,doc_type,company_name,customer_name,subtotal,vat_amount,total_amount,invoice_date,due_date,payment_status,status,job_id',q=>q.eq('status','active').in('doc_type',['tax_invoice','invoice'])),
+      fetchAll('tech_payouts','id,period_key,period_start,period_end,team,payee_name,net,paid_at,payer_company,status,doc_no',q=>q.neq('status','cancelled')),
+      fetchAll('purchase_invoices','id,purchase_no,supplier_name,company_name,total_amount,invoice_date,payment_status,status',q=>q.eq('status','active'))
+    ]);
+    S.sales=sales.map(s=>({...s,subtotal:+s.subtotal,total_amount:+s.total_amount,_co:companyOfName(s.company_name,S.companies)}));
+    // ใบแจ้งหนี้ (invoice) ที่มีใบกำกับแล้วจะซ้ำกับใบกำกับ → ใช้ใบกำกับเป็นหลัก ใบแจ้งหนี้ใช้เฉพาะงานที่ยังไม่มีใบกำกับ
+    const taxJobs=new Set(S.sales.filter(s=>s.doc_type==='tax_invoice').map(s=>s.job_id).filter(Boolean));
+    S.sales=S.sales.filter(s=>s.doc_type==='tax_invoice'||!taxJobs.has(s.job_id));
+    S.payouts=pay.map(p=>({...p,net:+p.net}));
+    S.purchases=pur.map(p=>({...p,total_amount:+p.total_amount,_co:companyOfName(p.company_name,S.companies)}));
+  }catch(e){toast('โหลดเอกสารเดิมไม่ครบ: '+(e.message||e));}
+  rebuildOpen();
+  if(!S.cur||!S.accounts.find(a=>a.id===S.cur))S.cur=(S.accounts[0]||{}).id;
+  render();
+}
+// ยอดที่จัดสรรไปแล้วต่อเอกสาร (นับทุกสถานะยกเว้น void · รวมหัก ณ ที่จ่าย)
+function rebuildOpen(){
+  const live=new Set(S.txns.filter(t=>t.status!=='void').map(t=>t.id));const m={};
+  S.allocs.forEach(a=>{if(!live.has(a.txn_id)||!a.target_id)return;const k=a.target_type+'|'+a.target_id;m[k]=(m[k]||0)+a.amount+(a.wht_amount||0);});
+  S.openMap=m;
+}
+function openOf(type,id,total,exceptTxn){
+  let used=S.openMap[type+'|'+id]||0;
+  if(exceptTxn)S.allocs.filter(a=>a.txn_id===exceptTxn&&a.target_type===type&&a.target_id===id).forEach(a=>used-=a.amount+(a.wht_amount||0));
+  return round2((+total||0)-used);
+}
+function ctxFor(acc,exceptTxn){return {acc,accounts:S.accounts,companies:S.companies,sales:S.sales,payouts:S.payouts,purchases:S.purchases,rules:S.rules,txns:S.txns,openOf:(t,id,tot)=>openOf(t,id,tot,exceptTxn)};}
+const accOf=id=>S.accounts.find(a=>a.id===id);
+const coName=id=>id==='owner'?'เจ้าของ':((S.companies.find(c=>c.id===id)||{}).short_name||id||'—');
+function accBalance(a){
+  const L=S.txns.filter(t=>t.account_id===a.id&&t.status!=='void');
+  const last=L.length?L[L.length-1]:null;
+  const bank=last&&last.bank_balance!==null?last.bank_balance:null;
+  if(a.opening_balance===null||a.opening_balance===undefined)return {sys:null,bank,count:L.length,done:L.filter(t=>t.status==='confirmed'||t.status==='personal').length};
+  const sys=round2(+a.opening_balance+L.filter(t=>!a.opening_date||t.txn_date>=a.opening_date).reduce((s,t)=>s+(t.direction==='in'?t.amount:-t.amount),0));
+  return {sys,bank,count:L.length,done:L.filter(t=>t.status==='confirmed'||t.status==='personal').length};
+}
+// ---------- render ----------
+function render(){renderTop();renderAcc();renderParty();renderMain();}
+function renderTop(){
+  $('coSeg').innerHTML=[['all','ทุกบัญชี'],...S.companies.map(c=>[c.id,c.short_name||c.name]),['owner','ส่วนตัว']].map(([k,l])=>`<button class="${S.co===k?'on':''}" onclick="S.co='${k}';render()">${esc(l)}</button>`).join('');
+  const L=S.txns.filter(t=>t.account_id===S.cur);const months=[...new Set(L.map(t=>t.txn_date.slice(0,7)))].sort();
+  if(!S.month||(months.length&&!months.includes(S.month)&&S.month!=='all'))S.month=months.length?months[months.length-1]:'all';
+  const th=m=>{const [y,mo]=m.split('-');return ['','ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'][+mo]+' '+String(+y+543).slice(2);};
+  $('moSeg').innerHTML=months.slice(-6).map(m=>`<button class="${S.month===m?'on':''}" onclick="S.month='${m}';renderMain()">${th(m)}</button>`).join('')+`<button class="${S.month==='all'?'on':''}" onclick="S.month='all';renderMain()">ทั้งหมด</button>`;
+}
+function renderAcc(){
+  const list=S.accounts.filter(a=>a.active&&(S.co==='all'||(S.co==='owner'?a.owner_type==='owner':a.company_id===S.co)));
+  $('accList').innerHTML='<h3>บัญชีเงิน</h3>'+list.map(a=>{const b=accBalance(a);const ok=b.sys!==null&&b.bank!==null&&Math.abs(b.sys-b.bank)<0.005;
+    return `<div class="acc ${a.id===S.cur?'on':''}" onclick="pickAcc('${a.id}')">
+    <div class="n">${esc(a.name)} <span class="tag ${a.owner_type==='owner'?'t-own':'t-co'}">${a.owner_type==='owner'?'เจ้าของ':'บริษัท'}</span></div>
+    <div class="b"><span>${a.last4?'xxx'+esc(a.last4):'<span style="color:var(--warn)">ยังไม่ใส่เลขท้าย</span>'}</span><span class="mono">${!b.count?'ยังไม่นำเข้า':(b.sys!==null?'฿'+fmt(b.sys)+(b.bank!==null?(ok?' <span class="okmark">✓</span>':' <span class="badmark" title="ไม่ตรงกับยอดธนาคาร ฿'+fmt(b.bank)+'">≠</span>'):''):(b.bank!==null?'ธนาคาร ฿'+fmt(b.bank):''))}</span></div>
+    ${b.count?`<div class="b"><span>${b.done}/${b.count} บรรทัด</span>${b.sys===null?'<span style="color:var(--warn)">ยังไม่ตั้งยอดยกมา</span>':''}</div><div class="bar"><i style="width:${Math.round(b.done/b.count*100)}%"></i></div>`:''}</div>`;}).join('');
+}
+function renderParty(){
+  const net=netParties(S.party);
+  const pend=S.txns.filter(t=>t.status==='pending').length,nw=S.txns.filter(t=>t.status==='new').length;
+  $('partySum').innerHTML=(net.length?net.map(n=>`<div class="r"><span>${esc(coName(n.debtor))} ค้าง ${esc(coName(n.creditor))}</span><b class="mono" style="color:${n.creditor==='owner'||n.debtor==='owner'?'var(--warn)':'var(--vio)'}">฿${fmt(n.amount)}</b></div>`).join(''):'<div class="sub">ยังไม่มียอดค้าง (ยืนยันรายการก่อน)</div>')
+   +`<div class="r" style="border-top:1px dashed var(--line);margin-top:6px;padding-top:6px"><span>ยังไม่ได้ไล่</span><b>${nw} บรรทัด</b></div><div class="r"><span>รอตรวจ</span><b style="color:var(--bad)">${pend} บรรทัด</b></div>`;
+}
+function rowView(t){
+  const acc=accOf(t.account_id);const al=S.allocs.filter(a=>a.txn_id===t.id);
+  if(t.status==='new'&&!al.length){const m=matchLine(t,ctxFor(acc,t.id));return {type:m.type,conf:m.conf,allocs:m.allocs,why:m.why,pair:m.pair_txn_id||'',sug:true};}
+  return {type:t.txn_type,conf:null,allocs:al,why:'',pair:t.pair_txn_id||'',sug:false};
+}
+function matchText(v){
+  if(!v.allocs.length)return '<span class="lo">ยังไม่จัดสรร</span>';
+  const parts=v.allocs.filter(a=>a.target_label||a.category||a.target_type).map(a=>`${a.target_label?'<b>'+esc(a.target_label)+'</b>':esc(TARGETS[a.target_type]||a.target_type)}${v.allocs.length>1?' ฿'+fmt(a.amount):''}${a.wht_amount?` <span class="desc">(หัก ณ ที่จ่าย ฿${fmt(a.wht_amount)})</span>`:''}${a.company_id&&S.companies.length>1&&a.target_type!=='pair'?` <span class="desc">· ${esc(coName(a.company_id))}</span>`:''}`);
+  return parts.join('<br>')+(v.why?`<div class="desc">${esc(v.why)}</div>`:'');
+}
+let VIEW=[];
+function renderMain(){
+  renderTop();
+  const acc=accOf(S.cur);
+  if(!acc){$('rows').innerHTML='<tr><td colspan="8" class="empty">ยังไม่มีบัญชี</td></tr>';return;}
+  const imps=S.txns.filter(t=>t.account_id===acc.id);
+  $('impInfo').innerHTML=`<b>${esc(acc.name)}</b> ${acc.last4?'xxx'+esc(acc.last4):''} · ${imps.length} บรรทัด`+(acc.opening_date?` · ยอดยกมา ${acc.opening_date} ฿${fmt(acc.opening_balance)}`:'');
+  let L=S.txns.filter(t=>t.account_id===acc.id&&(S.month==='all'||t.txn_date.startsWith(S.month)));
+  VIEW=L.map(t=>({t,v:rowView(t)}));
+  const cnt=k=>VIEW.filter(x=>tabOk(x,k)).length;
+  const T=[['todo','ยังไม่ได้ไล่'],['hi','มั่นใจสูง'],['pending','รอตรวจ'],['confirmed','ยืนยันแล้ว'],['personal','ส่วนตัว'],['all','ทั้งหมด']];
+  $('tabs').innerHTML=T.map(([k,l])=>`<button class="${S.tab===k?'on':''}" onclick="S.tab='${k}';renderMain()">${l}<span class="c">${cnt(k)}</span></button>`).join('')+`<input placeholder="ค้นหาคำอธิบาย / ยอด" value="${esc(S.q)}" oninput="S.q=this.value;renderRows()">`;
+  renderRows();
+}
+function tabOk(x,k){const s=x.t.status;
+  if(k==='all')return true;if(k==='todo')return s==='new';if(k==='hi')return s==='new'&&x.v.conf==='hi';return s===k;}
+function renderRows(){
+  const q=S.q.trim().toLowerCase();
+  const rows=VIEW.filter(x=>tabOk(x,S.tab)&&(!q||(x.t.description||'').toLowerCase().includes(q)||String(x.t.amount).includes(q.replace(/,/g,''))));
+  $('rows').innerHTML=rows.length?rows.map(({t,v})=>{const T=TYPES[v.type]||TYPES.unk;
+    return `<tr class="row ${t.id===S.sel?'sel':''} ${t.status==='void'?'void':''}" onclick="openD('${t.id}')"><td class="mono">${t.txn_date.slice(8,10)}/${t.txn_date.slice(5,7)}<div class="desc">${esc(t.txn_time||'')}</div></td>
+    <td>${esc(t.description||'')}${t.note?`<div class="desc">📝 ${esc(t.note)}</div>`:''}</td>
+    <td class="tr mono ${t.direction==='in'?'in':''}">${t.direction==='in'?'+':'−'}${fmt(t.amount)}</td>
+    <td class="tr mono desc">${t.bank_balance===null?'':fmt(t.bank_balance)}</td>
+    <td><span class="chip ${T[0]}">${T[1]}</span>${v.conf?`<div class="conf ${v.conf}">${{hi:'มั่นใจสูง',mid:'ควรดูก่อน',lo:'เดาไม่ได้'}[v.conf]}</div>`:''}</td>
+    <td>${matchText(v)}</td><td class="st s-${t.status}">${STL[t.status]||t.status}</td>
+    <td>${t.status==='new'&&v.conf==='hi'?`<button class="btn ok sm" onclick="event.stopPropagation();quickConfirm('${t.id}')">ยืนยัน</button>`:''}</td></tr>`;}).join('')
+    :`<tr><td colspan="8" class="empty">${S.txns.some(t=>t.account_id===S.cur)?'ไม่มีรายการในแท็บนี้':'ยังไม่มีรายการ — กด "นำเข้า statement"'}</td></tr>`;
+  const hi=VIEW.filter(x=>x.t.status==='new'&&x.v.conf==='hi').length;
+  $('hiCount').textContent=hi?`${hi} บรรทัดพร้อมยืนยัน (เดือนที่เลือก) · ที่เหลือกดเปิดดูทีละบรรทัด`:'ไม่มีบรรทัดมั่นใจสูงค้างอยู่';
+  $('btnHi').disabled=!hi;
+}
+function pickAcc(id){S.cur=id;S.month=null;S.tab='todo';S.sel=null;render();}
+// ---------- save ----------
+function cleanAllocs(al){return al.filter(a=>+a.amount>0).map(a=>({company_id:a.company_id||'',target_type:a.target_type,target_id:a.target_id||'',target_label:a.target_label||'',job_id:a.job_id||'',amount:round2(a.amount),wht_amount:round2(a.wht_amount||0),category:a.category||'',note:a.note||''}));}
+async function saveTxn(t,type,status,allocs,note,pair,rule){
+  const {error}=await sb.rpc('fin_save_txn',{p_txn_id:t.id,p_type:type,p_status:status,p_allocs:cleanAllocs(allocs),p_note:note||null,p_pair_txn_id:pair||null,p_rule:rule||null,p_actor:ACTOR});
+  if(error)throw error;
+}
+async function quickConfirm(id){
+  const x=VIEW.find(v=>v.t.id===id);if(!x)return;
+  try{await saveTxn(x.t,x.v.type,'confirmed',x.v.allocs,x.t.note,x.v.pair,null);toast('ยืนยันแล้ว');await loadAll();}catch(e){alert('บันทึกไม่สำเร็จ: '+(e.message||e));}
+}
+async function confirmHigh(){
+  const list=VIEW.filter(x=>x.t.status==='new'&&x.v.conf==='hi');if(!list.length)return;
+  if(!confirm(`ยืนยัน ${list.length} บรรทัดที่มั่นใจสูง?`))return;
+  let ok=0,fail=[];
+  for(const x of list){try{await saveTxn(x.t,x.v.type,'confirmed',x.v.allocs,x.t.note,x.v.pair,null);ok++;}catch(e){fail.push(x.t.txn_date+' ฿'+fmt(x.t.amount)+': '+(e.message||e));}}
+  toast(`ยืนยันแล้ว ${ok} บรรทัด`);if(fail.length)alert('บันทึกไม่ได้:\n'+fail.join('\n'));
+  await loadAll();
+}
+// ---------- drawer ----------
+function openD(id){
+  const t=S.txns.find(x=>x.id===id);if(!t)return;const acc=accOf(t.account_id);const v=rowView(t);
+  S.sel=id;S.draft={t,type:v.type,allocs:v.allocs.map(a=>({...a})),pair:v.pair};
+  $('dAcc').textContent=`${acc.name}${acc.last4?' xxx'+acc.last4:''} · ${t.txn_date} ${t.txn_time||''}${t.bank_ref?' · อ้างอิง '+t.bank_ref:''}`;
+  $('dAmt').innerHTML=`<span class="${t.direction==='in'?'in':''}">${t.direction==='in'?'เงินเข้า +':'เงินออก −'}฿${fmt(t.amount)}</span>`;
+  $('dDesc').textContent=t.description||'';
+  $('dType').innerHTML=Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${k===S.draft.type?'selected':''}>${v[1]}</option>`).join('');
+  $('dNote').value=t.note||'';
+  $('dRulePat').value=rulePatternOf(t.description);$('dRule').checked=false;
+  $('dPer').style.display=acc.owner_type==='owner'?'':'none';
+  $('dVoid').style.display=t.status==='void'?'none':'';
+  $('dHist').innerHTML=t.status==='void'?`กลับรายการแล้ว: ${esc(t.void_reason||'')}`:(t.confirmed_at?`ยืนยันโดย ${esc(t.confirmed_by||'')} · ${new Date(t.confirmed_at).toLocaleString('th-TH')}`:(v.sug?`ระบบเดา: ${esc(v.why)}`:''));
+  drawAl();document.body.classList.add('d-open');renderRows();
+}
+function closeD(){document.body.classList.remove('d-open');S.sel=null;S.draft=null;renderRows();}
+function onTypeChange(){
+  const d=S.draft;d.type=$('dType').value;const acc=accOf(d.t.account_id);
+  const def={rcv:'sales_invoice',tech:'tech_payout',sup:'purchase_invoice',expense:'expense',own:'owner',ic:'intercompany',transfer:'pair',pair:'pair',fee:'expense',interest:'expense',tax:'expense',loan:'other',refund:'other',personal:'personal',unk:'other'}[d.type];
+  if(d.allocs.length<=1){d.allocs=[{company_id:acc.company_id||'',target_type:def,target_id:'',target_label:'',job_id:'',amount:d.t.amount,wht_amount:0,category:d.type==='fee'?'ค่าธรรมเนียมธนาคาร':(d.type==='interest'?'ดอกเบี้ยรับ':(d.type==='tax'?'ภาษี':'')),note:''}];}
+  drawAl();
+}
+function candList(type,txnId){
+  if(type==='sales_invoice')return S.sales.map(s=>({id:s.id,label:docLabel(s),co:s._co,open:openOf('sales_invoice',s.id,s.total_amount,txnId),job:s.job_id||''})).filter(c=>c.open>0.005);
+  if(type==='tech_payout')return S.payouts.map(p=>({id:p.id,label:payoutLabel(p),co:p.payer_company||'',open:openOf('tech_payout',p.id,p.net,txnId),job:''})).filter(c=>c.open>0.005);
+  if(type==='purchase_invoice')return S.purchases.map(p=>({id:p.id,label:purchaseLabel(p),co:p._co||'',open:openOf('purchase_invoice',p.id,p.total_amount,txnId),job:''})).filter(c=>c.open>0.005);
+  return [];
+}
+function drawAl(){
+  const d=S.draft;
+  const coOpts=sel=>`<option value="">— บริษัท —</option>`+S.companies.map(c=>`<option value="${c.id}" ${c.id===sel?'selected':''}>${esc(c.short_name||c.name)}</option>`).join('');
+  $('dAl').innerHTML=d.allocs.map((a,k)=>{
+    const docT=['sales_invoice','tech_payout','purchase_invoice'].includes(a.target_type);
+    const cl=docT?candList(a.target_type,d.t.id):[];
+    const listId='dl'+k;
+    return `<div class="al">
+      <select class="inp" onchange="setAl(${k},'target_type',this.value)">${Object.entries(TARGETS).map(([tk,tl])=>`<option value="${tk}" ${tk===a.target_type?'selected':''}>${tl}</option>`).join('')}</select>
+      ${docT?`<input class="inp" list="${listId}" placeholder="พิมพ์เลขเอกสาร / ชื่อ แล้วเลือก" value="${esc(a.target_label)}" onchange="pickCand(${k},this.value)"><datalist id="${listId}">${cl.slice(0,400).map(c=>`<option value="${esc(c.label)}">ค้าง ฿${fmt(c.open)}</option>`).join('')}</datalist>`
+        :(a.target_type==='job'?`<input class="inp" placeholder="เลขงาน เช่น PR441230" value="${esc(a.job_id)}" oninput="setAl(${k},'job_id',this.value);setAl(${k},'target_label',this.value,1)">`
+        :(['expense','other','personal'].includes(a.target_type)?`<input class="inp" list="dlcat" placeholder="หมวด / รายละเอียด" value="${esc(a.category||a.target_label)}" oninput="setAl(${k},'category',this.value,1);setAl(${k},'target_label',this.value,1)">`
+        :`<input class="inp" placeholder="รายละเอียด (ไม่บังคับ)" value="${esc(a.target_label)}" oninput="setAl(${k},'target_label',this.value,1)">`))}
+      <button class="x" title="ลบบรรทัด" onclick="S.draft.allocs.splice(${k},1);drawAl()">×</button>
+      <div class="row2">
+        <select class="inp" onchange="setAl(${k},'company_id',this.value)" ${['personal','pair'].includes(a.target_type)?'':''}>${coOpts(a.company_id)}</select>
+        <input class="inp num mono" title="ยอดเงิน" value="${a.amount}" oninput="setAl(${k},'amount',parseNum(this.value)||0,1)">
+        ${a.target_type==='sales_invoice'?`<input class="inp num mono" title="หัก ณ ที่จ่ายที่ลูกค้าหัก" placeholder="หัก ณ ที่จ่าย" value="${a.wht_amount||''}" oninput="setAl(${k},'wht_amount',parseNum(this.value)||0,1)">`:'<span></span>'}
+      </div></div>`;}).join('')+`<datalist id="dlcat">${EXP_CATS.map(c=>`<option value="${c}">`).join('')}</datalist>`;
+  drawTot();
+}
+function setAl(k,f,v,quiet){S.draft.allocs[k][f]=v;if(f==='target_type'){Object.assign(S.draft.allocs[k],{target_id:'',target_label:'',wht_amount:0});drawAl();return;}if(!quiet)drawAl();else drawTot();}
+function pickCand(k,label){
+  const a=S.draft.allocs[k];const c=candList(a.target_type,S.draft.t.id).find(x=>x.label===label);
+  if(!c){a.target_id='';a.target_label=label;drawTot();return;}
+  a.target_id=c.id;a.target_label=c.label;a.company_id=c.co||a.company_id;a.job_id=c.job||'';
+  const others=S.draft.allocs.reduce((s,x,i)=>i===k?s:s+(+x.amount||0),0);
+  a.amount=round2(Math.min(c.open,Math.max(0,S.draft.t.amount-others)));
+  drawAl();
+}
+function addAl(){const d=S.draft;const acc=accOf(d.t.account_id);const rest=round2(d.t.amount-d.allocs.reduce((s,a)=>s+(+a.amount||0),0));
+  d.allocs.push({company_id:acc.company_id||'',target_type:(d.allocs[0]||{}).target_type||'other',target_id:'',target_label:'',job_id:'',amount:Math.max(0,rest),wht_amount:0,category:'',note:''});drawAl();}
+function drawTot(){
+  const d=S.draft,t=d.t,acc=accOf(t.account_id);
+  const s=round2(d.allocs.reduce((x,a)=>x+(+a.amount||0),0)),ok=Math.abs(s-t.amount)<0.005;
+  $('dTot').innerHTML=`<div class="tot ${ok?'good':'bad'}"><span>จัดสรรแล้ว</span><span class="mono">฿${fmt(s)} / ฿${fmt(t.amount)} ${ok?'✓':'· ต่าง ฿'+fmt(round2(t.amount-s))}</span></div>`;
+  const eff=[],payer=acc.owner_type==='owner'?'owner':acc.company_id;
+  const missingDoc=d.allocs.some(a=>['sales_invoice','tech_payout','purchase_invoice'].includes(a.target_type)&&!a.target_id);
+  if(missingDoc)eff.push('<span class="lo">• ยังไม่ได้เลือกเอกสารบางบรรทัด (พิมพ์แล้วเลือกจากรายการ)</span>');
+  d.allocs.forEach(a=>{const amt='฿'+fmt(a.amount);const co=a.company_id;
+    if(['tech_payout','purchase_invoice','job','expense','other'].includes(a.target_type)){
+      if(a.target_type==='tech_payout')eff.push(`• งวดจ่ายช่าง → จับคู่กับเงินจริง ${amt} (ค่าแรงของงานในงวดใช้ยอดจ่ายจริง)`);
+      if(a.target_type==='purchase_invoice')eff.push(`• บิลซื้อ → จับคู่กับเงินจริง ${amt}`);
+      if(!co)eff.push('<span class="lo">• เลือกบริษัทที่รับผิดชอบยอดนี้</span>');
+      else if(t.direction==='out'&&co!==payer)eff.push(`• จ่ายจากบัญชี${payer==='owner'?'ส่วนตัว':'ของ '+esc(coName(payer))} → <b>${esc(coName(co))} ค้าง ${esc(coName(payer))} +${amt}</b>`);
+    }
+    if(a.target_type==='sales_invoice'){eff.push(`• ใบขาย → รับเงิน ${amt}${a.wht_amount?` + หัก ณ ที่จ่าย ฿${fmt(a.wht_amount)} (รอ 50 ทวิ จากลูกค้า)`:''} · ไม่นับเป็นรายได้ซ้ำ`);
+      if(co&&co!==payer)eff.push(`• รับเงินของ ${esc(coName(co))} เข้าบัญชี${payer==='owner'?'ส่วนตัว':esc(coName(payer))} → <b>${esc(coName(payer))} ค้าง ${esc(coName(co))} +${amt}</b>`);}
+    if(a.target_type==='owner'){if(acc.owner_type==='company')eff.push(t.direction==='in'?`• เจ้าของโอนเข้า → <b>${esc(coName(payer))} ค้างเจ้าของ +${amt}</b>`:`• บริษัทคืนเงินเจ้าของ → <b>${esc(coName(payer))} ค้างเจ้าของ −${amt}</b>`);
+      else eff.push(t.direction==='out'?`• เจ้าของโอนให้ ${esc(coName(co))} → <b>${esc(coName(co))} ค้างเจ้าของ +${amt}</b>`:`• ${esc(coName(co))} คืนเงินเจ้าของ → <b>ค้างเจ้าของ −${amt}</b>`);}
+    if(a.target_type==='intercompany')eff.push(t.direction==='out'?`• <b>${esc(coName(co))} ค้าง ${esc(coName(payer))} +${amt}</b> (ไม่ใช่รายได้/ค่าใช้จ่าย)`:`• <b>${esc(coName(payer))} ค้าง ${esc(coName(co))} +${amt}</b> (ไม่ใช่รายได้/ค่าใช้จ่าย)`);
+    if(a.target_type==='pair')eff.push('• เป็นคู่ของอีกรายการ — ไม่นับซ้ำ');
+    if(a.target_type==='personal')eff.push('• ไม่นำไปคิดในรายงานบริษัท');
+  });
+  $('dEff').innerHTML=eff.length?eff.map(x=>`<div>${x}</div>`).join(''):'<div class="sub">—</div>';
+}
+function ruleFromDraft(){
+  if(!$('dRule').checked)return null;const p=$('dRulePat').value.trim();if(!p)return null;const d=S.draft,a=d.allocs[0]||{};
+  const hint=a.target_type==='tech_payout'?((S.payouts.find(x=>x.id===a.target_id)||{}).team||''):(a.target_type==='sales_invoice'?((S.sales.find(x=>x.id===a.target_id)||{}).customer_name||''):(a.target_type==='purchase_invoice'?((S.purchases.find(x=>x.id===a.target_id)||{}).supplier_name||''):''));
+  return {account_id:'',pattern:p,direction:d.t.direction,txn_type:d.type,target_type:a.target_type,hint,company_id:a.company_id||'',category:a.category||''};
+}
+async function saveD(status){
+  const d=S.draft;if(!d)return;
+  if(status==='confirmed'){
+    const s=round2(d.allocs.reduce((x,a)=>x+(+a.amount||0),0));
+    if(Math.abs(s-d.t.amount)>0.005){alert('ยอดจัดสรรต้องเท่ากับยอดเงินก่อนยืนยัน (กด "รอตรวจ" ถ้ายังไม่ครบ)');return;}
+    if(d.allocs.some(a=>['sales_invoice','tech_payout','purchase_invoice'].includes(a.target_type)&&!a.target_id)){alert('ยังไม่ได้เลือกเอกสารบางบรรทัด');return;}
+    if(d.allocs.some(a=>['tech_payout','purchase_invoice','job','expense','other','sales_invoice','owner','intercompany'].includes(a.target_type)&&!a.company_id)){alert('เลือกบริษัทให้ทุกบรรทัดก่อน');return;}
+  }
+  const sumA=round2(d.allocs.reduce((x,a)=>x+(+a.amount||0),0));
+  if(status==='pending'&&sumA>d.t.amount+0.005){alert('ยอดจัดสรรเกินยอดเงิน — แก้ก่อนบันทึก');return;}
+  try{await saveTxn(d.t,d.type,status,d.allocs,$('dNote').value.trim(),d.pair,ruleFromDraft());
+    toast(status==='confirmed'?'ยืนยันแล้ว':'บันทึกเป็นรอตรวจ');closeD();await loadAll();}
+  catch(e){alert('บันทึกไม่สำเร็จ: '+(e.message||e));}
+}
+async function savePersonal(){
+  const d=S.draft;
+  try{await saveTxn(d.t,'personal','personal',[{target_type:'personal',amount:d.t.amount,target_label:'ส่วนตัว'}],$('dNote').value.trim(),'',ruleFromDraft()?Object.assign(ruleFromDraft(),{txn_type:'personal',target_type:'personal',company_id:''}):null);
+    toast('ทำเครื่องหมายว่าไม่เกี่ยวบริษัท');closeD();await loadAll();}catch(e){alert('บันทึกไม่สำเร็จ: '+(e.message||e));}
+}
+async function voidD(){
+  const r=prompt('เหตุผลที่กลับรายการ (เช่น นำเข้าผิดบัญชี)');if(!r)return;
+  try{const {error}=await sb.rpc('fin_void_txn',{p_txn_id:S.draft.t.id,p_reason:r,p_actor:ACTOR});if(error)throw error;toast('กลับรายการแล้ว');closeD();await loadAll();}catch(e){alert('ไม่สำเร็จ: '+(e.message||e));}
+}
+// ---------- import ----------
+let IMP=null;
+function closeM(id){$(id).classList.remove('open');}
+function openImport(){const a=accOf(S.cur);if(!a)return;IMP=null;$('impAcc').innerHTML=`บัญชี: <b>${esc(a.name)}</b> ${a.last4?'xxx'+esc(a.last4):''} — ตรวจให้แน่ใจว่าไฟล์เป็นของบัญชีนี้`;$('impFile').value='';$('impBody').innerHTML='<div class="sub" style="margin-top:8px">รองรับ CSV และ Excel (.xls/.xlsx) จากทุกธนาคาร — ระบบจะเดาคอลัมน์ให้ แล้วแก้ได้</div>';$('mImp').classList.add('open');}
+async function onImpFile(file){
+  if(!file)return;const name=file.name;let rows;
+  try{
+    const buf=await file.arrayBuffer();
+    if(/\.xlsx?$/i.test(name)){const wb=XLSX.read(buf,{type:'array',cellDates:true});const ws=wb.Sheets[wb.SheetNames[0]];rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''}).map(r=>r.map(c=>typeof c==='string'?c.trim():c)).filter(r=>r.some(c=>c!==''&&c!==null));}
+    else{let text=new TextDecoder('utf-8').decode(buf);if(/�/.test(text)){try{text=new TextDecoder('windows-874').decode(buf);}catch(e){}}rows=csvParse(text.replace(/^﻿/,''));}
+  }catch(e){$('impBody').innerHTML=`<div class="msg bad">อ่านไฟล์ไม่ได้: ${esc(e.message||e)}</div>`;return;}
+  const acc=accOf(S.cur);
+  const h=detectHeader(rows);
+  const saved=acc.import_map&&acc.import_map.cols?acc.import_map:null;
+  let map=saved?{...saved.cols}:(h>=0?guessMap(rows[h]):{date:0,time:-1,desc:1,desc2:-1,out:2,in:3,amount:-1,bal:4,ref:-1});
+  const hdrRow=saved&&saved.headerRow!==undefined&&rows[saved.headerRow]?saved.headerRow:h;
+  IMP={name,rows,headerRow:hdrRow,map};
+  drawImp();
+}
+function drawImp(){
+  const {rows,headerRow,map}=IMP;const acc=accOf(S.cur);
+  const hdr=headerRow>=0?rows[headerRow]:rows[0].map((_,i)=>'คอลัมน์ '+(i+1));
+  const ncol=Math.max(...rows.slice(0,60).map(r=>r.length));
+  const opts=sel=>`<option value="-1">— ไม่มี —</option>`+Array.from({length:ncol},(_,i)=>`<option value="${i}" ${i===sel?'selected':''}>${i+1}. ${esc(String(hdr[i]??'').slice(0,28))}</option>`).join('');
+  const F=[['date','วันที่ *'],['time','เวลา'],['desc','คำอธิบาย *'],['desc2','คำอธิบายเพิ่ม/ชื่อ'],['out','ถอน/เงินออก'],['in','ฝาก/เงินเข้า'],['amount','ยอด (คอลัมน์เดียว +/−)'],['bal','ยอดคงเหลือ'],['ref','เลขอ้างอิง']];
+  const body=rows.slice(headerRow+1);
+  const B=buildLines(body,map,acc.id);
+  IMP.built=B;
+  const fpExist=new Set(S.txns.filter(t=>t.account_id===acc.id).map(t=>t.fingerprint));
+  const dup=B.lines.filter(l=>fpExist.has(l.fingerprint)).length;
+  let check='';
+  if(!B.lines.length)check='<div class="msg bad">อ่านรายการไม่ได้เลย — ตรวจคอลัมน์วันที่/ยอดเงิน</div>';
+  else if(B.balanceOk===true)check=`<div class="msg ok">✓ ยอดต้น ฿${fmt(B.open)} + เข้า ฿${fmt(B.totalIn)} − ออก ฿${fmt(B.totalOut)} = ฿${fmt(B.close)} ตรงกับยอดคงเหลือในไฟล์ทุกบรรทัด</div>`;
+  else if(B.balanceOk===false)check=`<div class="msg bad">ยอดคงเหลือไม่ต่อเนื่อง ${B.mismatch} จุด (ไฟล์อาจขาดบรรทัด หรือเลือกคอลัมน์ผิด) เช่น ${B.errs.map(e=>`${e.date} ควรเป็น ฿${fmt(e.expected)} แต่ไฟล์เป็น ฿${fmt(e.got)}`).join(' · ')}</div>`;
+  else check='<div class="msg warn">ไฟล์ไม่มียอดคงเหลือ — ตรวจความครบของไฟล์ไม่ได้</div>';
+  const lastBank=(()=>{const L=S.txns.filter(t=>t.account_id===acc.id&&t.status!=='void'&&t.txn_date<B.dateFrom);const l=L[L.length-1];return l&&l.bank_balance!==null?l.bank_balance:null;})();
+  if(B.open!==null&&lastBank!==null&&Math.abs(lastBank-B.open)>0.005)check+=`<div class="msg warn">ยอดต้นของไฟล์นี้ ฿${fmt(B.open)} ไม่ตรงกับยอดปลายของรายการก่อนหน้า ฿${fmt(lastBank)} — อาจมีช่วงวันที่ขาดหาย</div>`;
+  $('impBody').innerHTML=`
+   <div class="sub" style="margin-top:10px">ไฟล์ <b>${esc(IMP.name)}</b> · ${rows.length} แถว · แถวหัวตาราง: <select class="inp" style="width:auto;display:inline-block" onchange="IMP.headerRow=+this.value;drawImp()">${rows.slice(0,40).map((r,i)=>`<option value="${i}" ${i===headerRow?'selected':''}>แถว ${i+1}: ${esc(r.slice(0,4).join(' | ').slice(0,50))}</option>`).join('')}</select></div>
+   <div class="maprow">${F.map(([k,l])=>`<div><label>${l}</label><select class="inp" onchange="IMP.map.${k}=+this.value;drawImp()">${opts(map[k])}</select></div>`).join('')}</div>
+   ${check}
+   <div class="sub">${B.lines.length} รายการ · ${B.dateFrom||'-'} ถึง ${B.dateTo||'-'} · เงินเข้า ฿${fmt(B.totalIn)} · เงินออก ฿${fmt(B.totalOut)} · <b>${dup?`ซ้ำกับที่นำเข้าแล้ว ${dup} บรรทัด (จะข้าม)`:'ไม่มีบรรทัดซ้ำ'}</b></div>
+   <div class="prev"><table><thead><tr><th>วันที่</th><th>เวลา</th><th>คำอธิบาย</th><th class="tr">เข้า</th><th class="tr">ออก</th><th class="tr">คงเหลือ</th></tr></thead><tbody>
+   ${B.lines.slice(0,12).map(l=>`<tr><td>${l.txn_date}</td><td>${l.txn_time}</td><td>${esc(l.description)}</td><td class="tr in">${l.direction==='in'?fmt(l.amount):''}</td><td class="tr">${l.direction==='out'?fmt(l.amount):''}</td><td class="tr">${l.bank_balance===null?'':fmt(l.bank_balance)}</td></tr>`).join('')}
+   ${B.lines.length>12?`<tr><td colspan="6" class="desc">… อีก ${B.lines.length-12} รายการ</td></tr>`:''}</tbody></table></div>
+   ${!acc.opening_date&&B.open!==null?`<label class="cbx"><input type="checkbox" id="impSetOpen" checked> ตั้งยอดยกมาของบัญชีนี้ = ฿${fmt(B.open)} ณ ${B.dateFrom} (ยอดก่อนรายการแรกของไฟล์)</label>`:''}
+   <div style="margin-top:12px;display:flex;gap:8px"><button class="btn pri" ${B.lines.length?'':'disabled'} onclick="doImport()">นำเข้า ${B.lines.length-dup} บรรทัดใหม่</button><span class="sub" style="align-self:center">ระบบจำการเลือกคอลัมน์ของบัญชีนี้ไว้ใช้ครั้งหน้า</span></div>`;
+}
+async function doImport(){
+  const acc=accOf(S.cur),B=IMP.built;
+  if(B.balanceOk===false&&!confirm('ยอดคงเหลือในไฟล์ไม่ต่อเนื่อง — นำเข้าต่อไหม?'))return;
+  try{
+    const {data,error}=await sb.rpc('fin_import_lines',{p_import:{account_id:acc.id,file_name:IMP.name,date_from:B.dateFrom,date_to:B.dateTo,bank_open:B.open,bank_close:B.close,balance_ok:B.balanceOk},p_lines:B.lines,p_actor:ACTOR});
+    if(error)throw error;
+    const patch={import_map:{cols:IMP.map,headerRow:IMP.headerRow},updated_at:new Date().toISOString(),updated_by:ACTOR};
+    if($('impSetOpen')&&$('impSetOpen').checked){patch.opening_date=B.dateFrom;patch.opening_balance=B.open;}
+    const r2=await sb.from('fin_accounts').update(patch).eq('id',acc.id);if(r2.error)throw r2.error;
+    closeM('mImp');toast(`นำเข้าแล้ว ${data.new} บรรทัด · ข้ามที่ซ้ำ ${data.dup}`);S.month=null;S.tab='todo';await loadAll();
+  }catch(e){alert('นำเข้าไม่สำเร็จ: '+(e.message||e));}
+}
+// ---------- account settings ----------
+function openAccEdit(){
+  const a=accOf(S.cur);if(!a)return;
+  $('accEditBody').innerHTML=`
+   <div class="lbl">ชื่อบัญชี</div><input class="inp" id="ae-name" value="${esc(a.name)}">
+   <div class="lbl">ธนาคาร / เลขท้าย 4 ตัว</div><div style="display:flex;gap:8px"><input class="inp" id="ae-bank" value="${esc(a.bank||'')}"><input class="inp" id="ae-last4" maxlength="4" value="${esc(a.last4||'')}"></div>
+   <div class="lbl">ยอดยกมา (ยอดก่อนรายการวันแรกที่เริ่มไล่)</div><div style="display:flex;gap:8px"><input class="inp" type="date" id="ae-od" value="${a.opening_date||''}"><input class="inp mono" id="ae-ob" value="${a.opening_balance??''}" placeholder="0.00"></div>
+   <div class="sub" style="margin-top:6px">ปกติระบบตั้งให้ตอนนำเข้าไฟล์แรก จากยอดคงเหลือในไฟล์</div>
+   ${a.import_map?`<label class="cbx"><input type="checkbox" id="ae-resetmap"> ล้างการจำคอลัมน์ของไฟล์ (เมื่อธนาคารเปลี่ยนรูปแบบไฟล์)</label>`:''}
+   <div style="margin-top:14px"><button class="btn pri" onclick="saveAcc()">บันทึก</button></div>`;
+  $('mAcc').classList.add('open');
+}
+async function saveAcc(){
+  const a=accOf(S.cur);const ob=$('ae-ob').value.trim();
+  const patch={name:$('ae-name').value.trim()||a.name,bank:$('ae-bank').value.trim()||null,last4:($('ae-last4').value.trim().replace(/\D/g,'').slice(-4))||null,
+    opening_date:$('ae-od').value||null,opening_balance:ob===''?null:parseNum(ob),updated_at:new Date().toISOString(),updated_by:ACTOR};
+  if($('ae-resetmap')&&$('ae-resetmap').checked)patch.import_map=null;
+  const {error}=await sb.from('fin_accounts').update(patch).eq('id',a.id);
+  if(error){alert('บันทึกไม่สำเร็จ: '+error.message);return;}
+  closeM('mAcc');toast('บันทึกแล้ว');await loadAll();
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(document.body.classList.contains('d-open'))closeD();closeM('mImp');closeM('mAcc');}});
+boot();
+</script>
+</body>
+</html>
