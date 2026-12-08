@@ -183,7 +183,7 @@ body.d-open .dim{display:block}body.d-open .drawer{transform:none}
   <div class="mbox">
     <div style="display:flex;align-items:center;gap:10px"><h2>นำเข้า statement</h2><div class="sp"></div><button class="btn ghost" onclick="closeM('mImp')">ปิด</button></div>
     <div class="sub" id="impAcc"></div>
-    <div style="margin-top:10px"><input type="file" id="impFile" accept=".csv,.txt,.xls,.xlsx" onchange="onImpFile(this.files[0])"></div>
+    <div style="margin-top:10px"><input type="file" id="impFile" accept=".csv,.txt,.xls,.xlsx,.pdf" onchange="onImpFile(this.files[0])"></div>
     <div id="impBody"></div>
   </div>
 </div>
@@ -274,23 +274,34 @@ function guessMap(hdr){
   m.bal=pick('bal',HDR.bal);m.date=pick('date',HDR.date);m.time=pick('time',HDR.time);
   m.out=pick('out',HDR.out);m.in=pick('in',HDR.in);
   if(m.out<0&&m.in<0)m.amount=pick('amount',HDR.amount);
-  m.desc=pick('desc',HDR.desc);m.desc2=pick('desc2',HDR.party);if(m.desc2<0)m.desc2=pick('desc2',HDR.desc);
+  m.desc=pick('desc',/description|รายละเอียด|detail|particular/i);if(m.desc<0)m.desc=pick('desc',HDR.desc);m.desc2=pick('desc2',HDR.party);if(m.desc2<0)m.desc2=pick('desc2',/รายละเอียด|detail|memo|หมายเหตุ|note|remark/i);if(m.desc2<0)m.desc2=pick('desc2',HDR.desc);
   m.ref=pick('ref',HDR.ref);
+  // คอลัมน์เดียว "ถอนเงิน / ฝากเงิน" → ยอดคอลัมน์เดียว (ระบบดูทิศทางจากยอดคงเหลือ)
+  if(m.out>=0&&m.in<0&&HDR.in.test(String(hdr[m.out]))){m.amount=m.out;m.out=-1;}
+  else if(m.in>=0&&m.out<0&&HDR.out.test(String(hdr[m.in]))){m.amount=m.in;m.in=-1;}
   return m;
 }
 const normDesc=s=>String(s||'').replace(/\s+/g,' ').trim();
 // แปลงแถว → บรรทัดรายการ (เรียงเก่า→ใหม่) + เช็กยอดคงเหลือต่อเนื่อง
 function buildLines(rows,map,accId){
   const out=[],errs=[];
+  // ยอดคอลัมน์เดียวที่ไม่มีเครื่องหมาย +/− → ต้องดูทิศทางจากยอดคงเหลือ
+  const unsigned=map.amount>=0&&map.in<0&&map.out<0&&map.bal>=0&&!rows.some(r=>{const v=r[map.amount];if(typeof v==='number')return v<0;const t=String(v??'').trim();return parseNum(t)!==null&&/^[-+(]|[-)]$/.test(t);});
+  let openRow=null;
   rows.forEach((r,ri)=>{
-    const d=parseDate(r[map.date]);if(!d||!d.date)return;
+    const d=parseDate(r[map.date]);
+    if(unsigned&&openRow===null&&map.bal>=0&&parseNum(r[map.amount])===null&&parseNum(r[map.bal])!==null&&/ยกมา|brought|beginning|opening|ยอดยก|balance\s*forward/i.test(r.join(' ')))openRow=parseNum(r[map.bal]);
+    if(!d||!d.date)return;
     let amtIn=map.in>=0?parseNum(r[map.in]):null,amtOut=map.out>=0?parseNum(r[map.out]):null;
-    if(map.amount>=0){const a=parseNum(r[map.amount]);if(a!==null){if(a>=0)amtIn=a;else amtOut=-a;}}
-    if(amtIn!==null&&amtIn<0){amtOut=-amtIn;amtIn=null;}
-    if(amtOut!==null&&amtOut<0)amtOut=-amtOut;
-    const dir=(amtIn||0)>0?'in':((amtOut||0)>0?'out':null);
+    let dir=null;
+    if(map.amount>=0){const a=parseNum(r[map.amount]);if(a!==null&&a!==0){if(unsigned){amtIn=Math.abs(a);dir='?';}else if(a>0)amtIn=a;else amtOut=-a;}}
+    if(dir!=='?'){
+      if(amtIn!==null&&amtIn<0){amtOut=-amtIn;amtIn=null;}
+      if(amtOut!==null&&amtOut<0)amtOut=-amtOut;
+      dir=(amtIn||0)>0?'in':((amtOut||0)>0?'out':null);
+    }
     if(!dir){return;}
-    const amount=round2(dir==='in'?amtIn:amtOut);
+    const amount=round2(dir==='out'?amtOut:amtIn);
     const time=(map.time>=0?parseTime(r[map.time]):'')||d.time||'';
     const desc=normDesc([map.desc>=0?r[map.desc]:'',map.desc2>=0&&map.desc2!==map.desc?r[map.desc2]:''].filter(Boolean).join(' · '));
     const bal=map.bal>=0?parseNum(r[map.bal]):null;
@@ -298,6 +309,16 @@ function buildLines(rows,map,accId){
   });
   // เรียงเก่า→ใหม่ (ไฟล์บางธนาคารเรียงใหม่→เก่า)
   if(out.length>1){const a=out[0].txn_date+out[0].txn_time,b=out[out.length-1].txn_date+out[out.length-1].txn_time;if(a>b)out.reverse();}
+  // ทิศทางจากยอดคงเหลือ (ยอดคอลัมน์เดียวไม่มีเครื่องหมาย)
+  let dirGuess=0;
+  for(let i=0;i<out.length;i++){const l=out[i];if(l.direction!=='?')continue;
+    const prev=i>0?out[i-1].bank_balance:openRow;
+    if(prev!==null&&prev!==undefined&&l.bank_balance!==null){
+      if(Math.abs(round2(prev+l.amount)-l.bank_balance)<0.005){l.direction='in';continue;}
+      if(Math.abs(round2(prev-l.amount)-l.bank_balance)<0.005){l.direction='out';continue;}}
+    // บรรทัดแรก (ไม่มียอดก่อนหน้า) หรือยอดไม่ต่อ → ดูจากบรรทัดถัดไป/คำอธิบาย
+    l.direction=/รับ|ฝาก|เข้า|deposit|credit|\bin\b|ดอกเบี้ย|interest|คืน/i.test(l.description)?'in':'out';dirGuess++;
+  }
   // เช็กยอดคงเหลือต่อเนื่อง
   let mism=0;
   for(let i=1;i<out.length;i++){const p=out[i-1],c=out[i];if(p.bank_balance===null||c.bank_balance===null)continue;
@@ -310,10 +331,107 @@ function buildLines(rows,map,accId){
   out.forEach((l,i)=>{l.line_no=i+1;const base=[accId,l.txn_date,l.txn_time,l.direction,l.amount.toFixed(2),l.bank_balance===null?'':l.bank_balance.toFixed(2),l.description].join('|');
     seen[base]=(seen[base]||0)+1;l.fingerprint=base+'#'+seen[base];delete l._row;});
   const tin=round2(out.filter(l=>l.direction==='in').reduce((s,l)=>s+l.amount,0)),tout=round2(out.filter(l=>l.direction==='out').reduce((s,l)=>s+l.amount,0));
-  return {lines:out,mismatch:mism,errs,open,close,hasBal,totalIn:tin,totalOut:tout,
+  return {lines:out,mismatch:mism,errs,open,close,hasBal,totalIn:tin,totalOut:tout,dirGuess,
     balanceOk:hasBal?(mism===0&&Math.abs(round2(open+tin-tout)-close)<0.005):null,
     dateFrom:out.length?out[0].txn_date:null,dateTo:out.length?out[out.length-1].txn_date:null};
 }
+// ---------- PDF → ตาราง ----------
+// pages = [[{str,x,y,w,h}]] (พิกัด PDF: y นับจากล่างขึ้นบน) → แถวของช่อง (จัดเข้าคอลัมน์ตามหัวตาราง)
+const NUM_CELL=/^[-+(]?[\d,]+\.\d{2}\)?[-+]?$/;
+// ตัดช่องว่างที่ตัวอ่าน PDF แทรกรอบสระบน/ล่าง/วรรณยุกต์ไทย ("เงิ น" → "เงิน")
+const TH_MARK='\u0E31\u0E34-\u0E3A\u0E47-\u0E4E';
+const thNorm=s=>String(s).replace(new RegExp('\\s+(['+TH_MARK+'])','g'),'$1').replace(new RegExp('(['+TH_MARK+'])\\s+(?=[\u0E01-\u0E4E])','g'),'$1').replace(/\s+/g,' ');
+function pdfLines(pages){
+  const lines=[];
+  pages.forEach((items,pi)=>{
+    const its=items.filter(i=>i&&String(i.str||'').trim()!=='').map(i=>({str:thNorm(String(i.str)).trim(),x:+i.x,y:+i.y,w:Math.max(0,+i.w||0),h:Math.abs(+i.h)||8}));
+    its.sort((a,b)=>b.y-a.y||a.x-b.x);
+    const L=[];
+    for(const it of its){const tol=Math.max(1.5,it.h*0.45);let ln=null;
+      for(let k=L.length-1;k>=0&&k>=L.length-3;k--){if(Math.abs(L[k].y-it.y)<=tol){ln=L[k];break;}}
+      if(!ln){ln={page:pi,y:it.y,h:it.h,items:[]};L.push(ln);}ln.items.push(it);ln.h=Math.max(ln.h,it.h);}
+    L.forEach(ln=>{ln.items.sort((a,b)=>a.x-b.x);
+      // บาง PDF แยกทีละตัวอักษร → ต่อชิ้นที่ชิดกัน (ใช้เฉพาะเมื่อความกว้างเชื่อได้)
+      const m=[];for(const it of ln.items){const p=m[m.length-1];const gap=p?it.x-(p.x+p.w):0;
+        if(p&&p.w>0&&gap>=-0.1*ln.h&&gap<=0.12*ln.h&&!/\d\.\d{2}$/.test(p.str)){p.str=thNorm(p.str+it.str);p.w=Math.max(p.w,it.x+it.w-p.x);}else m.push({...it});}
+      ln.items=m;lines.push(ln);});
+  });
+  return lines;
+}
+// รวมชิ้นข้อความในช่องเดียวกัน (เว้นวรรคเมื่อห่างพอ — ความกว้างอักษรไทยใน PDF บางไฟล์เชื่อไม่ได้)
+function joinItems(its,h){let t='',pe=null,pw=0;for(const it of its){const gap=pe===null?0:it.x-pe;t+=(pe!==null&&gap>0.25*h&&pw>0&&!/\s$/.test(t)?' ':'')+it.str;pe=it.x+it.w;pw=it.w;}return thNorm(t).trim();}
+function pdfRows(pages){
+  const lines=pdfLines(pages);if(!lines.length)return [];
+  const lineText=ln=>ln.items.map(i=>i.str);
+  const isDated=ln=>{const t=lineText(ln);return !!(parseDate(t[0])||parseDate(t.slice(0,2).join(' '))||parseDate(t[1]));};
+  const isNum=it=>NUM_CELL.test(it.str.replace(/\s/g,''));
+  const D=lines.filter(ln=>isDated(ln)&&ln.items.some(isNum));
+  let cols=null;
+  if(D.length>=3){
+    // ขอบซ้ายของคอลัมน์ข้อความ = จุดเริ่มที่ซ้ำกันเกือบทุกบรรทัด · ขอบขวาของคอลัมน์ตัวเลข = จุดจบที่ซ้ำกัน
+    const cnt=(arr,tol)=>{const c=[];arr.forEach(v=>{const f=c.find(x=>Math.abs(x.x-v)<=tol);if(f){f.n++;f.s+=v;}else c.push({x:v,n:1,s:v});});c.forEach(x=>x.x=x.s/x.n);return c;};
+    const starts=[],nS=[],nE=[];
+    D.forEach(ln=>{const seenS=new Set();ln.items.forEach(it=>{if(isNum(it)){nS.push(it.x);nE.push(it.x+it.w);}else{const s0=Math.round(it.x);if(!seenS.has(s0)){seenS.add(s0);starts.push(it.x);}}});});
+    const Ls=cnt(starts,2).filter(c=>c.n>=Math.max(2,D.length*0.5));
+    // คอลัมน์ตัวเลข: ชิดขวา (จุดจบตรงกัน) หรือชิดซ้าย (จุดเริ่มตรงกัน) — เลือกแบบที่ตรงกันมากกว่าในแต่ละตัวเลข
+    const CS=cnt(nS,2.5).map(c=>({...c,k:'S'})),CE=cnt(nE,2.5).map(c=>({...c,k:'E'}));
+    const numIts=[];D.forEach(ln=>ln.items.forEach(it=>{if(isNum(it))numIts.push(it);}));
+    const bestC=(it,pool)=>{let b=null;for(const c of pool){const v=c.k==='S'?it.x:it.x+it.w;if(Math.abs(v-c.x)<=2.5&&(!b||c.n>b.n))b=c;}return b;};
+    const all=[...CS,...CE];all.forEach(c=>c.a=0);numIts.forEach(it=>{const c=bestC(it,all);if(c)c.a++;});
+    const Rs=all.filter(c=>c.a>=Math.max(2,D.length*0.12));
+    if(Ls.length+Rs.length>=3){
+      Rs.forEach(r=>{let mn=Infinity;numIts.forEach(it=>{if(bestC(it,Rs)===r)mn=Math.min(mn,it.x);});r.key=mn;r.t='R';r.end=r.k==='E'?r.x:Math.max(...numIts.filter(it=>bestC(it,Rs)===r).map(it=>it.x+it.w));});
+      Ls.forEach(l=>{l.key=l.x;l.t='L';});
+      cols=[...Ls,...Rs].sort((a,b)=>a.key-b.key);
+      // คอลัมน์ข้อความที่เริ่มในช่วงตัวเลขของคอลัมน์ขวา (เช่นเลขยอดยาวไม่เท่ากัน) → ตัดทิ้ง
+      cols=cols.filter((c,i)=>!(c.t==='L'&&cols.some(r=>r.t==='R'&&r.k==='E'&&c.key>r.key+0.5&&c.key<r.x-1)));
+    }
+  }
+  const regionOf=x=>{let k=0;for(let i=0;i<cols.length;i++)if(x>=cols[i].key-1.5)k=i;return k;};
+  const colOf=it=>{if(isNum(it)){let r=-1,bn=-1;cols.forEach((c,i)=>{if(c.t!=='R')return;const v=c.k==='S'?it.x:it.x+it.w;if(Math.abs(v-c.x)<=2.5&&c.n>bn){bn=c.n;r=i;}});if(r>=0)return r;}return regionOf(it.x);};
+  const hdrScore=ln=>{let sc=0;const t=joinItems(ln.items,ln.h);for(const k of ['date','desc','out','in','bal','amount'])if(ln.items.some(c=>HDR[k].test(c.str)&&c.str.length<40))sc++;return sc;};
+  let hi=-1,best=1;
+  for(let i=0;i<Math.min(lines.length,80);i++){const sc=hdrScore(lines[i]);if(sc>best){best=sc;hi=i;}}
+  let toRow;
+  if(cols&&hi>=0){ // คอลัมน์ข้อความที่ไม่มีหัวตาราง (คำที่ถูกตัดเป็นชิ้น) → รวมกับคอลัมน์ข้อความข้างเคียง
+    for(let pass=0;pass<cols.length;pass++){
+      const span=i=>{const c=cols[i];const lo=c.key,hi2=i+1<cols.length?cols[i+1].key:lo+200;return c.t==='R'?[lo,c.end]:[lo,hi2];};
+      const lab=cols.map(()=>0);lines[hi].items.forEach(it=>{const mid=it.x+Math.max(it.w,it.str.length*lines[hi].h*0.35)/2;let bi=0,bd=Infinity;cols.forEach((c,i)=>{const [l,r]=span(i);const d=mid<l?l-mid:(mid>r?mid-r:0);if(d<bd){bd=d;bi=i;}});lab[bi]++;});
+      const k=cols.findIndex((c,i)=>c.t==='L'&&!lab[i]&&((cols[i+1]&&cols[i+1].t==='L'&&lab[i+1])||(cols[i-1]&&cols[i-1].t==='L')));
+      if(k<0)break;
+      if(cols[k+1]&&cols[k+1].t==='L'&&lab[k+1])cols[k+1].key=cols[k].key;
+      cols.splice(k,1);
+    }
+  }
+  if(cols){
+    toRow=(ln,isHdr)=>{const b=cols.map(()=>[]);
+      if(isHdr){ // หัวตารางมักจัดกึ่งกลาง → ใช้คอลัมน์ที่ใกล้จุดกึ่งกลางของคำ
+        const span=i=>{const c=cols[i];const lo=c.key,hi2=i+1<cols.length?cols[i+1].key:lo+200;return c.t==='R'?[lo,c.end]:[lo,hi2];};
+        ln.items.forEach(it=>{const mid=it.x+Math.max(it.w,it.str.length*ln.h*0.35)/2;let bi=0,bd=Infinity;cols.forEach((c,i)=>{const [l,r]=span(i);const d=mid<l?l-mid:(mid>r?mid-r:0);if(d<bd){bd=d;bi=i;}});b[bi].push(it);});}
+      else ln.items.forEach(it=>b[colOf(it)].push(it));
+      return b.map(x=>joinItems(x,ln.h));};
+  }else{ // สำรอง: ใช้ช่วงของคำในหัวตาราง
+    const grp=ln=>{const cells=[];for(const it of ln.items){const c=cells[cells.length-1];if(c&&it.x-c.x1<=Math.max(3,0.9*ln.h)){c.its.push(it);c.x1=Math.max(c.x1,it.x+it.w);}else cells.push({x0:it.x,x1:it.x+it.w,its:[it]});}return cells;};
+    let anchors=hi>=0?grp(lines[hi]).map(c=>({x0:c.x0,x1:c.x1})):[];
+    if(!anchors.length)return lines.map(ln=>grp(ln).map(c=>joinItems(c.its,ln.h)));
+    const place=c=>{let bi=0,bs=-Infinity;anchors.forEach((a,i)=>{const ov=Math.min(a.x1,c.x1)-Math.max(a.x0,c.x0);const sc=ov>0?ov:-Math.min(Math.abs(a.x0-c.x1),Math.abs(c.x0-a.x1));if(sc>bs){bs=sc;bi=i;}});return bi;};
+    toRow=ln=>{const b=anchors.map(()=>[]);grp(ln).forEach(c=>b[place(c)].push(...c.its));return b.map(x=>joinItems(x,ln.h));};
+  }
+  const rows=[];let prev=null,prevRow=null,hdrRow=null;
+  lines.forEach((ln,i)=>{
+    const isH=i===hi||(hi>=0&&hdrScore(ln)>=best&&!isDated(ln));
+    const row=toRow(ln,isH);
+    const dated=!isH&&isDated(ln),hasNum=ln.items.some(isNum);
+    // หัวตาราง 2 บรรทัด / คำอธิบายยาวขึ้นบรรทัดใหม่ → รวมเข้ากับแถวก่อนหน้า
+    const near=prev&&ln.page===prev.page&&(prev.y-ln.y)<=2.3*Math.max(ln.h,prev.h);
+    if(near&&!dated&&!hasNum&&!isH&&(prevRow||hdrRow)){const tgt=prevRow||hdrRow;const r2=prevRow?row:toRow(ln,true);
+      r2.forEach((t,k)=>{if(!t)return;tgt[k]=!tgt[k]?t:(/[\u0E01-\u0E4E]$/.test(tgt[k])&&/^[\u0E01-\u0E4E]/.test(t)?tgt[k]+t:tgt[k]+' '+t);});prev=ln;return;}
+    rows.push(row);prev=ln;prevRow=dated&&hasNum?row:null;hdrRow=isH?row:null;
+  });
+  return rows;
+}
+// ข้อความไทยเพี้ยน (ฟอนต์ในไฟล์ไม่บอกตัวอักษร) → นับสัดส่วนตัวอักษรแปลก
+function garbledRatio(rows){let bad=0,all=0;rows.forEach(r=>r.forEach(c=>{for(const ch of String(c)){const u=ch.codePointAt(0);if(u<=32)continue;all++;if((u>=0xE000&&u<=0xF8FF)||u===0xFFFD||(u>=0x80&&u<=0x24F&&u!==0xA0&&u!==0xD7&&u!==0xB7))bad++;}}));return all?bad/all:0;}
 function companyOfName(name,companies){
   const s=String(name||'');
   for(const c of companies||[]){if(c.name_pattern){try{if(new RegExp(c.name_pattern,'i').test(s))return c.id;}catch(e){}}}
@@ -416,10 +534,10 @@ function purchaseMatches(line,ctx,hint){
     allocs:[{company_id:t.p._co||null,target_type:'purchase_invoice',target_id:t.p.id,target_label:purchaseLabel(t.p),job_id:'',amount:t.open,wht_amount:0,category:'',note:''}]};
 }
 // คำที่ใช้จำกฎ: ตัดคำทั่วไปของธนาคารออก เหลือชื่อคน/ร้าน
-const BANK_WORDS=/^(โอนออก|รับโอน|โอนเงิน|โอน|ชำระบิล|ชำระเงิน|จ่ายบิล|พร้อมเพย์|promptpay|tr|to|fr|from|trf|transfer|tfr|x\d+|xxx\d*|ib|mb|atm|cdm|scb|kbank|ktb|bbl|ไป|จาก|บัญชี|เข้า|ออก|นาย|นาง|นางสาว|น\.ส\.|mr\.?|mrs\.?|ms\.?|·|-|:)$/i;
+const BANK_WORDS=/^(โอนออก|รับโอน|โอนเงิน|โอนไป|โอนจาก|โอน|bcms|enet|internet|mobile|sms|k|plus|kplus|ชำระบิล|ชำระเงิน|จ่ายบิล|พร้อมเพย์|promptpay|tr|to|fr|from|trf|transfer|tfr|x\d+|xxx\d*|ib|mb|atm|cdm|scb|kbank|ktb|bbl|ไป|จาก|บัญชี|เข้า|ออก|นาย|นาง|นางสาว|น\.ส\.|mr\.?|mrs\.?|ms\.?|·|-|:)$/i;
 function rulePatternOf(desc){
   const parts=String(desc||'').split(/\s·\s/);
-  for(let i=parts.length-1;i>=0;i--){const w=parts[i].split(/\s+/).filter(x=>x&&!BANK_WORDS.test(x)&&!/^[\d,.:/\-]+$/.test(x));if(w.length)return w.slice(0,3).join(' ').slice(0,40);}
+  for(let i=0;i<parts.length;i++){const w=parts[i].split(/\s+/).filter(x=>x&&!BANK_WORDS.test(x)&&!/^[\d,.:/\-]+$/.test(x));if(w.length)return w.slice(0,3).join(' ').slice(0,40);}
   return '';
 }
 function docLabel(s){return `${s.doc_no||s.sales_invoice_no||s.id} · ${s.customer_name||''} · ฿${fmt(s.total_amount)}`;}
@@ -726,20 +844,54 @@ async function voidD(){
 // ---------- import ----------
 let IMP=null;
 function closeM(id){$(id).classList.remove('open');}
-function openImport(){const a=accOf(S.cur);if(!a)return;IMP=null;$('impAcc').innerHTML=`บัญชี: <b>${esc(a.name)}</b> ${a.last4?'xxx'+esc(a.last4):''} — ตรวจให้แน่ใจว่าไฟล์เป็นของบัญชีนี้`;$('impFile').value='';$('impBody').innerHTML='<div class="sub" style="margin-top:8px">รองรับ CSV และ Excel (.xls/.xlsx) จากทุกธนาคาร — ระบบจะเดาคอลัมน์ให้ แล้วแก้ได้</div>';$('mImp').classList.add('open');}
+function openImport(){const a=accOf(S.cur);if(!a)return;IMP=null;$('impAcc').innerHTML=`บัญชี: <b>${esc(a.name)}</b> ${a.last4?'xxx'+esc(a.last4):''} — ตรวจให้แน่ใจว่าไฟล์เป็นของบัญชีนี้`;$('impFile').value='';$('impBody').innerHTML='<div class="sub" style="margin-top:8px">รองรับ CSV, Excel (.xls/.xlsx) และ PDF statement ที่ธนาคารส่งมา (ไม่ใช่ภาพสแกน) — ระบบจะเดาคอลัมน์ให้ แล้วแก้ได้</div>';$('mImp').classList.add('open');}
+const PDFJS='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/';
+let PDFLIB=null,PDFBUF=null;
+async function pdfToRows(bytes,password){
+  if(!PDFLIB){PDFLIB=await import(PDFJS+'build/pdf.min.mjs');PDFLIB.GlobalWorkerOptions.workerSrc=PDFJS+'build/pdf.worker.min.mjs';}
+  const doc=await PDFLIB.getDocument({data:bytes,password:password||undefined,isEvalSupported:false,cMapUrl:PDFJS+'cmaps/',cMapPacked:true,standardFontDataUrl:PDFJS+'standard_fonts/'}).promise;
+  const pages=[];
+  for(let p=1;p<=doc.numPages;p++){const pg=await doc.getPage(p);const tc=await pg.getTextContent();
+    pages.push(tc.items.map(i=>({str:i.str,x:i.transform[4],y:i.transform[5],w:i.width,h:i.height||Math.hypot(i.transform[2],i.transform[3])})));}
+  doc.destroy();
+  return {rows:pdfRows(pages),pages:doc.numPages};
+}
+function pdfPwForm(name,wrong){
+  $('impBody').innerHTML=`<div class="msg ${wrong?'bad':'warn'}" style="margin-top:10px">${wrong?'รหัสผ่านไม่ถูก ลองใหม่':'ไฟล์นี้ติดรหัสผ่าน (statement ส่วนใหญ่ใช้วันเกิด เช่น 15081985 หรือ 6 หลักท้ายบัตรประชาชน — ดูในอีเมลของธนาคาร)'}</div>
+   <div style="display:flex;gap:8px;margin-top:8px"><input class="inp" type="password" id="impPw" placeholder="รหัสผ่านไฟล์ PDF" autocomplete="off" onkeydown="if(event.key==='Enter')pdfRetry()"><button class="btn pri" onclick="pdfRetry()">เปิดไฟล์</button></div>
+   <div class="sub" style="margin-top:6px">รหัสใช้เปิดไฟล์ในเครื่องนี้เท่านั้น ไม่ถูกบันทึก/ส่งไปไหน</div>`;
+  IMP={name,pending:true};setTimeout(()=>$('impPw')&&$('impPw').focus(),50);
+}
+async function pdfRetry(){const pw=$('impPw').value;if(!pw)return;$('impBody').insertAdjacentHTML('beforeend','<div class="sub">กำลังเปิด…</div>');await readPdf(IMP.name,pw);}
+async function readPdf(name,pw){
+  try{const r=await pdfToRows(PDFBUF.slice(),pw);
+    if(!r.rows.length){$('impBody').innerHTML='<div class="msg bad">ไม่พบตัวหนังสือในไฟล์ — น่าจะเป็นภาพสแกน ใช้ไฟล์ PDF ที่ธนาคารส่งมา หรือ Excel/CSV แทน</div>';return;}
+    PDFBUF=null;afterRows(name,r.rows,'pdf');}
+  catch(e){if(e&&e.name==='PasswordException'){pdfPwForm(name,!!pw);return;}
+    $('impBody').innerHTML=`<div class="msg bad">อ่าน PDF ไม่ได้: ${esc(e.message||e)}</div>`;}
+}
 async function onImpFile(file){
   if(!file)return;const name=file.name;let rows;
   try{
     const buf=await file.arrayBuffer();
+    if(/\.pdf$/i.test(name)||new Uint8Array(buf.slice(0,5)).join()==='37,80,68,70,45'){$('impBody').innerHTML='<div class="sub" style="margin-top:8px">กำลังอ่าน PDF…</div>';PDFBUF=new Uint8Array(buf);await readPdf(name,'');return;}
     if(/\.xlsx?$/i.test(name)){const wb=XLSX.read(buf,{type:'array',cellDates:true});const ws=wb.Sheets[wb.SheetNames[0]];rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''}).map(r=>r.map(c=>typeof c==='string'?c.trim():c)).filter(r=>r.some(c=>c!==''&&c!==null));}
     else{let text=new TextDecoder('utf-8').decode(buf);if(/�/.test(text)){try{text=new TextDecoder('windows-874').decode(buf);}catch(e){}}rows=csvParse(text.replace(/^﻿/,''));}
   }catch(e){$('impBody').innerHTML=`<div class="msg bad">อ่านไฟล์ไม่ได้: ${esc(e.message||e)}</div>`;return;}
+  afterRows(name,rows,/\.xlsx?$/i.test(name)?'xlsx':'csv');
+}
+const hdrSig=r=>(r||[]).map(c=>String(c??'').replace(/\s+/g,'')).join('|');
+function afterRows(name,rows,kind){
   const acc=accOf(S.cur);
   const h=detectHeader(rows);
-  const saved=acc.import_map&&acc.import_map.cols?acc.import_map:null;
-  let map=saved?{...saved.cols}:(h>=0?guessMap(rows[h]):{date:0,time:-1,desc:1,desc2:-1,out:2,in:3,amount:-1,bal:4,ref:-1});
-  const hdrRow=saved&&saved.headerRow!==undefined&&rows[saved.headerRow]?saved.headerRow:h;
-  IMP={name,rows,headerRow:hdrRow,map};
+  // จำคอลัมน์แยกตามชนิดไฟล์ (PDF กับ Excel ของธนาคารเดียวกันเรียงคอลัมน์ไม่เหมือนกัน)
+  const im=acc.import_map||{};const saved=(im.byKind&&im.byKind[kind])||(im.cols&&(im.kind||'csv')===kind?im:null);
+  let hdrRow=h;
+  if(saved&&saved.sig){const k=rows.findIndex(r=>hdrSig(r)===saved.sig);if(k>=0)hdrRow=k;}
+  else if(saved&&h<0&&saved.headerRow!==undefined&&rows[saved.headerRow])hdrRow=saved.headerRow;
+  const useSaved=saved&&(!saved.sig||hdrSig(rows[hdrRow])===saved.sig);
+  const map=useSaved?{...saved.cols}:(hdrRow>=0?guessMap(rows[hdrRow]):{date:0,time:-1,desc:1,desc2:-1,out:2,in:3,amount:-1,bal:4,ref:-1});
+  IMP={name,rows,headerRow:hdrRow,map,kind,garbled:garbledRatio(rows.slice(0,400))};
   drawImp();
 }
 function drawImp(){
@@ -758,6 +910,8 @@ function drawImp(){
   else if(B.balanceOk===true)check=`<div class="msg ok">✓ ยอดต้น ฿${fmt(B.open)} + เข้า ฿${fmt(B.totalIn)} − ออก ฿${fmt(B.totalOut)} = ฿${fmt(B.close)} ตรงกับยอดคงเหลือในไฟล์ทุกบรรทัด</div>`;
   else if(B.balanceOk===false)check=`<div class="msg bad">ยอดคงเหลือไม่ต่อเนื่อง ${B.mismatch} จุด (ไฟล์อาจขาดบรรทัด หรือเลือกคอลัมน์ผิด) เช่น ${B.errs.map(e=>`${e.date} ควรเป็น ฿${fmt(e.expected)} แต่ไฟล์เป็น ฿${fmt(e.got)}`).join(' · ')}</div>`;
   else check='<div class="msg warn">ไฟล์ไม่มียอดคงเหลือ — ตรวจความครบของไฟล์ไม่ได้</div>';
+  if(B.dirGuess)check+=`<div class="msg warn">ไฟล์มีคอลัมน์ยอดเงินคอลัมน์เดียว — ระบบดูเข้า/ออกจากยอดคงเหลือ แต่ ${B.dirGuess} บรรทัด (เช่นบรรทัดแรก) เดาจากคำอธิบาย ตรวจในตัวอย่างด้านล่างว่าเข้า/ออกถูก</div>`;
+  if(IMP.garbled>0.08)check+='<div class="msg warn">คำอธิบายภาษาไทยในไฟล์นี้อ่านออกมาเพี้ยน (ฟอนต์ใน PDF) — วันที่/ยอดเงิน/ยอดคงเหลือยังถูกต้อง แต่จับคู่จากชื่อจะทำได้น้อยลง ถ้ามี Excel/CSV ให้ใช้แทน</div>';
   const lastBank=(()=>{const L=S.txns.filter(t=>t.account_id===acc.id&&t.status!=='void'&&t.txn_date<B.dateFrom);const l=L[L.length-1];return l&&l.bank_balance!==null?l.bank_balance:null;})();
   if(B.open!==null&&lastBank!==null&&Math.abs(lastBank-B.open)>0.005)check+=`<div class="msg warn">ยอดต้นของไฟล์นี้ ฿${fmt(B.open)} ไม่ตรงกับยอดปลายของรายการก่อนหน้า ฿${fmt(lastBank)} — อาจมีช่วงวันที่ขาดหาย</div>`;
   $('impBody').innerHTML=`
@@ -777,7 +931,10 @@ async function doImport(){
   try{
     const {data,error}=await sb.rpc('fin_import_lines',{p_import:{account_id:acc.id,file_name:IMP.name,date_from:B.dateFrom,date_to:B.dateTo,bank_open:B.open,bank_close:B.close,balance_ok:B.balanceOk},p_lines:B.lines,p_actor:ACTOR});
     if(error)throw error;
-    const patch={import_map:{cols:IMP.map,headerRow:IMP.headerRow},updated_at:new Date().toISOString(),updated_by:ACTOR};
+    const im={...(acc.import_map||{})};const byKind={...(im.byKind||{})};
+    if(im.cols&&!im.byKind)byKind[im.kind||'csv']={cols:im.cols,headerRow:im.headerRow};
+    byKind[IMP.kind||'csv']={cols:IMP.map,headerRow:IMP.headerRow,sig:IMP.headerRow>=0?hdrSig(IMP.rows[IMP.headerRow]):''};
+    const patch={import_map:{byKind},updated_at:new Date().toISOString(),updated_by:ACTOR};
     if($('impSetOpen')&&$('impSetOpen').checked){patch.opening_date=B.dateFrom;patch.opening_balance=B.open;}
     const r2=await sb.from('fin_accounts').update(patch).eq('id',acc.id);if(r2.error)throw r2.error;
     closeM('mImp');toast(`นำเข้าแล้ว ${data.new} บรรทัด · ข้ามที่ซ้ำ ${data.dup}`);S.month=null;S.tab='todo';await loadAll();
