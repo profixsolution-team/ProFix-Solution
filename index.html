@@ -10742,10 +10742,33 @@ async function bulkExportDocs(kind,docs,mode){
     alert('ดาวน์โหลดไม่สำเร็จ: '+((e&&e.message)||e));
   }finally{bulkExportRunning=false;}
 }
+// ชุดต้นฉบับ/สำเนา ที่จะได้ตอนดาวน์โหลดหลายใบ / ชุดเอกสาร (ใบกำกับภาษี + ใบแจ้งหนี้แบบสรุปที่มีต้นฉบับ-สำเนา) — จำค่าไว้ในเครื่อง
+const DOC_COPY_LS='svc_doc_copies';
+const DOC_COPY_OPTS=[['original','ต้นฉบับ'],['copy','สำเนา'],['account','สำเนา (บัญชี)']];
+function docCopyKeys(){try{const v=JSON.parse(localStorage.getItem(DOC_COPY_LS)||'null');if(Array.isArray(v)){const a=DOC_COPY_OPTS.map(o=>o[0]).filter(k=>v.includes(k));if(a.length)return a;}}catch(e){}return ['original','copy'];}
+function setDocCopy(k,on){
+  let a=docCopyKeys();a=on?[...new Set([...a,k])]:a.filter(x=>x!==k);
+  if(!a.length)alert('ต้องเลือกอย่างน้อย 1 ชุด');
+  else{a=DOC_COPY_OPTS.map(o=>o[0]).filter(x=>a.includes(x));try{localStorage.setItem(DOC_COPY_LS,JSON.stringify(a));}catch(e){}}
+  document.querySelectorAll('.doc-copy-pick').forEach(el=>{el.outerHTML=docCopyPickerHtml();});
+}
+function docCopyPickerHtml(){
+  const a=docCopyKeys();
+  return `<span class="doc-copy-pick" style="display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;" title="ใช้กับใบกำกับภาษี / ใบแจ้งหนี้แบบสรุป ที่มีต้นฉบับ-สำเนา (เอกสารอื่นได้ใบเดียวเหมือนเดิม)"><span class="tm">ได้ชุด:</span>${DOC_COPY_OPTS.map(([k,t])=>`<label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap;"><input type="checkbox" ${a.includes(k)?'checked':''} onchange="setDocCopy('${k}',this.checked)">${t}</label>`).join('')}</span>`;
+}
+function salesDocHasCopies(d){const t=d&&d.doc_type||'tax_invoice';return t==='tax_invoice'||(t==='invoice'&&d.doc_template==='summary');}
+// เปิดหน้า ต้นฉบับ/สำเนา ตามที่เลือก ใน HTML ของเอกสาร (หน้าที่ซ่อนอยู่จะไม่ถูกจับภาพ/พิมพ์)
+function applyDocCopies(html,keys){
+  if(!/data-copy="/.test(html))return html;
+  keys=keys||docCopyKeys();
+  return html
+    .replace(/(<section class="sheet" data-copy="(\w+)" style="--theme:[^;"]*;)(?:display:none;)?/g,(m,pre,k)=>pre+(keys.includes(k)?'':'display:none;'))
+    .replace(/<input type="checkbox"\s*(?:checked\s*)?onchange="toggleCopy\('(\w+)',this\.checked\)"/g,(m,k)=>`<input type="checkbox" ${keys.includes(k)?'checked ':''}onchange="toggleCopy('${k}',this.checked)"`);
+}
 function bulkExportSales(mode){
   const docs=pickedSalesDocs().map(inv=>{
     const items=salesInvoiceItems.filter(x=>x.sales_invoice_id===inv.id&&x.status!=='cancelled').sort((a,b)=>Number(a.line_no||0)-Number(b.line_no||0));
-    return {title:(SALES_DOC_META[inv.doc_type||'tax_invoice']||SALES_DOC_META.tax_invoice).title,no:inv.doc_no||inv.sales_invoice_no||inv.id,html:salesDocHtmlFor(inv,items)};
+    return {title:(SALES_DOC_META[inv.doc_type||'tax_invoice']||SALES_DOC_META.tax_invoice).title,no:inv.doc_no||inv.sales_invoice_no||inv.id,html:applyDocCopies(salesDocHtmlFor(inv,items))};
   });
   bulkExportDocs('sale',docs,mode);
 }
@@ -10773,6 +10796,7 @@ function renderSalesMergeBar(){
   </div>
   <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px dashed var(--accent);">
     <b>⬇ ดาวน์โหลด</b><span class="tm">(เลือกต่างบริษัท/ลูกค้าได้)</span><span style="flex:1;"></span>
+    ${docs.some(salesDocHasCopies)?docCopyPickerHtml():''}
     <button class="btn btn-ghost btn-sm" onclick="pickAllSalesFiltered()">เลือกทั้งหมดตามตัวกรอง</button>
     <button class="btn btn-primary btn-sm" onclick="bundleFromSalesPick()" title="รวมเอกสารทั้งหมดของงานที่ผูกกับใบที่เลือก (ใบงานที่อัปโหลด / ใบงานรูปภาพ / ใบตรวจรับ ฯลฯ) — เลือก/เรียงได้รายงาน">📑 ชุดเอกสาร (${jobs.length} งาน)</button>
     <button class="btn btn-success btn-sm" onclick="bulkExportSales('zip')">📦 ZIP แยกไฟล์ (${docs.length})</button>
@@ -12676,7 +12700,7 @@ async function bundleCollectJob(pr){
   (b.sales||[]).forEach(inv=>{
     const dt=inv.doc_type||'tax_invoice',meta=SALES_DOC_META[dt]||{},no=inv.doc_no||inv.sales_invoice_no||'';
     add({type:BUNDLE_SALES_TYPE[dt]||'inv',kind:'html',no,label:(meta.title||'เอกสารขาย')+(no?' '+no:''),sub:bundleDateTh(inv.invoice_date),
-      build:()=>{const items=(salesInvoiceItems||[]).filter(x=>x.sales_invoice_id===inv.id&&x.status!=='cancelled').sort((a,c)=>Number(a.line_no||0)-Number(c.line_no||0));return salesDocHtmlFor(inv,items);}});
+      build:()=>{const items=(salesInvoiceItems||[]).filter(x=>x.sales_invoice_id===inv.id&&x.status!=='cancelled').sort((a,c)=>Number(a.line_no||0)-Number(c.line_no||0));return applyDocCopies(salesDocHtmlFor(inv,items));}});
   });
   // ใบงานรูปภาพ (ตามที่จัดเรียง/เลือกไว้ในหน้ารายงานช่าง)
   if(j){
@@ -12902,6 +12926,7 @@ function bundleRenderFoot(){
   const st=bundleSt,ft=document.getElementById('dbx-ft');if(!st||!ft)return;
   const plan=bundlePlan(),dis=st.busy||st.loading.length||!plan.count?'disabled':'';
   ft.innerHTML=`<div class="dbx-tot"><b>${plan.jobs.length}</b> งาน · <b>${plan.count}</b> ฉบับ</div><div class="dbx-msg ${st.err?'err':''}">${esc(st.msg||'')}</div>
+    ${docCopyPickerHtml()}
     <button class="btn btn-ghost" onclick="closeM('m-docbundle')">ปิด</button>
     <button class="btn btn-ghost" ${dis} onclick="bundleZip()" title="ได้ไฟล์ ZIP — แตกแล้วเป็นโฟลเดอร์ต่องาน ข้างในเป็น PDF แต่ละฉบับเรียงตามลำดับ">📦 ZIP แยกโฟลเดอร์ต่องาน</button>
     <button class="btn btn-primary" ${dis} onclick="bundlePrint()">🖨 พิมพ์ / Save PDF</button>`;
