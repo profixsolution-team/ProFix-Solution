@@ -2884,7 +2884,7 @@ body.pfpv-lock{overflow:hidden;}
             <div class="accounting-panel-title">ข้อมูลลูกค้าและเอกสาร</div>
             <div class="form-row"><div class="form-group"><label>ประเภทเอกสาร</label><select id="sale-doc-type" onchange="onSalesDocTypeChange(this.value)"><option value="quotation">ใบเสนอราคา / Quotation</option><option value="invoice">ใบแจ้งหนี้ / Invoice</option><option value="tax_invoice">ใบกำกับภาษี / Tax Invoice</option><option value="receipt" id="sale-doc-type-receipt" hidden>ใบเสร็จรับเงิน / Receipt</option></select></div><div class="form-group"><label>เลขที่เอกสาร</label><input id="sale-no" placeholder="เช่น QT-2026-001 / SINV-2026-001" oninput="saleNoFormatCheck()"><div id="sale-no-warn" style="display:none;font-size:12px;color:#b45309;margin-top:4px;line-height:1.5"></div></div></div>
             <div class="form-row" id="sale-taxfmt-row" style="display:none;align-items:flex-end;gap:10px;background:linear-gradient(90deg,var(--accent-dim),transparent);border:1px dashed var(--accent);border-radius:10px;padding:10px 12px;margin-top:6px;"><div class="form-group" style="flex:1;"><label style="color:var(--accent);font-weight:800;">🖨️ รูปแบบใบกำกับภาษี</label><select id="sale-tax-format" style="border-color:var(--accent);font-weight:600;" onchange="onSalesTaxFormatChange(this.value)"><option value="summary">📋 แบบสรุป — 1 บรรทัดต่อ PR (เลข PR + สาขา + ยอดก่อน VAT)</option><option value="detail">🧾 แบบแจกแจงรายการ — ทุกบรรทัดจากใบเสนอราคา</option></select></div></div>
-            <div class="form-row" id="sale-template-row" style="align-items:flex-end;gap:10px;background:linear-gradient(90deg,var(--accent-dim),transparent);border:1px dashed var(--accent);border-radius:10px;padding:10px 12px;margin-top:6px;"><div class="form-group" style="flex:1.3;"><label style="color:var(--accent);font-weight:800;">🖨️ รูปแบบใบเสนอราคา (ตอนพิมพ์)</label><select id="sale-doc-template" style="border-color:var(--accent);font-weight:600;"><option value="boq">📄 ฟอร์ม BOQ (แนวนอน ตามแบบบริษัท)</option><option value="modern">🧾 แบบเดิม (โมเดิร์น แนวตั้ง)</option></select></div><div class="form-group"><label>จังหวัด (สาขา)</label><select id="sale-branch-province"></select></div><div class="form-group"><label>จังหวัด (ศูนย์/ลูกค้า)</label><select id="sale-customer-province"></select></div></div>
+            <div class="form-row" id="sale-template-row" style="align-items:flex-end;gap:10px;background:linear-gradient(90deg,var(--accent-dim),transparent);border:1px dashed var(--accent);border-radius:10px;padding:10px 12px;margin-top:6px;"><div class="form-group" style="flex:1.3;"><label style="color:var(--accent);font-weight:800;">🖨️ รูปแบบใบเสนอราคา (ตอนพิมพ์)</label><select id="sale-doc-template" style="border-color:var(--accent);font-weight:600;" onchange="renderSalesItemEditor()"><option value="boq">📄 ฟอร์ม BOQ (แนวนอน ตามแบบบริษัท)</option><option value="modern">🧾 แบบเดิม (โมเดิร์น แนวตั้ง)</option></select></div><div class="form-group"><label>จังหวัด (สาขา)</label><select id="sale-branch-province"></select></div><div class="form-group"><label>จังหวัด (ศูนย์/ลูกค้า)</label><select id="sale-customer-province"></select></div></div>
             <div class="form-row"><div class="form-group" style="flex:1;"><label>Job ID / PR (คลิกเลือกได้หลายตัว)</label><div style="position:relative;"><input id="sale-job-input" autocomplete="off" placeholder="ค้นหา PR / ลูกค้า / สาขา แล้วคลิกเลือก" oninput="renderSalesJobPicker(this.value)" onfocus="renderSalesJobPicker(this.value)" onkeydown="handleSalesJobKey(event)"><div id="sale-job-picker" class="job-picker" style="display:none;"></div></div><div id="sale-job-chips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;"></div><div id="sale-dup-note" style="font-size:11px;color:var(--yellow);margin-top:6px;"></div><input type="hidden" id="sale-job"></div></div>
             <div class="form-row"><div class="form-group"><label>วันที่ออกบิล</label><input id="sale-date" type="date" onchange="refreshSalesDocNo()"></div><div class="form-group"><label>สถานะรับเงิน</label><select id="sale-payment"><option value="unpaid">ยังไม่รับเงิน</option><option value="paid">รับเงินแล้ว</option><option value="partial">รับบางส่วน</option></select></div><div class="form-group"><label>วันรับเงิน <span style="font-size:11px;color:var(--text3);">(ใบกำกับภาษี: ใช้คิดเลขรันเอกสารตามเดือน)</span></label><input id="sale-payment-date" type="date" onchange="refreshSalesDocNo()"></div></div>
             <div class="form-row"><div class="form-group"><label>เงื่อนไขชำระเงิน</label><input id="sale-payment-terms" placeholder="โอนเข้าบัญชี"></div></div>
@@ -3019,6 +3019,7 @@ body.pfpv-lock{overflow:hidden;}
     <div class="modal-header"><div class="modal-title">ยืนยันโอนเงินช่าง</div><button class="close-btn" onclick="closeM('m-tp-pay')">×</button></div>
     <div class="modal-body"><input type="hidden" id="tpm-team">
       <div class="tp-note" id="tpm-summary"></div>
+      <div id="tpm-adv" style="display:none;margin:10px 0;padding:10px 12px;border:1px solid var(--border);border-radius:10px;"></div>
       <div class="form-row"><div class="form-group"><label>วันที่โอน</label><input id="tpm-date" type="date"></div><div class="form-group"><label>เลขอ้างอิงการโอน</label><input id="tpm-ref" placeholder="เช่น เลขท้ายสลิป"></div></div>
       <div class="form-group"><label>แนบสลิป (ไม่บังคับ)</label><input id="tpm-slip" type="file" accept="image/*,application/pdf"></div>
       <div class="form-group"><label>หมายเหตุ</label><input id="tpm-note"></div>
@@ -8210,12 +8211,13 @@ function boqQuoteDocHtml(inv,items){
   const docNo=inv.doc_no||inv.sales_invoice_no||'';
   const travelRoute=travelKm||travelAmount?`ศูนย์ ${esc(custProvince||'ปทุมธานี')} ถึง ${esc(branchText||'-')}`:'';
   const itemRows=items.map((it,i)=>{
-    const isLabor=SALES_LABOR_RE.test(String(it.category||''))||SALES_LABOR_RE.test(String(it.description||''));
     const unitPrice=Number(it.unit_price||0);
     const sub=Number(it.subtotal||(Number(it.quantity||0)*unitPrice));
     // ค่าของ/ค่าแรง = ราคาต่อ 1 หน่วย, รวม = ราคาจริงตามปริมาณ
-    const mat=(!isLabor&&unitPrice)?money(unitPrice):'-';
-    const lab=(isLabor&&unitPrice)?money(unitPrice):'-';
+    // 2026-12-10: แยกตามสัดส่วนค่าของ/ค่าแรงของบรรทัด (จากราคากลาง) — เดิมใส่ราคาทั้งก้อนลงช่องเดียวตามหมวด
+    const sp=salesItemUnitSplit(it);
+    const mat=sp.mat?money(sp.mat):'-';
+    const lab=sp.lab?money(sp.lab):'-';
     return `<tr><td class="c">${i+1}</td><td>${esc(it.category||'')}</td><td class="c">${esc(it.item_code||'')}</td><td style="white-space:pre-line;overflow-wrap:anywhere">${esc(it.description||'')}</td><td class="c">${esc(it.unit||'')}</td><td class="c">${it.quantity?money(it.quantity):''}</td><td class="r">${mat}</td><td class="r">${lab}</td><td class="r">${sub?money(sub):'-'}</td></tr>`;
   }).join('');
   const blank=Math.max(0,12-items.length);
@@ -9392,6 +9394,7 @@ function onSalesDocTypeChange(docType){
     else sf.value='';
   }
   updateSalesFormatRows(docType);
+  try{renderSalesItemEditor();}catch(e){} // 2026-12-10 ช่อง PO / ค่าของ-ค่าแรง ขึ้นกับชนิดเอกสาร
   const jp=document.getElementById('sale-job-picker');if(jp&&jp.style.display!=='none')renderSalesJobPicker(document.getElementById('sale-job-input')?.value||''); // เปลี่ยนประเภท → รีเฟรชรายการงานตามเงื่อนไข
 }
 function salesDraftHasLines(){return (salesDraftItems||[]).some(it=>String(it.description||'').trim()||Number(it.unit_price||0));}
@@ -10061,6 +10064,28 @@ function applySalesCatalogPart(i,p){
   Object.assign(it,masterSplitPrices(it.source_ref_id,'parts')||SALES_SPLIT_ZERO); // 2026-11-30: เดิมไม่ตั้ง → ต้นทุนของรายการเก่าในแถวนี้ค้างอยู่
 }
 const SALES_SPLIT_ZERO={labor_price:0,parts_price:0,labor_cost:0,parts_cost:0};
+// 2026-12-10 BOQ แยกค่าของ/ค่าแรง: แบ่ง "ราคา/หน่วย" ตามสัดส่วน labor_price:parts_price ของบรรทัด
+// (ใช้แค่สัดส่วน → ใช้ได้ทั้งแถวร่าง=ต่อหน่วย และแถวที่บันทึกแล้ว=ยอดทั้งบรรทัด) · ค่าของ+ค่าแรง = ราคา/หน่วย เสมอ (ยอดรวมไม่เปลี่ยน)
+// บรรทัดไม่มีสัดส่วน (เอกสารเก่า) → ใช้สัดส่วนจากราคากลางตาม source_ref_id → ไม่มีอีก = ตามหมวด (ค่าแรง/บริการ → ช่องค่าแรง, อื่นๆ → ช่องค่าของ) แบบเดิม
+function salesItemUnitSplit(it){
+  const unit=Number(it&&it.unit_price||0);
+  let lp=Number(it&&it.labor_price||0),pp=Number(it&&it.parts_price||0),src='line';
+  if(!(lp>=0&&pp>=0&&lp+pp>0)&&it&&it.source_ref_id){
+    try{const m=masterSplitPrices(it.source_ref_id,it.source_type);if(m&&m.labor_price>=0&&m.parts_price>=0&&m.labor_price+m.parts_price>0){lp=m.labor_price;pp=m.parts_price;src='master';}}catch(e){}
+  }
+  if(lp>=0&&pp>=0&&lp+pp>0){const lab=Math.round(unit*lp/(lp+pp)*100)/100;return {mat:Math.round((unit-lab)*100)/100,lab,src};}
+  const isLabor=SALES_LABOR_RE.test(String(it&&it.category||''))||SALES_LABOR_RE.test(String(it&&it.description||''));
+  return isLabor?{mat:0,lab:unit,src:'cat'}:{mat:unit,lab:0,src:'cat'};
+}
+// ช่อง ค่าของ/หน่วย · ค่าแรง/หน่วย ในฟอร์ม (ใบเสนอราคาแบบ BOQ) → ราคา/หน่วย = ค่าของ + ค่าแรง
+function updateSalesSplit(i,field,value){
+  const it=salesDraftItems[i];if(!it)return;
+  const sp=salesItemUnitSplit(it),v=Math.max(0,Math.round((Number(value)||0)*100)/100);
+  const mat=field==='mat'?v:sp.mat,lab=field==='lab'?v:sp.lab;
+  it.parts_price=mat;it.labor_price=lab;it.unit_price=Math.round((mat+lab)*100)/100;
+  renderSalesItemEditor();
+}
+function salesShowSplitCols(){return document.getElementById('sale-doc-type')?.value==='quotation'&&(document.getElementById('sale-doc-template')?.value||'boq')!=='modern';}
 function applySalesItemDetails(i,name){
   const it=salesDraftItems[i];if(!it)return;
   it.description=String(name||'');
@@ -10090,7 +10115,7 @@ function pullSalesItemPrice(i){
   renderSalesItemEditor();
   setAccountingStatus('sales',`ดึงราคา "${row.name}" = ฿${money(row.price)} แล้ว`,'ok');
 }
-function updateSalesDraft(i,field,value){if(!salesDraftItems[i])return;if(field==='description'&&(String(salesDraftItems[i].description||'')===String(value||'')||(salesSuggestState&&salesSuggestState.pickedRow===i&&Date.now()-(salesSuggestState.pickedAt||0)<800)))return;salesDraftItems[i][field]=value;if(field==='description')applySalesItemDetails(i,value);renderSalesItemEditor();}
+function updateSalesDraft(i,field,value){if(!salesDraftItems[i])return;if(field==='unit_price'){const it=salesDraftItems[i],lp=Number(it.labor_price||0),pp=Number(it.parts_price||0);if(lp>=0&&pp>=0&&lp+pp>0){const u=Number(value)||0;it.labor_price=Math.round(u*lp/(lp+pp)*100)/100;it.parts_price=Math.round((u-it.labor_price)*100)/100;}}/* 2026-12-10 แก้ราคา/หน่วย → แบ่งค่าของ/ค่าแรงตามสัดส่วนเดิม */if(field==='description'&&(String(salesDraftItems[i].description||'')===String(value||'')||(salesSuggestState&&salesSuggestState.pickedRow===i&&Date.now()-(salesSuggestState.pickedAt||0)<800)))return;salesDraftItems[i][field]=value;if(field==='description')applySalesItemDetails(i,value);renderSalesItemEditor();}
 // ===== ช่องค้นหารายการจากราคากลาง (dropdown) — 2026-10-22 =====
 // แสดงเฉพาะรายการในราคากลาง · ค้นได้ทั้งชื่อ/รหัส/หมวด/สเปค แบบคำบางส่วน (พิมพ์หลายคำได้) · เลือกแล้วเติมราคา/หน่วย/รหัสให้
 let salesSuggestState={i:-1,el:null,list:[],active:0};
@@ -10215,14 +10240,15 @@ function renderSalesItemEditor(){
 function renderSalesItemEditorInner(el){
   const catOpts=it=>['',...new Set([...(MASTER_PRICE_CATEGORIES||[]),it.category||''].filter((v,i,a)=>i===0||v||a.indexOf(v)===i))].map(c=>`<option value="${esc(c)}"${(it.category||'')===c?' selected':''}>${c||'— หมวด —'}</option>`).join('');
   const showPo=(document.getElementById('sale-doc-type')?.value==='tax_invoice'); // ช่อง PO ต่อบรรทัด เฉพาะตอนออกใบกำกับภาษี
+  const showSplit=salesShowSplitCols(); // 2026-12-10 ใบเสนอราคาแบบ BOQ: ช่องค่าของ/ค่าแรงแยก (ราคา/หน่วย = ผลรวม)
   const n=salesDraftItems.length;
-  el.innerHTML=`<div class="table-wrap" style="border-radius:8px;"><table class="accounting-line-table"><thead><tr><th style="width:64px;">ลำดับ</th><th style="width:80px;">รหัส</th>${showPo?'<th style="width:92px;">เลข PO</th>':''}<th>รายละเอียด</th><th style="width:104px;">หมวด</th><th style="width:70px;">จำนวน</th><th style="width:66px;">หน่วย</th><th style="width:100px;">ราคา/หน่วย</th><th style="width:82px;">ส่วนลด</th><th style="width:110px;">ยอดก่อน VAT</th><th style="width:52px;"></th></tr></thead><tbody>${salesDraftItems.map((it,i)=>{
+  el.innerHTML=`<div class="table-wrap" style="border-radius:8px;"><table class="accounting-line-table"><thead><tr><th style="width:64px;">ลำดับ</th><th style="width:80px;">รหัส</th>${showPo?'<th style="width:92px;">เลข PO</th>':''}<th>รายละเอียด</th><th style="width:104px;">หมวด</th><th style="width:70px;">จำนวน</th><th style="width:66px;">หน่วย</th>${showSplit?'<th style="width:92px;">ค่าของ/หน่วย</th><th style="width:92px;">ค่าแรง/หน่วย</th>':''}<th style="width:100px;">ราคา/หน่วย</th><th style="width:82px;">ส่วนลด</th><th style="width:110px;">ยอดก่อน VAT</th><th style="width:52px;"></th></tr></thead><tbody>${salesDraftItems.map((it,i)=>{
     const subtotal=salesLineSubtotal(it);
     return `<tr ondragover="salesDragOver(event,${i})" ondrop="salesDrop(event,${i})">`
       +`<td class="mono ta li-no"><div style="display:flex;align-items:center;gap:3px;"><span class="sales-drag-handle" title="ลากเพื่อสลับลำดับ" draggable="true" ondragstart="salesDragStart(event,${i})" ondragend="salesDragEnd(event)" style="cursor:grab;color:var(--text3);">⠿</span><b>${i+1}</b><span style="display:inline-flex;flex-direction:column;">`
       +`<button class="icon-btn" type="button" title="เลื่อนขึ้น" style="padding:0 3px;line-height:1;font-size:10px;${i===0?'opacity:.25;pointer-events:none;':''}" onclick="moveSalesItem(${i},-1)">▲</button>`
       +`<button class="icon-btn" type="button" title="เลื่อนลง" style="padding:0 3px;line-height:1;font-size:10px;${i===n-1?'opacity:.25;pointer-events:none;':''}" onclick="moveSalesItem(${i},1)">▼</button></span></div><div style="margin-top:2px;">${salesSourceBadge(it.source_type)}</div></td>`
-      +`<td data-label="รหัส"><input value="${esc(it.item_code||'')}" onchange="updateSalesDraft(${i},'item_code',this.value)" placeholder="-"></td>${showPo?`<td data-label="เลข PO"><input value="${esc(it.po||'')}" onchange="updateSalesDraft(${i},'po',this.value)" placeholder="เลข PO"></td>`:''}<td class="li-wide" data-label="รายละเอียด"><textarea class="si-desc" rows="1" autocomplete="off" oninput="salesDescFit(this);salesSuggestOpen(${i},this)" onfocus="salesSuggestOpen(${i},this)" onkeydown="salesSuggestKey(event,${i},this)" onblur="salesSuggestBlur()" onchange="updateSalesDraft(${i},'description',this.value)" placeholder="🔍 ค้นหาจากราคากลาง (ชื่อ / รหัส / หมวด) · Shift+Enter = ขึ้นบรรทัดใหม่">${esc(it.description||'')}</textarea></td><td data-label="หมวด"><select onchange="updateSalesDraft(${i},'category',this.value)">${catOpts(it)}</select></td><td data-label="จำนวน"><input type="number" min="0" step="any" value="${esc(it.quantity||1)}" onchange="updateSalesDraft(${i},'quantity',this.value)"></td><td data-label="หน่วย"><input value="${esc(it.unit||'')}" onchange="updateSalesDraft(${i},'unit',this.value)" placeholder="หน่วย"></td><td data-label="ราคา/หน่วย"><input type="number" min="0" step="any" value="${esc(it.unit_price||0)}" onchange="updateSalesDraft(${i},'unit_price',this.value)"></td><td data-label="ส่วนลด"><input type="number" min="0" step="any" value="${esc(it.discount||0)}" onchange="updateSalesDraft(${i},'discount',this.value)"></td><td class="mono tg" data-label="ยอดก่อน VAT">฿${money(subtotal)}</td>`
+      +`<td data-label="รหัส"><input value="${esc(it.item_code||'')}" onchange="updateSalesDraft(${i},'item_code',this.value)" placeholder="-"></td>${showPo?`<td data-label="เลข PO"><input value="${esc(it.po||'')}" onchange="updateSalesDraft(${i},'po',this.value)" placeholder="เลข PO"></td>`:''}<td class="li-wide" data-label="รายละเอียด"><textarea class="si-desc" rows="1" autocomplete="off" oninput="salesDescFit(this);salesSuggestOpen(${i},this)" onfocus="salesSuggestOpen(${i},this)" onkeydown="salesSuggestKey(event,${i},this)" onblur="salesSuggestBlur()" onchange="updateSalesDraft(${i},'description',this.value)" placeholder="🔍 ค้นหาจากราคากลาง (ชื่อ / รหัส / หมวด) · Shift+Enter = ขึ้นบรรทัดใหม่">${esc(it.description||'')}</textarea></td><td data-label="หมวด"><select onchange="updateSalesDraft(${i},'category',this.value)">${catOpts(it)}</select></td><td data-label="จำนวน"><input type="number" min="0" step="any" value="${esc(it.quantity||1)}" onchange="updateSalesDraft(${i},'quantity',this.value)"></td><td data-label="หน่วย"><input value="${esc(it.unit||'')}" onchange="updateSalesDraft(${i},'unit',this.value)" placeholder="หน่วย"></td>${showSplit?(()=>{const sp=salesItemUnitSplit(it),hint=sp.src==='line'?'':(sp.src==='master'?' title="แบ่งตามสัดส่วนในราคากลาง"':' title="ยังไม่มีสัดส่วนค่าของ/ค่าแรง — แบ่งตามหมวด"');return `<td data-label="ค่าของ/หน่วย"><input type="number" min="0" step="any" value="${esc(sp.mat)}"${hint} onchange="updateSalesSplit(${i},'mat',this.value)"></td><td data-label="ค่าแรง/หน่วย"><input type="number" min="0" step="any" value="${esc(sp.lab)}"${hint} onchange="updateSalesSplit(${i},'lab',this.value)"></td>`;})():''}<td data-label="ราคา/หน่วย"><input type="number" min="0" step="any" value="${esc(it.unit_price||0)}" onchange="updateSalesDraft(${i},'unit_price',this.value)"></td><td data-label="ส่วนลด"><input type="number" min="0" step="any" value="${esc(it.discount||0)}" onchange="updateSalesDraft(${i},'discount',this.value)"></td><td class="mono tg" data-label="ยอดก่อน VAT">฿${money(subtotal)}</td>`
       +`<td class="li-act" style="white-space:nowrap;"><button class="icon-btn" type="button" title="ลบรายการ" onclick="removeSalesItemRow(${i})">×</button></td></tr>`;
   }).join('')}</tbody></table></div>`;
   el.querySelectorAll('textarea.si-desc').forEach(salesDescFit);
@@ -11924,10 +11950,34 @@ async function tpSaveSettings(){
 }
 
 // ----- บันทึกจ่าย -----
+// ===== หักเงินเบิกช่างล่วงหน้าในงวดจ่าย (2026-12-10 · การเงินเฟส 2) =====
+// ยอดเบิกคงค้างมาจากหน้าการเงิน (fin_tech_advance_balances) · ติ๊กหักทั้งก้อนให้อัตโนมัติ แก้ยอดได้ · บันทึกลง fin_advance_deductions
+let tpAdv={team:'',rows:[],out:0};
+function tpAdvAmt(){const box=document.getElementById('tpm-adv');if(!box||box.style.display==='none')return 0;if(!document.getElementById('tpm-adv-on')?.checked)return 0;
+  const v=Math.max(0,parseFloat(String(document.getElementById('tpm-adv-amt')?.value||'').replace(/,/g,''))||0);return tpRound(Math.min(v,tpAdv.out));}
+function tpPaySummary(team){
+  const d=tpSelDraft(team),pe=tpPayee(team),adv=Math.min(tpAdvAmt(),Math.max(0,d.net));
+  d.net=tpRound(d.net-adv);
+  document.getElementById('tpm-summary').innerHTML=`<b>${esc(team)}</b> · ${d.picked.length} งาน<br>ค่าแรง ฿${money(d.gross)} − หัก ณ ที่จ่าย ฿${money(d.wht)}${adv?` − หักเงินเบิก ฿${money(adv)}`:''}${d.adjust?` ${d.adjust>0?'+':'−'} ปรับยอด ฿${money(Math.abs(d.adjust))}`:''} = <b>โอนสุทธิ ฿${money(d.net)}</b>${pe.bank?`<br>โอนเข้า ${esc(pe.bank)}`:''}${pe.tax_id?'':'<br><span class="tr">⚠ ยังไม่มีเลขผู้เสียภาษีของผู้รับเงิน — บันทึกได้ แต่ 50 ทวิ จะไม่ครบ</span>'}`;
+}
+async function tpLoadAdv(team){
+  const box=document.getElementById('tpm-adv');if(!box)return;
+  let rows;try{rows=await sbFetchJson('fin_tech_advance_balances',`?select=*&team=eq.${encodeURIComponent(team)}`);}catch(e){return;} // ยังไม่ได้รันการเงินเฟส 2 / ไม่มีสิทธิ์ → ไม่แสดง
+  if(document.getElementById('tpm-team').value!==team)return;
+  const live=(Array.isArray(rows)?rows:[]).filter(r=>Number(r.outstanding)>0.004);
+  tpAdv={team,rows:live,out:tpRound(live.reduce((s,r)=>s+Number(r.outstanding||0),0))};
+  if(!(tpAdv.out>0))return;
+  const d=tpSelDraft(team),def=Math.min(tpAdv.out,Math.max(0,d.net));
+  box.innerHTML=`<b>${esc(team)} มีเงินเบิกล่วงหน้าค้าง ฿${money(tpAdv.out)}</b><div class="tm" style="font-size:12px">จากหน้าการเงิน → ช่างเบิกล่วงหน้า · หักแล้วยอดโอนสุทธิลดลง และเงินเบิกค้างลดตาม</div>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:6px;cursor:pointer"><input type="checkbox" id="tpm-adv-on" checked onchange="tpPaySummary(document.getElementById('tpm-team').value)"> หักในงวดนี้ ฿ <input id="tpm-adv-amt" style="width:110px" value="${def.toFixed(2)}" oninput="tpPaySummary(document.getElementById('tpm-team').value)"></label>`;
+  box.style.display='';tpPaySummary(team);
+}
 function tpOpenPay(team){
   const d=tpSelDraft(team);if(!d.picked.length)return;
   const pe=tpPayee(team);
   document.getElementById('tpm-team').value=team;
+  tpAdv={team,rows:[],out:0};const _ab=document.getElementById('tpm-adv');if(_ab){_ab.style.display='none';_ab.innerHTML='';}
+  tpLoadAdv(team);
   document.getElementById('tpm-summary').innerHTML=`<b>${esc(team)}</b> · ${d.picked.length} งาน<br>ค่าแรง ฿${money(d.gross)} − หัก ณ ที่จ่าย ฿${money(d.wht)}${d.adjust?` ${d.adjust>0?'+':'−'} ปรับยอด ฿${money(Math.abs(d.adjust))}`:''} = <b>โอนสุทธิ ฿${money(d.net)}</b>${pe.bank?`<br>โอนเข้า ${esc(pe.bank)}`:''}${pe.tax_id?'':'<br><span class="tr">⚠ ยังไม่มีเลขผู้เสียภาษีของผู้รับเงิน — บันทึกได้ แต่ 50 ทวิ จะไม่ครบ</span>'}`;
   document.getElementById('tpm-date').value=todayISO();
   document.getElementById('tpm-ref').value='';
@@ -11955,14 +12005,20 @@ async function tpConfirmPay(){
     if(f){slipUrl=await uploadAccountingAttachment('purchase',f,'TPAY-'+pk);}
     const pe=tpPayee(team),paidAt=document.getElementById('tpm-date').value||todayISO();
     for(let attempt=0;attempt<3;attempt++){
+      const adv=Math.min(tpAdvAmt(),Math.max(0,d.net)),advNote=adv?`หักเงินเบิกล่วงหน้า ฿${money(adv)}`:'';
       const id=newAccountingId('TPAY'),docNo=await tpNextDocNo(paidAt);
       const payout={id,period_key:pk,period_start:r.start,period_end:r.end,team,payee_name:pe.payee_name||team,payee_tax_id:pe.tax_id||'',payee_address:pe.address||'',payee_bank:pe.bank||'',
-        payer_company:techPay.settings.payer_company||'profix',gross:d.gross,wht_rate:Number(techPay.settings.wht_rate??3),wht_amount:d.wht,adjust_amount:d.adjust,adjust_note:d.adjustNote,net:d.net,
+        payer_company:techPay.settings.payer_company||'profix',gross:d.gross,wht_rate:Number(techPay.settings.wht_rate??3),wht_amount:d.wht,adjust_amount:tpRound(d.adjust-adv),adjust_note:[d.adjustNote,advNote].filter(Boolean).join(' · '),net:tpRound(d.net-adv),
         paid_at:paidAt,transfer_ref:document.getElementById('tpm-ref').value.trim(),slip_url:slipUrl,note:document.getElementById('tpm-note').value.trim(),doc_no:docNo,created_by:getActorName()};
       const items=d.picked.map(j=>({id:newAccountingId('TPI'),job_id:String(j.id).trim(),amount:tpRound(finOf(j).pt),job_branch:j.branch||'',job_type:j.type||'',job_done_date:tpDoneDate(j)||null,job_status:j.status||''}));
       const res=await fetch(`${SUPABASE_URL}/rest/v1/rpc/tech_pay_create`,{method:'POST',headers:sbHeaders(),body:JSON.stringify({p_payout:payout,p_items:items})});
       if(res.ok){
         writeAuditLog('tech_payout_create','tech_payout',id,null,payout,{...payout,items:items.map(i=>i.job_id)});
+        if(adv>0){ // แบ่งยอดหักตามบริษัทที่ช่างเบิก (ยอดค้างมากก่อน)
+          let left=adv;const ded=[];[...tpAdv.rows].sort((a,b)=>Number(b.outstanding)-Number(a.outstanding)).forEach(r=>{const a=tpRound(Math.min(left,Number(r.outstanding||0)));if(a>0){ded.push({team,company_id:r.company_id||null,payout_id:id,amount:a,note:docNo,created_by:getActorName()});left=tpRound(left-a);}});
+          try{const rr=await fetch(splitUrl('fin_advance_deductions'),{method:'POST',headers:sbHeaders({'Prefer':'return=minimal'}),body:JSON.stringify(ded)});if(!rr.ok)throw new Error(await rr.text());}
+          catch(e){alert('บันทึกจ่ายแล้ว แต่บันทึก "หักเงินเบิก" ในหน้าการเงินไม่สำเร็จ: '+e.message+'\nยอดโอนสุทธิหักไว้แล้ว — แจ้งผู้ดูแลระบบ');}
+        }
         delete tpState.adjust[team];delete tpState.adjustNote[team];d.picked.forEach(j=>tpState.sel.delete(tpKey(j.id)));
         closeM('m-tp-pay');
         await ensureTechPayLoaded(true);
@@ -11995,6 +12051,39 @@ async function tpCancelPayout(id){
     renderTP();broadcastDataChanged('techpay');
   }catch(e){alert('ยกเลิกไม่สำเร็จ: '+e.message);}
 }
+// ===== ส่งสรุปให้หน้าการเงิน (finance.html · เฟส 2 ยอดค้าง · 2026-12-10) =====
+// หน้าการเงินคำนวณ finOf ไม่ได้ (สูตรอยู่ใน console) → console ที่เปิดอยู่ (admin) เขียนสรุปลง console_ui_settings key fin_snapshot
+//  • unbilled = งานเสร็จแล้วยังไม่วางบิล (เงื่อนไขเดียวกับหน้าเคลียร์ยอด ข้อ "ยังไม่วางบิล")
+//  • owe = งานพร้อมจ่ายช่าง (เหมือนหน้าจ่ายช่าง: tpOweJobs) ยอด = ค่าแรงตามเอกสาร/ราคากลาง (ประมาณการ)
+// เขียนเมื่อข้อมูลเปลี่ยน (เช็กทุก 2 นาที) หรือครบ 6 ชม. · ไม่แตะตัวเลขใด ๆ ในระบบ
+let finSnapLast='',finSnapAt=0,finSnapBusy=false;
+function finSnapBuild(){
+  const cut=clrCutoff();let ix;try{ix=saleRevIndex();}catch(e){return null;}
+  const unbilled=liveJobs().filter(j=>{const st=String(j.status||'').trim(),d=tpDoneDate(j);
+      return !CLR_SKIP_ST.has(st)&&isJobAfterSubmit(j.status)&&d&&d.slice(0,7)>=cut&&!isClaimJob(j)&&!clrBilled(j,ix)&&!clrPreBilled(j)&&!clrIsDone('unbilled',String(j.id));})
+    .map(j=>({pr:String(j.id),cust:j.client||'',branch:j.branch||'',co:jobCompanyId(j)||'',amt:tpRound(finIncome(j)),done:tpDoneDate(j)||''}))
+    .sort((a,b)=>a.done.localeCompare(b.done)||a.pr.localeCompare(b.pr));
+  const owe=tpOweJobs().map(j=>({pr:String(j.id),team:j.team||'',co:jobCompanyId(j)||'',amt:tpRound(finOf(j).pt),done:tpDoneDate(j)||''}))
+    .sort((a,b)=>a.team.localeCompare(b.team)||a.done.localeCompare(b.done));
+  return {unbilled,owe,cutoff:cut,tp_start:String((techPay.settings||{}).start_date||'').slice(0,10),tp_payer:techPay.settings.payer_company||'profix'};
+}
+async function finSnapTick(){
+  if(finSnapBusy)return;finSnapBusy=true;
+  try{
+    if(!AUTH||AUTH.role!=='admin'||!finReady()||document.hidden)return;
+    if(!techPay.loaded)await ensureTechPayLoaded();
+    if(!techPay.loaded)return;
+    if(!clrDoneAt)await clrLoadDone();
+    const snap=finSnapBuild();if(!snap)return;
+    const key=JSON.stringify(snap),now=Date.now();
+    if(key===finSnapLast&&now-finSnapAt<6*3600e3)return;
+    const at=new Date().toISOString(),by=getActorName();
+    const r=await fetch(splitUrl('console_ui_settings','?on_conflict=key'),{method:'POST',headers:sbHeaders({'Prefer':'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify([{key:'fin_snapshot',value:{...snap,at,by},updated_at:at,updated_by:by}])});
+    if(r.ok){finSnapLast=key;finSnapAt=now;}
+  }catch(e){console.warn('ส่งสรุปให้หน้าการเงินไม่สำเร็จ',e);}
+  finally{finSnapBusy=false;}
+}
+setTimeout(finSnapTick,30000);setInterval(finSnapTick,120000);
 // ===== ปิดงานอัตโนมัติเมื่อจ่ายช่างแล้ว (2026-11-16) =====
 // ลูกค้าเป็นระบบเครดิต (วางบิล) → งานจบตอนจ่ายช่าง: บันทึกจ่าย → "ปิดงาน" (คิวช่าง + งาน Admin ที่ผูก PR)
 // เฉพาะงานที่ช่างทำเสร็จแล้ว — งานที่จ่ายล่วงหน้าทั้งที่ยังไม่เสร็จ ไม่ปิด ; ยกเลิกเอกสารจ่าย → คืนสถานะตอนจ่าย (tech_payout_items.job_status)
@@ -14613,9 +14702,41 @@ async function createSlotTestJobs(){
   defs.forEach(d=>{try{verifyJobPersisted(d.id);}catch(e){}});
   setTimeout(()=>alert(`พร้อมทดสอบ 3 งาน (TEST-SLOT-1 ถึง 3)\n\nวิธีทดสอบ: เปิดงาน → แท็บ "ลิงก์ช่าง / ลูกค้า" → เปิดลิงก์ส่งงานของช่างบนมือถือ\n→ ถ่ายรูปหน้าร้าน/หลังร้าน → แท็บ ① บันทึกรายเครื่อง → เพิ่มเครื่อง → ส่วน 📸 รูปของเครื่องนี้\nหลังส่งงาน: "ตรวจรายงานช่าง" → 🖨 PDF รูปถ่าย`),50);
 }
+// 2026-12-10 รูปจาก "แจ้งเข้าซ่อม" (job_checkins) — ช่างให้สาขาเซ็น + ลงรูปแล้ว แต่ยังไม่ได้เปิด/ส่งฟอร์มช่าง → รูปยังไม่อยู่ในรายงานช่าง
+// แสดงรูปที่ยังไม่อยู่ในรายงาน (เทียบ url) · รูปจะเข้ารายงานเอง (รูปก่อนดำเนินการ) เมื่อช่างเปิดฟอร์มช่างแล้วบันทึก/ส่งงาน (loadCheckinSurveyPhotos ใน technician-submit)
+const rptCkinCache=new Map();
+function rptCheckinSlot(j){if(j&&j.id)setTimeout(()=>rptCheckinFill(j.id),0);return '<div id="rpt-ckin"></div>';}
+async function rptCheckinFill(id){
+  let c=rptCkinCache.get(id);
+  if(!c||Date.now()-c.at>60*1000){
+    let rows=null;try{rows=await sbFetchAll('job_checkins',`?job_id=eq.${encodeURIComponent(id)}&select=id,photos,signer_name,signer_role,tech_name,date_in,time_in,created_at&order=created_at.asc`);}catch(e){console.warn('โหลดแจ้งเข้าซ่อมไม่สำเร็จ',e);}
+    c={rows:Array.isArray(rows)?rows:[],at:Date.now()};if(Array.isArray(rows))rptCkinCache.set(id,c);
+  }
+  const el=document.getElementById('rpt-ckin');if(!el||document.getElementById('mrpt-jobid')?.value!==id)return;
+  const j=rptImgJob(id)||{id};
+  el.innerHTML=rptCheckinHtml(j,c.rows);
+}
+function rptCheckinHtml(j,recs){
+  if(!Array.isArray(recs)||!recs.length)return '';
+  const have=new Set([...reportImages(j),...reportDocumentImages(j)].map(im=>im&&im.url).filter(Boolean));
+  const ph=recs.flatMap(r=>(Array.isArray(r.photos)?r.photos:[]).filter(p=>p&&p.url));
+  const miss=ph.filter(p=>!have.has(p.url));
+  const last=recs[recs.length-1]||{};
+  const when=last.created_at?new Date(last.created_at).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'}):'';
+  const who=[last.signer_name?`สาขาเซ็น: ${esc(last.signer_name)}${last.signer_role?' ('+esc(last.signer_role)+')':''}`:'',last.tech_name?`ช่าง: ${esc(last.tech_name)}`:'',when].filter(Boolean).join(' · ');
+  const J=esc(j.id).replace(/'/g,'&#39;');
+  const btn=`<button type="button" class="btn btn-ghost btn-xs" onclick="openCheckinViewModal('${J}')">📝 ดูใบแจ้งเข้าซ่อม</button>`;
+  if(!miss.length)return `<div class="text-box" style="margin-bottom:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><span>📝 แจ้งเข้าซ่อม: เซ็นแล้ว${ph.length?` · รูป ${ph.length} รูปอยู่ในรายงานแล้ว`:''}<span class="tm"> · ${who}</span></span><span style="flex:1"></span>${btn}</div>`;
+  const noReport=!reportImages(j).length;
+  return `<div style="margin-bottom:12px;padding:10px 12px;border:1px solid var(--yellow);border-radius:10px;background:var(--yellow-dim);">
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><b>📝 รูปจากแจ้งเข้าซ่อม ${miss.length} รูป — ยังไม่อยู่ในรายงานช่าง</b><span style="flex:1"></span>${btn}</div>
+    <div class="tm" style="font-size:12px;margin:4px 0 8px;">${who}<br>${noReport?'ช่างยังไม่ได้เปิดฟอร์มช่าง/ส่งงาน (ยังไม่กดเริ่มงาน) · ':''}รูปเหล่านี้จะเข้ารายงานเป็น "รูปก่อนดำเนินการ" เองเมื่อช่างเปิดฟอร์มช่างแล้วบันทึกหรือส่งงาน</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;">${miss.map(p=>`<a href="${esc(p.url)}" target="_blank" rel="noopener"><img src="${esc(p.url)}" loading="lazy" style="width:92px;height:92px;object-fit:cover;border-radius:6px;border:1px solid var(--border);display:block;"></a>`).join('')}</div>
+  </div>`;
+}
 function renderReportImages(j){
   const imgs=reportImages(j),docs=reportDocumentImages(j);
-  const slotHtml=rptSlotHtml(j);
+  const slotHtml=rptCheckinSlot(j)+rptSlotHtml(j);
   if(!imgs.length&&!docs.length)return slotHtml+`<div id="rpt-gal">${rptGalleryHtml(j)}</div>`;
   rptDimsFromCache(j);
   if(rptDimsMissing(j)){

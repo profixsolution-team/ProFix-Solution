@@ -109,6 +109,7 @@ textarea{resize:vertical;min-height:64px;}
     <div style="margin-top:16px;">
       <button class="btn btn-ghost" onclick="location.reload()" style="width:auto;padding:0 16px;">แจ้งเข้าซ่อมงานใหม่</button>
     </div>
+    <div id="done-tech" class="hidden" style="margin-top:14px;"></div>
   </div>
 
   <!-- FORM -->
@@ -248,6 +249,7 @@ let existingCheckin = null; // record checkin ล่าสุดของงา�
 
 const params = new URLSearchParams(location.search);
 let JOB_ID = params.get('job') || params.get('pr') || '';
+const FROM_TECH = params.get('from') === 'tech'; // 2026-12-10 เปิดจากไลน์ช่าง (tech.html) → หน้าเสร็จมีปุ่มกลับไปเริ่มงาน
 let jobRecord = null; // ข้อมูล job ที่อ่านมาโชว์เฉย ๆ (read-only)
 let manualMode = false;
 
@@ -705,6 +707,15 @@ function showDone(row){
     ['รูปตรวจเช็ก', `${(row.photos||[]).length} รูป`],
   ];
   document.getElementById('done-summary').innerHTML = rows.map(([k,v])=>`<div class="summary-row"><span class="k">${k}</span><span class="v">${v}</span></div>`).join('');
+  // 2026-12-10 ช่างเซ็นแจ้งเข้าซ่อมแล้วมักลืมกด "เริ่มงาน" → ไม่ได้เปิดฟอร์มช่าง รูปแจ้งเข้าซ่อมเลยไม่เข้ารายงาน → ให้ปุ่มกลับไปเริ่มงานต่อทันที
+  const box = document.getElementById('done-tech');
+  if(box && FROM_TECH && row.job_id){
+    const q = 'tech.html?job=' + encodeURIComponent(row.job_id);
+    box.innerHTML = `<button class="btn btn-primary" onclick="location.href='${q}&start=1'">▶ เริ่มงาน ${String(row.job_id).replace(/[<>&"']/g,'')} เลย</button>
+      <div style="color:var(--text2);font-size:13px;margin:8px 0 10px;">กดเริ่มงาน แล้วกรอกฟอร์มช่างตามปกติ — รูปที่ลงไว้ตอนนี้จะเข้ารายงานเป็น "รูปก่อนดำเนินการ" ให้เอง</div>
+      <button class="btn btn-ghost" onclick="location.href='${q}'">กลับหน้างาน (ยังไม่เริ่ม)</button>`;
+    box.classList.remove('hidden');
+  }
 }
 
 init();

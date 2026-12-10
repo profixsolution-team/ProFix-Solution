@@ -437,7 +437,7 @@ function route(){
   if(me.status==='disabled')return showError('บัญชีนี้ถูกระงับ — ติดต่อแอดมิน');
   if(DOC_PARAM&&!route.doc){route.doc=1;return showDocPage();}
   if(isAdm())return admBoot();
-  showTop();loadJobs().then(()=>{if(JOB_PARAM&&!route.job){route.job=1;openDetail(JOB_PARAM);}});
+  showTop();loadJobs().then(()=>{if(JOB_PARAM&&!route.job){route.job=1;openDetail(JOB_PARAM);if(START_PARAM)askStartAfterCheckin(JOB_PARAM);}});
   if(ASSET_CODE&&!route.asset){route.asset=1;openAsset(ASSET_CODE);}
 }
 function showError(t){$('app').innerHTML=`<div class="panel"><h2>เปิดไม่สำเร็จ</h2><p>${esc(t)}</p><button class="b ghost" style="width:100%" onclick="location.reload()">ลองใหม่</button></div>`;}
@@ -740,7 +740,12 @@ async function custFormStatus(id){
     if(DEMO){if(el())el().textContent='';return;}
     try{const r=await fetch(`${SB}/rest/v1/${table}?job_id=eq.${encodeURIComponent(id)}&select=created_at&order=created_at.desc&limit=1`,{headers:H});
       const rows=r.ok?await r.json():null;const e=el();if(!e)return;
-      if(rows&&rows.length){e.textContent='✓ เซ็นแล้ว '+thTime(rows[0].created_at);e.className='cf-st ok';}else e.textContent=rows?'ยังไม่เซ็น':'';}
+      if(rows&&rows.length){e.textContent='✓ เซ็นแล้ว '+thTime(rows[0].created_at);e.className='cf-st ok';
+        // 2026-12-10 เซ็นแจ้งเข้าซ่อมแล้วแต่ยังไม่เริ่มงาน → เตือน (รูปแจ้งเข้าซ่อมเข้ารายงานเมื่อเปิดฟอร์มช่าง)
+        const jj=findJob(id),box=document.getElementById('d-cf');
+        if(kind==='checkin'&&jj&&!jj.inProgress&&!jj.done&&!jj.waitingAdmin&&box&&!document.getElementById('cf-nostart'))
+          box.insertAdjacentHTML('beforeend',`<div class="cf-st" id="cf-nostart" style="text-align:left;margin-top:8px;color:#b54708;font-weight:600">⚠ สาขาเซ็นแจ้งเข้าซ่อมแล้ว แต่ยังไม่ได้กด "เริ่มงาน" — กดเริ่มงานแล้วกรอกฟอร์มช่าง รูปที่ลงตอนแจ้งเข้าซ่อมจะเข้ารายงานให้เอง</div>`);
+      }else e.textContent=rows?'ยังไม่เซ็น':'';}
     catch(e){const x=el();if(x)x.textContent='';}
   };
   one('checkin','job_checkins');one('acceptance','job_acceptances');
@@ -759,6 +764,15 @@ function jobParam(){const u=new URLSearchParams(location.search);let c=u.get('jo
   if(!c){const st=u.get('liff.state');if(st){try{c=new URLSearchParams(st.replace(/^[^?]*\?/,'')).get('job');}catch(e){}}}
   return String(c||'').trim();}
 const JOB_PARAM=jobParam();
+// 2026-12-10 กลับมาจากหน้าแจ้งเข้าซ่อม (checkin.html ปุ่ม "เริ่มงานเลย") → ?job=PR&start=1 → ถามเริ่มงานทันที
+const START_PARAM=(()=>{const u=new URLSearchParams(location.search);let s=u.get('start');
+  if(!s){const st=u.get('liff.state');if(st){try{s=new URLSearchParams(st.replace(/^[^?]*\?/,'')).get('start');}catch(e){}}}
+  return s==='1';})();
+function askStartAfterCheckin(id){
+  try{const u=new URL(location.href);if(u.searchParams.has('start')){u.searchParams.delete('start');history.replaceState(history.state,'',u.pathname+u.search+u.hash);}}catch(e){}
+  const j=findJob(id);if(!j||j.done||j.waitingAdmin||j.inProgress)return;
+  setTimeout(()=>startJob(id,{disabled:false}),350);
+}
 // เปิดจากกล่องตัวเลขใน LINE: ?cat=send → แท็บงาน หมวดนั้น
 (function(){const u=new URLSearchParams(location.search);let c=u.get('cat');
   if(!c){const st=u.get('liff.state');if(st){try{c=new URLSearchParams(st.replace(/^[^?]*\?/,'')).get('cat');}catch(e){}}}
