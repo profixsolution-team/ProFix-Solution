@@ -382,6 +382,7 @@ body[data-theme="light"] tr:hover td{background:rgba(23,95,255,.04);}
 .sb-bub{background:#fff;color:#111;border-radius:4px 16px 16px 16px;padding:10px 12px;font-size:13px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
 .sb-tm{font-size:10.5px;color:#eef2ff;margin:3px 0 0 4px}
 .sb-ct{white-space:pre-wrap}.sb-ct::first-line{color:#dc2626;font-weight:700}
+.sb-ok .sb-ct::first-line{color:#16a34a}.sb-ok .sb-btn{background:#16a34a}
 .sb-btn{margin-top:10px;background:#dc2626;color:#fff;text-align:center;border-radius:8px;padding:7px;font-weight:700;white-space:normal}
 .sb-r{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;margin-bottom:8px}
 .sb-ic{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;flex:none}
@@ -15066,6 +15067,7 @@ function openReportModal(id){
   const picSel=document.getElementById('mrpt-pic');
   picSel.innerHTML=['— ไม่ระบุ —',...(adminNames||[])].map(a=>`<option${a===j.pic?' selected':''}>${a}</option>`).join('');
   openM('m-report');
+  {const qa=document.getElementById('mrpt-quote-acts');const q=reportReviewStatus(j)==='รออนุมัติอะไหล่';if(qa)qa.style.display=q?'inline-flex':'none';const ab=document.getElementById('mrpt-approve-btn');if(ab)ab.style.display=q?'none':'';} // 2026-12-10 งานตรวจเช็ค→ขออนุมัติ
   if(hadUnread){
     markTechUpdateSeen(id,{save:false});
     renderDash();
@@ -15429,31 +15431,37 @@ async function generatePartsQuote(){
   ]);
   openSalesModal('',j.id,'quotation');
 }
-async function approvePartsRepair(){
+async function approvePartsRepair(opt={}){ // 2026-12-10 เรียกจากหน้าต่าง "อนุมัติ → ส่งช่างเข้าซ่อม" (opt.date วันนัดใหม่, opt.note งานที่อนุมัติ)
   const id=document.getElementById('mrpt-jobid').value;
   const before=clonePlain(jobs.find(x=>x.id===id));
-  const j=syncReportFormToJob();if(!j)return;
+  const j=syncReportFormToJob();if(!j)return false;
   j.status='รอช่างเข้าซ่อม';
   j.reportReviewStatus='รอช่างเข้าซ่อม';
+  if(opt.date)j.date=opt.date;
+  if(opt.note!==undefined)document.getElementById('mrpt-review-note').value=String(opt.note||'').trim();
   j.reviewNote=document.getElementById('mrpt-review-note').value.trim(); // หมายเหตุจริงของแอดมินเท่านั้น — ข้อความอัตโนมัติไม่ทับ (ไปอยู่ในประวัติแทน)
   const _evNote=j.reviewNote||'อนุมัติอะไหล่แล้ว รอช่างเข้าซ่อมต่อ';
   ensureJobStatus('รอช่างเข้าซ่อม');
   syncAdminTasksFromReport(id,'รอช่างเข้าซ่อม',_evNote);
   j.technicianReport={...(j.technicianReport||{}),needQuote:false,noPhoto:{during:false,after:false},reviewStatus:'รอช่างเข้าซ่อม',reviewNote:j.reviewNote,approvedForRepairAt:new Date().toISOString(),reviewedAt:new Date().toISOString(),reviewedBy:getActorName()};
+  if(opt.date)closeM('m-report');
   renderReports();renderJobs();renderAdmin();renderDash();fillSelects();saveState();
   try{
-    await patchJobAfterAdminReview(id,reportReviewPatch(j),{statuses:['รอช่างเข้าซ่อม'],adminTaskNote:_evNote});
+    await patchJobAfterAdminReview(id,{...reportReviewPatch(j),...(opt.date?{date:opt.date}:{})},{statuses:['รอช่างเข้าซ่อม'],adminTaskNote:_evNote});
     await writeAuditLog('approve_parts_repair','job',id,before,patchFromDiff(before||{},j),clonePlain(j));
   }catch(e){
     alert('บันทึกอนุมัติซ่อมต่อขึ้น Supabase ไม่สำเร็จ: '+e.message);
+    return false;
   }
-  await copyTechnicianLink(id);
+  if(!opt.date)await copyTechnicianLink(id);
+  return true;
 }
 async function closeSurveyJob(){
   const id=document.getElementById('mrpt-jobid').value;
   const before=clonePlain(jobs.find(x=>x.id===id));
   const j=syncReportFormToJob();if(!j)return;
-  if(!confirm('ปิดงานนี้เป็นงานสำรวจใช่ไหม?'))return;
+  if(!confirm('ลูกค้าไม่อนุมัติ — ปิดงานนี้เป็นงานสำรวจใช่ไหม?'))return;
+  closeM('m-report');
   j.status='ปิดงานสำรวจ';
   j.reportReviewStatus='ตรวจแล้ว';
   j.reviewNote=document.getElementById('mrpt-review-note').value.trim(); // หมายเหตุจริงของแอดมินเท่านั้น — ข้อความอัตโนมัติไม่ทับ (ไปอยู่ในประวัติแทน)
@@ -15536,10 +15544,11 @@ async function techPortalCall(action,extra){
 }
 const sbTk=s=>String(s||'').toLowerCase().replace(/[\s\-–—_.()]/g,'');
 const sbHm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
-async function sbOpen(){
+async function sbOpen(mode){
   const id=document.getElementById('mrpt-jobid').value,j=jobs.find(x=>x.id===id);if(!j)return;
   if(typeof guardEdit==='function'&&!guardEdit())return;
-  SBK={id,team:j.team||'',branch:j.branch||'',picked:new Set(),extra:(document.getElementById('mrpt-review-note').value||'').trim(),on:new Set(),people:null,err:'',busy:false,res:null};
+  const ap=mode==='approve'; // 2026-12-10 โหมด "อนุมัติ → ส่งช่างเข้าซ่อม" (วันนัด + งานที่อนุมัติ + แจ้ง LINE การ์ดเขียว)
+  SBK={id,mode:ap?'approve':'reject',date:ap&&/^\d{4}-\d{2}-\d{2}/.test(j.date||'')&&j.date.slice(0,10)>todayISO()?j.date.slice(0,10):'',team:j.team||'',branch:j.branch||'',picked:new Set(),extra:ap?'':(document.getElementById('mrpt-review-note').value||'').trim(),on:new Set(),people:null,err:'',busy:false,res:null};
   let ov=document.getElementById('sb-ov');if(!ov){ov=document.createElement('div');ov.id='sb-ov';ov.className='arr-ov';document.body.appendChild(ov);}
   ov.classList.add('open');sbForm();
   const me=SBK;
@@ -15550,9 +15559,13 @@ async function sbOpen(){
   if(SBK===me&&!me.res)sbForm();
 }
 function sbNote(){const r=[...SBK.picked].join(' · '),t=String(SBK.extra||'').trim();return r&&t?r+' — '+t:(r||t);}
-function sbText(){const n=sbNote();return `↩️ งานถูกตีกลับให้แก้\n${SBK.id}${SBK.branch?' · '+SBK.branch:''}${n?`\nหมายเหตุ: ${n}`:''}`;}
-// ใน LINE เป็นการ์ด + ปุ่ม "แก้ไข" สีแดง (เปิดงานใน LIFF) — พรีวิวให้เหมือนกัน
-const sbCard=t=>`<div class="sb-ct">${esc(t)}</div><div class="sb-btn">แก้ไข</div>`;
+const sbAp=()=>SBK&&SBK.mode==='approve';
+const sbThDate=d=>{const x=new Date(d+'T00:00:00');return isNaN(x)?d:x.toLocaleDateString('th-TH',{day:'numeric',month:'short'});};
+function sbText(){const n=sbNote();
+  if(sbAp())return `✅ อนุมัติแล้ว\n${SBK.id}${SBK.branch?' · '+SBK.branch:''}${SBK.date?`\nนัดเข้าซ่อม: ${sbThDate(SBK.date)}`:''}${n?`\nหมายเหตุ: ${n}`:''}`;
+  return `↩️ งานถูกตีกลับให้แก้\n${SBK.id}${SBK.branch?' · '+SBK.branch:''}${n?`\nหมายเหตุ: ${n}`:''}`;}
+// ใน LINE เป็นการ์ด + ปุ่ม "แก้ไข" สีแดง / "เปิดงาน" สีเขียว (เปิดงานใน LIFF) — พรีวิวให้เหมือนกัน
+const sbCard=t=>sbAp()?`<div class="sb-ok"><div class="sb-ct">${esc(t)}</div><div class="sb-btn">เปิดงาน</div></div>`:`<div class="sb-ct">${esc(t)}</div><div class="sb-btn">แก้ไข</div>`;
 function sbTo(){return (SBK.people||[]).filter(p=>p.line&&SBK.on.has(p.id));}
 function sbForm(){
   const P=SBK.people,mine=(P||[]).filter(p=>p.mine),added=(P||[]).filter(p=>!p.mine&&SBK.on.has(p.id)),other=(P||[]).filter(p=>!p.mine&&p.line&&!SBK.on.has(p.id));
@@ -15562,15 +15575,18 @@ function sbForm(){
     :`${mine.length?mine.map(row).join(''):`<div class="sb-ld">ยังไม่มีช่างทีม ${esc(SBK.team||'-')} ลงทะเบียน LINE</div>`}${added.map(row).join('')}
       ${other.length?`<div class="sb-add"><select id="sb-oth"><option value="">＋ ส่งถึงช่าง/ทีมอื่นด้วย…</option>${other.map(p=>`<option value="${esc(p.id)}">${esc(p.name)} · ${esc((p.teams||[]).join(', ')||(p.admin?'แอดมิน':'ไม่มีทีม'))}</option>`).join('')}</select><button type="button" class="btn btn-ghost btn-sm" onclick="sbAdd()">เพิ่ม</button></div>`:''}`;
   document.getElementById('sb-ov').innerHTML=`<div class="arr-md sb-md">
-    <div class="arr-h"><b>↩ ส่งกลับให้แก้</b><span class="tm">${esc(SBK.id)}${SBK.team?' · '+esc(SBK.team):''}</span><span style="flex:1"></span><button type="button" class="arr-x" onclick="sbClose()" aria-label="ปิด">×</button></div>
+    <div class="arr-h"><b>${sbAp()?'✅ อนุมัติ → ส่งช่างเข้าซ่อม':'↩ ส่งกลับให้แก้'}</b><span class="tm">${esc(SBK.id)}${SBK.team?' · '+esc(SBK.team):''}</span><span style="flex:1"></span><button type="button" class="arr-x" onclick="sbClose()" aria-label="ปิด">×</button></div>
     <div class="sb-b"><div>
-      <div class="sb-l">ต้องแก้อะไร</div>
+      ${sbAp()?`<div class="sb-l">วันนัดเข้าซ่อม</div>
+      <input type="date" id="sb-date" value="${esc(SBK.date)}" onchange="SBK.date=this.value;sbUpd()" style="width:100%;margin-bottom:10px">
+      <div class="sb-l">งาน/อะไหล่ที่ลูกค้าอนุมัติ</div>
+      <textarea id="sb-note" placeholder="ไม่บังคับ เช่น เปลี่ยนพัดลมคอยล์ร้อน 1 ตัว" oninput="SBK.extra=this.value;sbUpd()">${esc(SBK.extra)}</textarea>`:`<div class="sb-l">ต้องแก้อะไร</div>
       <div class="sb-chips">${SB_REASONS.map(r=>`<button type="button" class="${SBK.picked.has(r)?'on':''}" onclick="sbReason(this)">${esc(r)}</button>`).join('')}</div>
-      <textarea id="sb-note" placeholder="พิมพ์เพิ่ม (ไม่บังคับถ้าเลือกด้านบนแล้ว)" oninput="SBK.extra=this.value;sbUpd()">${esc(SBK.extra)}</textarea>
+      <textarea id="sb-note" placeholder="พิมพ์เพิ่ม (ไม่บังคับถ้าเลือกด้านบนแล้ว)" oninput="SBK.extra=this.value;sbUpd()">${esc(SBK.extra)}</textarea>`}
       <div class="sb-ppl"><div class="sb-ph"><b>แจ้งใน LINE</b><span style="flex:1"></span><span class="sb-cnt" id="sb-cnt"></span></div>${ppl}</div>
     </div>
     <div><div class="sb-l">พรีวิวข้อความใน LINE</div><div class="sb-lp"><div class="sb-lh"><i>P</i>ProFix ช่าง</div><div class="sb-bub" id="sb-bub"></div><div class="sb-tm">ส่งทันทีที่กดปุ่ม</div></div></div></div>
-    <div class="arr-f"><span class="tm" id="sb-sum" style="font-size:12.5px"></span><span style="flex:1"></span><button type="button" class="btn btn-ghost" onclick="sbClose()">ยกเลิก</button><button type="button" class="btn btn-danger" id="sb-go" onclick="sbSend()"></button></div></div>`;
+    <div class="arr-f"><span class="tm" id="sb-sum" style="font-size:12.5px"></span><span style="flex:1"></span><button type="button" class="btn btn-ghost" onclick="sbClose()">ยกเลิก</button><button type="button" class="btn ${sbAp()?'btn-success':'btn-danger'}" id="sb-go" onclick="sbSend()"></button></div></div>`;
   sbUpd();
 }
 function sbTick(id,v){if(v)SBK.on.add(id);else SBK.on.delete(id);sbUpd();}
@@ -15578,20 +15594,21 @@ function sbAdd(){const v=(document.getElementById('sb-oth')||{}).value;if(!v)ret
 function sbReason(b){const r=b.textContent;if(SBK.picked.has(r))SBK.picked.delete(r);else SBK.picked.add(r);b.classList.toggle('on',SBK.picked.has(r));sbUpd();}
 function sbUpd(){
   const b=document.getElementById('sb-bub');if(!b||!SBK)return;b.innerHTML=sbCard(sbText());
-  const n=sbTo().length,ok=!!sbNote();
+  const n=sbTo().length,ap=sbAp(),ok=ap?!!SBK.date:!!sbNote();
   document.getElementById('sb-cnt').textContent=n?n+' คน':'ไม่แจ้ง';
-  document.getElementById('sb-sum').textContent=ok?'สถานะงานจะเป็น "ต้องแก้ไข" · ช่างเห็นหมายเหตุบนการ์ดงานใน LINE':'เลือกเหตุผลหรือพิมพ์ก่อน';
-  const g=document.getElementById('sb-go');g.textContent=SBK.busy?'กำลังส่ง…':n?`↩ ส่งกลับ + แจ้ง LINE ${n} คน`:'↩ ส่งกลับ (ไม่แจ้ง LINE)';g.disabled=!ok||SBK.busy;
+  document.getElementById('sb-sum').textContent=ap?(ok?'สถานะงานจะเป็น "รอช่างเข้าซ่อม" · งานกลับไปอยู่ในรายการช่าง':'ใส่วันนัดเข้าซ่อมก่อน'):ok?'สถานะงานจะเป็น "ต้องแก้ไข" · ช่างเห็นหมายเหตุบนการ์ดงานใน LINE':'เลือกเหตุผลหรือพิมพ์ก่อน';
+  const g=document.getElementById('sb-go');g.textContent=SBK.busy?'กำลังส่ง…':ap?(n?`✅ อนุมัติ + แจ้ง LINE ${n} คน`:'✅ อนุมัติ (ไม่แจ้ง LINE)'):n?`↩ ส่งกลับ + แจ้ง LINE ${n} คน`:'↩ ส่งกลับ (ไม่แจ้ง LINE)';g.disabled=!ok||SBK.busy;
 }
 function sbClose(){if(SBK&&SBK.busy)return;const ov=document.getElementById('sb-ov');if(ov){ov.classList.remove('open');ov.innerHTML='';}SBK=null;}
 async function sbSend(){
-  if(!SBK||SBK.busy)return;const note=sbNote();if(!note)return;
+  if(!SBK||SBK.busy)return;const note=sbNote(),ap=sbAp();if(ap?!SBK.date:!note)return;
   const me=SBK,to=sbTo();me.busy=true;sbUpd();
-  const ok=await returnReportForFix(note); // ① สถานะ "ต้องแก้ไข" + หมายเหตุ (ฟังก์ชันเดิม)
+  const ok=ap?await approvePartsRepair({date:me.date,note}) // ① อนุมัติ → "รอช่างเข้าซ่อม" + วันนัด
+    :await returnReportForFix(note); // ① สถานะ "ต้องแก้ไข" + หมายเหตุ (ฟังก์ชันเดิม)
   if(!ok){me.busy=false;if(SBK===me)sbUpd();return;}
   me.res={t:new Date(),to,results:null,text:sbText(),err:''};sbResult();
   if(to.length){
-    try{const d=await techPortalCall('console_notify',{jobId:me.id,note,techIds:to.map(p=>p.id),kind:'reject'});me.res.results=d.results||[];if(d.text)me.res.text=d.text;}
+    try{const d=await techPortalCall('console_notify',{jobId:me.id,note,techIds:to.map(p=>p.id),kind:me.mode,date:me.mode==='approve'?me.date:''});me.res.results=d.results||[];if(d.text&&me.mode!=='approve')me.res.text=d.text;}
     catch(e){me.res.err=e.message||String(e);me.res.results=to.map(p=>({id:p.id,name:p.name,ok:false,error:me.res.err}));}
     try{await writeAuditLog('line_notify_job','job',me.id,null,{reviewNote:'ส่ง LINE: '+me.res.results.map(r=>`${r.name} ${r.ok?'✓':'✗'+(r.error?' ('+r.error+')':'')}`).join(' · '),lineText:me.res.text,lineTo:me.res.results},null);}catch(e){}
   }else me.res.results=[];
@@ -15599,7 +15616,7 @@ async function sbSend(){
 }
 async function sbRetry(tid){
   if(!SBK||SBK.busy)return;const me=SBK,R=me.res;me.busy=true;
-  try{const d=await techPortalCall('console_notify',{jobId:me.id,note:sbNote(),techIds:[tid],kind:'reject'});const r=(d.results||[])[0];
+  try{const d=await techPortalCall('console_notify',{jobId:me.id,note:sbNote(),techIds:[tid],kind:me.mode,date:me.mode==='approve'?me.date:''});const r=(d.results||[])[0];
     if(r){const i=R.results.findIndex(x=>String(x.id)===String(tid));if(i>=0)R.results[i]=r;}
     try{await writeAuditLog('line_notify_job','job',me.id,null,{reviewNote:'ส่ง LINE ซ้ำ: '+(r?`${r.name} ${r.ok?'✓':'✗'+(r.error?' ('+r.error+')':'')}`:'-'),lineText:d.text||R.text},null);}catch(e){}}
   catch(e){alert('ส่งซ้ำไม่สำเร็จ: '+(e.message||e));}
@@ -15607,14 +15624,15 @@ async function sbRetry(tid){
 }
 function sbResult(){
   const R=SBK.res,t=sbHm(R.t),rs=R.results,bad=rs&&rs.filter(r=>!r.ok).length,good=rs&&rs.filter(r=>r.ok).length;
-  const title=rs===null?'กำลังส่ง LINE…':!rs.length?'✅ ส่งกลับแล้ว':bad?(good?'⚠️ ส่งแล้วบางส่วน':'⚠️ ส่งกลับแล้ว แต่ LINE ไม่ถึง'):'✅ ส่งกลับ + แจ้ง LINE แล้ว';
+  const ap=sbAp(),w=ap?'อนุมัติ':'ส่งกลับ';
+  const title=rs===null?'กำลังส่ง LINE…':!rs.length?`✅ ${w}แล้ว`:bad?(good?'⚠️ ส่งแล้วบางส่วน':`⚠️ ${w}แล้ว แต่ LINE ไม่ถึง`):`✅ ${w} + แจ้ง LINE แล้ว`;
   const rows=rs===null?R.to.map(p=>`<div class="sb-r"><span class="sb-ic wait">…</span><span class="sb-nm">LINE → ${esc(p.name)}</span></div>`).join('')
     :rs.length?rs.map(r=>`<div class="sb-r"><span class="sb-ic ${r.ok?'ok':'bad'}">${r.ok?'✓':'!'}</span><span class="sb-nm">LINE → ${esc(r.name)}<small>${r.ok?`LINE รับข้อความแล้ว · ${r.at?sbHm(new Date(r.at)):t} น.`:esc(r.error||'ส่งไม่สำเร็จ')}</small></span>${r.ok?'<span class="sb-pill">ส่งถึงแล้ว</span>':`<button type="button" class="btn btn-ghost btn-sm" onclick="sbRetry('${esc(r.id)}')">ส่งซ้ำ</button>`}</div>`).join('')
     :'<div class="sb-r"><span class="sb-ic wait">–</span><span class="sb-nm">ไม่ได้แจ้ง LINE</span></div>';
   document.getElementById('sb-ov').innerHTML=`<div class="arr-md sb-md">
     <div class="arr-h"><b>${title}</b><span class="tm">${esc(SBK.id)} · ${t} น.</span><span style="flex:1"></span>${rs===null?'':'<button type="button" class="arr-x" onclick="sbClose()" aria-label="ปิด">×</button>'}</div>
     <div class="sb-b"><div>
-      <div class="sb-r"><span class="sb-ic ok">✓</span><span class="sb-nm">สถานะงาน → "ต้องแก้ไข"<small>ช่างเห็นหมายเหตุบนการ์ดงานใน LINE</small></span></div>
+      <div class="sb-r"><span class="sb-ic ok">✓</span><span class="sb-nm">${ap?`สถานะงาน → "รอช่างเข้าซ่อม"<small>นัดเข้าซ่อม ${esc(sbThDate(SBK.date))} · งานกลับไปอยู่ในรายการช่าง</small>`:'สถานะงาน → "ต้องแก้ไข"<small>ช่างเห็นหมายเหตุบนการ์ดงานใน LINE</small>'}</span></div>
       ${rows}
       <div class="tm" style="font-size:12px;margin-top:10px">"ส่งถึงแล้ว" = LINE รับข้อความเข้าแชทของช่างแล้ว · LINE ไม่บอกว่าช่างเปิดอ่านหรือยัง · ดูย้อนหลังได้ที่แท็บ "ประวัติ" ของงาน</div>
     </div>
@@ -20236,8 +20254,9 @@ function startApp(){ try{document.body.dataset.sheetpos=PF_SHEET_POS;}catch(e){}
         <label class="btn btn-ghost" title="อัปโหลดรูปหรือ PDF ใบอนุมัติงาน (เลือกได้หลายไฟล์)">⬆ อัปโหลดใบอนุมัติ<input type="file" multiple accept="image/*,application/pdf,.pdf" style="display:none" onchange="mrptUploadApproval(this.files);this.value=''"></label>
       </div>
       <div class="mrpt-main">
+        <span id="mrpt-quote-acts" style="display:none;gap:8px"><button class="btn btn-ghost" style="color:var(--red)" onclick="closeSurveyJob()">⛔ ปิดงานสำรวจ</button><button class="btn btn-success" onclick="sbOpen('approve')">✅ อนุมัติ → ส่งช่างเข้าซ่อม</button></span>
         <button class="btn btn-danger" onclick="sbOpen()">↩ ส่งกลับแก้</button>
-        <button class="btn btn-success" onclick="approveReport()">✓ อนุมัติรายงาน</button>
+        <button class="btn btn-success" id="mrpt-approve-btn" onclick="approveReport()">✓ อนุมัติรายงาน</button>
         <button class="btn btn-primary" onclick="saveReport()">💾 บันทึกรายงาน</button>
         <button class="btn mrpt-close" onclick="closeM('m-report')">ปิด</button>
       </div>
