@@ -14709,29 +14709,40 @@ function rptCheckinSlot(j){if(j&&j.id)setTimeout(()=>rptCheckinFill(j.id),0);ret
 async function rptCheckinFill(id){
   let c=rptCkinCache.get(id);
   if(!c||Date.now()-c.at>60*1000){
-    let rows=null;try{rows=await sbFetchAll('job_checkins',`?job_id=eq.${encodeURIComponent(id)}&select=id,photos,signer_name,signer_role,tech_name,date_in,time_in,created_at&order=created_at.asc`);}catch(e){console.warn('โหลดแจ้งเข้าซ่อมไม่สำเร็จ',e);}
-    c={rows:Array.isArray(rows)?rows:[],at:Date.now()};if(Array.isArray(rows))rptCkinCache.set(id,c);
+    const q=`?job_id=eq.${encodeURIComponent(id)}&select=id,photos,signer_name,signer_role,signature_data,tech_name,tech_signature_data,created_at&order=created_at.asc`;
+    const get=async t=>{try{return await sbFetchAll(t,q);}catch(e){console.warn('โหลด '+t+' ไม่สำเร็จ',e);return null;}};
+    const [ck,ac]=await Promise.all([get('job_checkins'),get('job_acceptances')]);
+    c={rows:Array.isArray(ck)?ck:[],acc:Array.isArray(ac)?ac:[],at:Date.now()};if(Array.isArray(ck)&&Array.isArray(ac))rptCkinCache.set(id,c);
   }
   const el=document.getElementById('rpt-ckin');if(!el||document.getElementById('mrpt-jobid')?.value!==id)return;
   const j=rptImgJob(id)||{id};
-  el.innerHTML=rptCheckinHtml(j,c.rows);
+  el.innerHTML=rptCheckinHtml(j,c.rows,c.acc);
 }
-function rptCheckinHtml(j,recs){
-  if(!Array.isArray(recs)||!recs.length)return '';
+// 2026-12-10 ลายเซ็นจากแจ้งเข้าซ่อม / ตรวจรับงาน (ใบล่าสุดของแต่ละแบบ) — สาขา + ช่าง
+function rptSignRowHtml(icon,title,r,viewFn,J){
+  const when=r.created_at?new Date(r.created_at).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'}):'';
+  const sig=(data,label,name)=>`<div style="flex:1;min-width:150px;"><div class="tm" style="font-size:11px;margin-bottom:3px;">${label} — ${esc(name||'-')}</div>${data?`<div style="background:#fff;border:1px solid var(--border);border-radius:6px;padding:3px;"><img src="${esc(data)}" alt="ลายเซ็น" style="display:block;width:100%;height:64px;object-fit:contain;"></div>`:'<div class="text-box" style="font-size:11px;padding:6px;">ไม่มีลายเซ็น</div>'}</div>`;
+  return `<div style="margin-top:8px;"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px;"><b>${icon} ${title}</b><span class="tm">เซ็นแล้ว ${esc(when)}</span><span style="flex:1"></span><button type="button" class="btn btn-ghost btn-xs" onclick="${viewFn}('${J}')">👁 ดูใบเต็ม</button></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">${sig(r.signature_data,'ลายเซ็นสาขา/ลูกค้า',r.signer_name+(r.signer_role?' ('+r.signer_role+')':''))}${sig(r.tech_signature_data,'ลายเซ็นช่าง',r.tech_name)}</div></div>`;
+}
+function rptCheckinHtml(j,recs,accs){
+  recs=Array.isArray(recs)?recs:[];accs=Array.isArray(accs)?accs:[];
+  if(!recs.length&&!accs.length)return '';
+  const J=esc(j.id).replace(/'/g,'&#39;');
   const have=new Set([...reportImages(j),...reportDocumentImages(j)].map(im=>im&&im.url).filter(Boolean));
   const ph=recs.flatMap(r=>(Array.isArray(r.photos)?r.photos:[]).filter(p=>p&&p.url));
   const miss=ph.filter(p=>!have.has(p.url));
-  const last=recs[recs.length-1]||{};
-  const when=last.created_at?new Date(last.created_at).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'}):'';
-  const who=[last.signer_name?`สาขาเซ็น: ${esc(last.signer_name)}${last.signer_role?' ('+esc(last.signer_role)+')':''}`:'',last.tech_name?`ช่าง: ${esc(last.tech_name)}`:'',when].filter(Boolean).join(' · ');
-  const J=esc(j.id).replace(/'/g,'&#39;');
-  const btn=`<button type="button" class="btn btn-ghost btn-xs" onclick="openCheckinViewModal('${J}')">📝 ดูใบแจ้งเข้าซ่อม</button>`;
-  if(!miss.length)return `<div class="text-box" style="margin-bottom:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><span>📝 แจ้งเข้าซ่อม: เซ็นแล้ว${ph.length?` · รูป ${ph.length} รูปอยู่ในรายงานแล้ว`:''}<span class="tm"> · ${who}</span></span><span style="flex:1"></span>${btn}</div>`;
+  const lastC=recs[recs.length-1],lastA=accs[accs.length-1];
+  const signs=(lastC?rptSignRowHtml('📝','แจ้งเข้าซ่อม',lastC,'openCheckinViewModal',J):'')+(lastA?rptSignRowHtml('✅','ตรวจรับงาน',lastA,'openAcceptanceViewModal',J):'');
+  const status=[recs.length?'📝 แจ้งเข้าซ่อม ✓':'📝 แจ้งเข้าซ่อม — ยังไม่มี',accs.length?'✅ ตรวจรับงาน ✓':'✅ ตรวจรับงาน — ยังไม่มี'].join(' · ');
+  if(!miss.length)return `<div class="text-box" style="margin-bottom:10px;"><b>${status}</b>${ph.length?`<span class="tm"> · รูปแจ้งเข้าซ่อม ${ph.length} รูปอยู่ในรายงานแล้ว</span>`:''}${signs}</div>`;
   const noReport=!reportImages(j).length;
   return `<div style="margin-bottom:12px;padding:10px 12px;border:1px solid var(--yellow);border-radius:10px;background:var(--yellow-dim);">
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><b>📝 รูปจากแจ้งเข้าซ่อม ${miss.length} รูป — ยังไม่อยู่ในรายงานช่าง</b><span style="flex:1"></span>${btn}</div>
-    <div class="tm" style="font-size:12px;margin:4px 0 8px;">${who}<br>${noReport?'ช่างยังไม่ได้เปิดฟอร์มช่าง/ส่งงาน (ยังไม่กดเริ่มงาน) · ':''}รูปเหล่านี้จะเข้ารายงานเป็น "รูปก่อนดำเนินการ" เองเมื่อช่างเปิดฟอร์มช่างแล้วบันทึกหรือส่งงาน</div>
+    <div><b>${status}</b></div>
+    <div style="margin-top:6px;"><b>📝 รูปจากแจ้งเข้าซ่อม ${miss.length} รูป — ยังไม่อยู่ในรายงานช่าง</b></div>
+    <div class="tm" style="font-size:12px;margin:4px 0 8px;">${noReport?'ช่างยังไม่ได้เปิดฟอร์มช่าง/ส่งงาน (ยังไม่กดเริ่มงาน) · ':''}รูปเหล่านี้จะเข้ารายงานเป็น "รูปก่อนดำเนินการ" เองเมื่อช่างเปิดฟอร์มช่างแล้วบันทึกหรือส่งงาน</div>
     <div style="display:flex;flex-wrap:wrap;gap:6px;">${miss.map(p=>`<a href="${esc(p.url)}" target="_blank" rel="noopener"><img src="${esc(p.url)}" loading="lazy" style="width:92px;height:92px;object-fit:cover;border-radius:6px;border:1px solid var(--border);display:block;"></a>`).join('')}</div>
+    ${signs}
   </div>`;
 }
 function renderReportImages(j){
