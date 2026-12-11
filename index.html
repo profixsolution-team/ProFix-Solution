@@ -1878,6 +1878,9 @@ body.pfpv-lock{overflow:hidden;}
 .fin-legacy{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:color-mix(in srgb,#7c3aed 9%,transparent);border:1px solid color-mix(in srgb,#7c3aed 30%,transparent);border-radius:10px;padding:9px 12px;margin:0 12px 10px;font-size:13px}
 .fin-lg-row{display:grid;grid-template-columns:1.1fr 1.6fr auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--border,#eee)}
 .fin-lg-row .v b{color:#7c3aed}.fin-lg-row .v i{font-style:normal;color:var(--accent,#175FFF);font-weight:700}
+/* จ่ายช่าง แยกบริษัท + ลายเซ็น (2026-12-11) */
+.tp-cobar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}.tp-cobar .d2-seg button small{opacity:.75;font-weight:500;margin-left:2px}.tp-cobar .tp-cowarn:not(.on){color:#b45309}
+.tp-sigbox{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-top:10px;padding:10px 12px;border:1px dashed var(--border2);border-radius:10px;background:var(--bg2,#f8fafc)}.tp-sigf{display:flex;flex-direction:column;gap:4px;min-width:150px}.tp-sigf label{font-size:12px;color:var(--text2);font-weight:600}.tp-sigp{height:40px;width:150px;border:1px solid var(--border);border-radius:6px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;color:#94a3b8}.tp-sigp img{max-height:36px;max-width:140px;object-fit:contain}.tp-cosel{font-size:12px;padding:3px 4px;border-radius:6px;border:1px solid #f59e0b;background:#fffbeb;max-width:74px}
 /* 🧹 เคลียร์ยอด (2026-11-24) */
 .clr-cut{display:flex;gap:10px;align-items:center;background:var(--purple-dim);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:9px 14px;font-size:13px;margin-bottom:12px;flex-wrap:wrap}
 .clr-months{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
@@ -11412,7 +11415,49 @@ function tpTeamDraft(team,periodKey){
   return {team,jobs,picked,gross,wht,adjust:adj,adjustNote:tpState.adjustNote[team]||'',net:tpRound(gross-wht+adj)};
 }
 function tpPayee(team){return techPay.payees[team]||{team};}
-function tpPayerProfile(id){return salesProfileFind(id||techPay.settings.payer_company||'profix')||salesCompanyProfiles()[0];}
+function tpPayerProfile(id){return salesProfileFind(id||tpPayCo()||techPay.settings.payer_company||'profix')||salesCompanyProfiles()[0];}
+// ===== จ่ายช่าง แยกบริษัท + ลายเซ็นในเอกสาร (2026-12-11 · mockups/techpay-company-sign-v1.html) =====
+// บริษัทของงาน = jobCompanyId (ช่อง "บริษัทที่รับงาน" หรือใบเสนอราคาของงาน) · ไม่รู้บริษัท → '?' จ่ายไม่ได้จนกว่าจะเลือกให้งาน
+// ผู้เซ็น เก็บใน console_ui_settings key tp_signers = {บริษัท:{payer:ชื่อ,approver:ชื่อ}} (ทุกแอดมินเห็นเหมือนกัน) · รูปลายเซ็นจาก salesSignerProfiles (ชุดเดียวกับเอกสารขาย)
+const TP_COS=[['profix','ProFix'],['pp-mp-supply','PP&MP']];
+function tpCoOf(j){const c=jobCompanyId(j);return TP_COS.some(x=>x[0]===c)?c:'?';}
+function tpCo(){if(!tpState.co){let v='';try{v=localStorage.getItem('svc_tp_co')||'';}catch(e){}if(!TP_COS.some(x=>x[0]===v)&&v!=='?')v='';tpState.co=v||(TP_COS.some(x=>x[0]===techPay.settings.payer_company)?techPay.settings.payer_company:'profix');}return tpState.co;}
+function tpCoOk(j){return tpCoOf(j)===tpCo();}
+function tpPayCo(){const c=tpState.co?tpCo():'';return c==='?'?'':c;}
+function tpCoLabel(c){const x=TP_COS.find(y=>y[0]===c);return x?x[1]:'ไม่ระบุบริษัท';}
+function tpSetCo(c){tpState.co=c;try{localStorage.setItem('svc_tp_co',c);}catch(e){}tpState.sel.clear();tpState.adjust={};tpState.adjustNote={};renderTP();}
+function tpSetJobCo(id,c){if(!c)return;tpSaveJob(id,{company:c});}
+var tpSig={loaded:false,loading:false,map:{}};
+async function tpSigLoad(){
+  if(tpSig.loaded||tpSig.loading)return;tpSig.loading=true;
+  try{const r=await sbFetchAllOptional('console_ui_settings','?select=value&key=eq.tp_signers');if(r&&r[0]&&r[0].value)tpSig.map=r[0].value||{};else{try{tpSig.map=JSON.parse(localStorage.getItem('svc_tp_signers')||'{}')||{};}catch(e){}}}
+  catch(e){try{tpSig.map=JSON.parse(localStorage.getItem('svc_tp_signers')||'{}')||{};}catch(_){}}
+  tpSig.loaded=true;tpSig.loading=false;
+  if(document.getElementById('page-tech-pay')?.classList.contains('active'))renderTP();
+}
+function tpSigOf(co,role){const m=(tpSig.map||{})[co||'']||{};return String(m[role]||'');}
+function tpSigImg(name){if(!name)return '';const pr=(salesSignerProfiles||[]).find(x=>String(x.name||'').trim().toLowerCase()===String(name).trim().toLowerCase());return pr&&pr.signature?salesDocImageUrl(pr.signature):'';}
+async function tpSigSet(role,name){
+  if(!guardEdit())return;
+  const co=tpPayCo();if(!co)return;
+  tpSig.map={...(tpSig.map||{}),[co]:{...((tpSig.map||{})[co]||{}),[role]:name}};
+  try{localStorage.setItem('svc_tp_signers',JSON.stringify(tpSig.map));}catch(e){}
+  renderTP();
+  if(knownMissingTables.has('console_ui_settings'))return;
+  try{const at=new Date().toISOString(),by=getActorName();
+    const r=await fetch(splitUrl('console_ui_settings','?on_conflict=key'),{method:'POST',headers:sbHeaders({'Prefer':'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify([{key:'tp_signers',value:tpSig.map,updated_at:at,updated_by:by}])});
+    if(!r.ok)throw new Error(await r.text());}
+  catch(e){alert('จำผู้เซ็นให้ทุกเครื่องไม่สำเร็จ (ใช้ได้เฉพาะเครื่องนี้): '+e.message);}
+}
+function tpSigBoxHtml(){
+  const co=tpPayCo();if(!co)return '';
+  const names=[...new Set((salesSignerProfiles||[]).map(x=>String(x.name||'').trim()).filter(Boolean))];
+  const one=(role,lab)=>{const cur=tpSigOf(co,role),img=tpSigImg(cur),opts=['<option value="">— ไม่ใส่ลายเซ็น —</option>',...[...new Set([...names,...(cur?[cur]:[])])].map(n=>`<option value="${esc(n)}"${n===cur?' selected':''}>${esc(n)}</option>`)].join('');
+    return `<div class="tp-sigf"><label>${lab}</label><select class="filter-input" onchange="tpSigSet('${role}',this.value)">${opts}</select></div><div class="tp-sigp">${img?`<img src="${esc(img)}" alt="ลายเซ็น">`:cur?'<span class="tr">ยังไม่มีรูปลายเซ็น</span>':'<span>เว้นเส้นให้เซ็นมือ</span>'}</div>`;};
+  return `<div class="tp-sigbox"><div class="tp-sigf" style="min-width:170px"><b>✍ ลายเซ็นในเอกสาร · ${esc(tpCoLabel(co))}</b><span class="tm" style="font-size:11px">ใบสำคัญรับเงิน · 50 ทวิ · สรุปจ่ายช่าง<br>รายชื่อ/รูปลายเซ็น = ชุดเดียวกับเอกสารขาย${names.length?'':' (ยังไม่มี — เพิ่มในฟอร์มเอกสารขาย)'}</span></div>${one('payer','ผู้จ่ายเงิน')}${one('approver','ผู้อนุมัติ')}</div>`;
+}
+// ช่องเซ็นในเอกสาร: รูปลายเซ็นลอยเหนือเส้น + ชื่อใต้เส้น
+function tpSigCell(label,name,sub){const img=tpSigImg(name);return `<div>${img?`<img class="sgi" src="${esc(img)}" alt="">`:''}${label}${name?`<br>(${esc(name)})`:sub?`<br>${sub}`:''}</div>`;}
 
 // ===== การเงิน & จ่ายช่าง (รวม 2 หน้า) =====
 // แท็บ "จ่ายช่าง": ทุกงานที่แต่ละทีมเข้า แยกตามเดือน (ย้อนหลังได้ทุกเดือน) · กดงาน → กรอกค่าแรง/ค่าของ/รายรับ + ดึงจากบิลซื้อที่ระบุ PR
@@ -11438,7 +11483,8 @@ function tpCanPay(j,s){return s!=='paid'&&finOf(j).pt>0;}
 function tpTechTotal(j){return tpRound(finOf(j).pt+(j.tpPartOwn?finOf(j).partC:0));}
 function tpOweJobs(){const paid=tpPaidMap();return liveJobs().filter(j=>tpHasTeam(j)&&tpPayState(j,paid)==='ready');}
 function tpMonthLabel(ym,half){const m=+String(ym).slice(5,7),y=+String(ym).slice(0,4);const last=new Date(y,m,0).getDate();return `${TP_TH_MONTH[m-1]} ${y+543}${half?(half===1?' (1–15)':` (16–${last})`):''}`;}
-function tpViewJobs(){const ym=tpState.ym,h=tpState.half;return liveJobs().filter(j=>{if(!tpHasTeam(j))return false;const d=tpJobDate(j);if(d.slice(0,7)!==ym)return false;if(h&&((+d.slice(8,10)<=15)!==(h===1)))return false;return true;});}
+function tpViewJobsAllCo(){const ym=tpState.ym,h=tpState.half;return liveJobs().filter(j=>{if(!tpHasTeam(j))return false;const d=tpJobDate(j);if(d.slice(0,7)!==ym)return false;if(h&&((+d.slice(8,10)<=15)!==(h===1)))return false;return true;});}
+function tpViewJobs(){return tpViewJobsAllCo().filter(tpCoOk);}
 // ----- บิลซื้อที่ระบุ PR (purchase_items.job_id) -----
 function tpPurGuess(x,inv){
   const sup=pmNorm(inv&&inv.supplier_name);
@@ -11512,7 +11558,8 @@ function renderTP(){
   const paid=tpPaidMap();
   // เดือนทั้งหมดที่มีงาน (ย้อนหลังได้ทุกเดือน) + เดือนปัจจุบัน
   const curYm=todayISO().slice(0,7);
-  const all=liveJobs().filter(j=>tpHasTeam(j)&&tpJobDate(j));
+  tpCo();if(!tpSig.loaded)tpSigLoad();
+  const all=liveJobs().filter(j=>tpHasTeam(j)&&tpJobDate(j)&&tpCoOk(j));
   const yms=[...new Set([curYm,...all.map(j=>tpJobDate(j).slice(0,7))])].filter(x=>/^\d{4}-\d{2}$/.test(x)).sort();
   if(!tpState.ym||!yms.includes(tpState.ym))tpState.ym=curYm;
   tpState.yms=yms;
@@ -11536,6 +11583,8 @@ function renderTP(){
   const lab=tpMonthLabel(ym,tpState.half);
   const stale=tpPaidNotClosed().length;
   c.innerHTML=`${stale?`<div class="tp-note warn" id="tp-stale-close" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px"><span style="flex:1;min-width:200px">มี <b>${stale} งาน</b> ที่จ่ายช่างแล้ว แต่สถานะยังไม่ใช่ "ปิดงาน" (จ่ายก่อนมีระบบปิดงานอัตโนมัติ)</span><button class="btn btn-primary btn-sm" onclick="tpCloseBackfill(this)">ดูรายการ + ปิดงานทั้งหมด</button></div>`:''}
+  ${(()=>{const aj=tpViewJobsAllCo(),n=c=>aj.filter(j=>tpCoOf(j)===c).length,un=n('?');
+    return `<div class="tp-cobar"><span class="tm" style="font-size:12px">บริษัท</span><div class="d2-seg">${TP_COS.map(([k,l])=>`<button type="button" class="${tpCo()===k?'on':''}" onclick="tpSetCo('${k}')">${esc(l)} <small>${n(k)}</small></button>`).join('')}${un||tpCo()==='?'?`<button type="button" class="${tpCo()==='?'?'on':''} tp-cowarn" onclick="tpSetCo('?')">⚠ ไม่ระบุบริษัท <small>${un}</small></button>`:''}</div><span class="tm" style="font-size:12px">${tpCo()==='?'?'งานที่ยังไม่รู้ว่าเป็นของบริษัทไหน — เลือกบริษัทให้งานก่อนจึงจะจ่ายได้':`แสดงเฉพาะงานของ ${esc(tpCoLabel(tpCo()))} · จ่าย/พิมพ์เอกสารในนาม ${esc(tpCoLabel(tpCo()))}`}</span></div>`;})()}
   <div class="tp-mbar">
     <select class="filter-input tp-year" onchange="tpPickYear(this.value)">${years.map(y=>`<option value="${y}"${y===yr?' selected':''}>ปี ${+y+543}</option>`).join('')}</select>
     <div class="tp-months">${chips}</div>
@@ -11746,10 +11795,11 @@ function tpTeamPanelHtml(team,tjs,st,paid){
   const readyIds=all.filter(j=>st.get(j.id)==='ready').map(j=>tpKey(j.id));
   const payIds=list.filter(j=>tpCanPay(j,st.get(j.id))).map(j=>tpKey(j.id)); // เลือกได้ในตัวกรองที่ดูอยู่
   const allSel=payIds.length&&payIds.every(k=>tpState.sel.has(k));
+  const unk=tpCo()==='?';
   const row=j=>{const s=st.get(j.id),P=TP_PS[s],k=tpKey(j.id),pl=tpPurLines(j),pn=pl?pl.filter(l=>!l.used&&l.as!=='skip').length:0,po=s==='paid'?paid.get(k):null,d=tpJobDate(j);
     const need=chkSet.has(j.id),src=tpPtSrcShort(j),ask=finReady()?jobQtList(j).filter(x=>x.st==='ask').length:0;
     return `<tr class="tp-jr${tpState.open===j.id?' sel':''}${need?' tp-need':''}" data-id="${esc(j.id)}" onclick="tpDrawer(this.dataset.id)">
-      <td onclick="event.stopPropagation()">${tpCanPay(j,s)?`<input type="checkbox" ${tpState.sel.has(k)?'checked':''} data-id="${esc(j.id)}" onchange="tpSelJob(this.dataset.id,this.checked)" title="${s==='ready'?'เลือกจ่ายงานนี้':s==='pre'?'งานก่อนวันเริ่มใช้ระบบ — เลือกจ่ายได้ถ้ายังไม่เคยจ่าย':'งานยังไม่เสร็จ — เลือกจ่ายได้ถ้าตกลงจ่ายก่อน'}">`:s==='miss'?'<input type="checkbox" disabled title="กรอกค่าแรงช่างก่อน (กดที่แถว)">':''}</td>
+      <td onclick="event.stopPropagation()">${unk?(s==='paid'?'':`<select class="tp-cosel" data-id="${esc(j.id)}" onchange="tpSetJobCo(this.dataset.id,this.value)" title="เลือกบริษัทที่รับงานนี้"><option value="">บริษัท?</option>${TP_COS.map(([k,l])=>`<option value="${k}">${esc(l)}</option>`).join('')}</select>`):tpCanPay(j,s)?`<input type="checkbox" ${tpState.sel.has(k)?'checked':''} data-id="${esc(j.id)}" onchange="tpSelJob(this.dataset.id,this.checked)" title="${s==='ready'?'เลือกจ่ายงานนี้':s==='pre'?'งานก่อนวันเริ่มใช้ระบบ — เลือกจ่ายได้ถ้ายังไม่เคยจ่าย':'งานยังไม่เสร็จ — เลือกจ่ายได้ถ้าตกลงจ่ายก่อน'}">`:s==='miss'?'<input type="checkbox" disabled title="กรอกค่าแรงช่างก่อน (กดที่แถว)">':''}</td>
       <td style="white-space:nowrap">${+d.slice(8,10)} ${TP_TH_MONTH[+d.slice(5,7)-1]}</td>
       <td><span class="mono ta fw7">${esc(j.id)}</span>${finNoteText(j)?`<span class="tp-fnote" title="${esc(finNoteText(j))}">💰 โน้ต</span>`:''}${pl&&pl.length?`<span class="tp-clip${pn&&s!=='paid'?' new':''}" title="บิลซื้อที่ระบุ PR นี้">📎 บิลซื้อ ${pl.length}${pn&&s!=='paid'?' · ยังไม่ดึง':''}</span>`:''}<div class="tm" style="font-size:12px">${esc(j.branch||'-')}</div>${tpDocChips(j,s)}</td>
       <td style="font-size:12.5px">${esc(j.type||'-')}</td>
@@ -11763,7 +11813,7 @@ function tpTeamPanelHtml(team,tjs,st,paid){
       </div>
     ${chkJ.length?`<div class="tp-chkbar"><span class="ic">⚠️</span><span style="flex:1;min-width:180px">มี <b>${chkJ.length} งาน</b> ที่ต้องตรวจเอกสารก่อนจ่าย เช่น ใบเสนอราคาบางใบยังไม่ถูกนับค่าแรง / ไม่มีใบเสนอราคา</span>${f!=='chk'?`<button type="button" class="btn btn-sm tp-chkbtn" onclick="tpState.f='chk';renderTP()">ดูเฉพาะงานเหล่านี้</button>`:''}</div>`:''}
     <div class="tp-fchips">${fl.map(([k,l])=>`<button type="button" class="tp-fchip${f===k?' on':''}${k==='chk'?' warn':''}" onclick="tpState.f='${k}';renderTP()">${l}<i>${cnt(k)}</i></button>`).join('')}</div>
-    <div class="table-scroll"><table class="tp-jt"><thead><tr><th style="width:32px">${payIds.length?`<input type="checkbox" title="เลือกทุกงานที่จ่ายได้ในรายการนี้" ${allSel?'checked':''} onchange="tpSelAll(this.checked)">`:''}</th><th>วันที่เข้า</th><th>PR / สาขา</th><th>ประเภท</th><th>สถานะงาน</th><th style="text-align:right">ค่าแรงช่าง</th><th style="text-align:right">ค่าของ</th><th>จ่ายช่าง</th></tr></thead><tbody>
+    <div class="table-scroll"><table class="tp-jt"><thead><tr><th style="width:${unk?78:32}px">${unk?'บริษัท':payIds.length?`<input type="checkbox" title="เลือกทุกงานที่จ่ายได้ในรายการนี้" ${allSel?'checked':''} onchange="tpSelAll(this.checked)">`:''}</th><th>วันที่เข้า</th><th>PR / สาขา</th><th>ประเภท</th><th>สถานะงาน</th><th style="text-align:right">ค่าแรงช่าง</th><th style="text-align:right">ค่าของ</th><th>จ่ายช่าง</th></tr></thead><tbody>
     ${grp.map(([h,g])=>!g.length?'':`<tr class="tp-gh"><td colspan="8">งวด ${h===1?'1–15':'16–'+last} ${TP_TH_MONTH[m-1]} · ${g.length} งาน · ค่าแรงรวม ฿${money(g.reduce((s,j)=>s+finOf(j).pt,0))}</td></tr>`+g.map(row).join('')).join('')||'<tr><td colspan="8" class="tm" style="text-align:center;padding:26px">ไม่มีงานในตัวกรองนี้</td></tr>'}
     </tbody></table></div>`;
   // เอกสารจ่ายที่มีงานของเดือนนี้
@@ -11777,11 +11827,12 @@ function tpTeamPanelHtml(team,tjs,st,paid){
   // แถบบันทึกจ่าย (เลือกงานที่รอจ่าย)
   // แถบจ่าย: แสดงตลอด — ติ๊กงานในตาราง แล้วพิมพ์ร่างเอกสาร / บันทึกจ่าย
   const unpaid=all.filter(j=>st.get(j.id)!=='paid');
-  if(unpaid.length){
+  if(unpaid.length&&unk){html+=`<div class="tp-note warn" style="margin-top:10px">งานเหล่านี้ยังไม่รู้ว่าเป็นของบริษัทไหน — เลือกบริษัทในช่องหน้าแถว (หรือแก้งาน → บริษัทที่รับงาน) แล้วงานจะย้ายไปอยู่ใต้บริษัทนั้นให้จ่ายได้</div>`;}
+  else if(unpaid.length){
     const d=tpSelDraft(team),dis=d.picked.length?'':'disabled',hint='ติ๊ก ☑ หน้างานที่จะจ่ายก่อน';
     const warn=d.picked.filter(j=>st.get(j.id)!=='ready').length;
     html+=`<div class="tp-paybar"><div style="min-width:0"><div class="tp-pbx">${T} · ${d.picked.length?`เลือก ${d.picked.length} งาน${warn?` (ยังไม่ส่งงาน/ก่อนเริ่มระบบ ${warn})`:''}`:`ยังไม่ได้เลือกงาน — ติ๊ก ☑ หน้างานที่จะจ่าย (รอจ่าย ${readyIds.length} งาน)`}</div><div>${d.picked.length?`ค่าแรง ฿${money(d.gross)}${d.own?` + คืนค่าของ ฿${money(d.own)}`:''} − หัก ${Number(techPay.settings.wht_rate??3)}% ฿${money(d.wht)}${tpState.adjust[team]?` ${tpState.adjust[team]>0?'+':'−'} ปรับ ฿${money(Math.abs(tpState.adjust[team]))}`:''}`:'งานที่ยังไม่กรอกค่าแรง เลือกไม่ได้ — กดที่แถวเพื่อกรอกก่อน'}</div></div>
-      <span style="flex:1"></span><div style="text-align:right"><div class="tp-pbx">โอนสุทธิ</div><b style="font-size:18px">฿${money(d.net)}</b></div>
+      <span style="flex:1"></span><div style="text-align:right"><div class="tp-pbx">โอนสุทธิ · ในนาม ${esc(tpCoLabel(tpPayCo()))}</div><b style="font-size:18px">฿${money(d.net)}</b></div>
       <div class="flex g8" style="flex-wrap:wrap;justify-content:flex-end">
       ${readyIds.length?`<button class="btn btn-sm tp-pb-ghost" onclick="tpSelReady(${readyIds.every(k=>tpState.sel.has(k))?'false':'true'})">${readyIds.every(k=>tpState.sel.has(k))?'ล้างที่เลือก':`เลือกที่รอจ่ายทั้งหมด (${readyIds.length})`}</button>`:''}
       <button class="btn btn-sm tp-pb-ghost" data-t="${T}" onclick="tpAskAdjust(this.dataset.t)" title="เพิ่ม/หักยอด เช่น หักเบิกล่วงหน้า">± ปรับยอด</button>
@@ -11789,7 +11840,7 @@ function tpTeamPanelHtml(team,tjs,st,paid){
       <button class="btn btn-sm tp-pb-ghost" ${dis} title="${d.picked.length?'50 ทวิ (ร่าง) ของงานที่เลือก':hint}" data-t="${T}" onclick="tpPrint50Tawi(null,this.dataset.t)">📄 50 ทวิ</button>
       <button class="btn btn-sm tp-pb-ghost" ${dis} title="${d.picked.length?'Excel รายการงานที่เลือก':hint}" data-t="${T}" onclick="tpExportTeamXlsx(null,this.dataset.t)">⬇ Excel</button>
       <button class="btn btn-primary" ${dis} title="${d.picked.length?'':hint}" data-t="${T}" onclick="tpOpenPay(this.dataset.t)">ยืนยันโอน + บันทึกจ่าย</button></div></div>
-    <div class="tm" style="font-size:11.5px;margin-top:6px">ร่างเอกสารพิมพ์ได้ก่อนโอน (มีลายน้ำ "ร่าง") · กด "ยืนยันโอน + บันทึกจ่าย" แล้วจะได้เลขเอกสาร และพิมพ์ฉบับจริงได้ที่ "เอกสารจ่ายที่มีงานของเดือนนี้"</div>`;
+    ${tpSigBoxHtml()}<div class="tm" style="font-size:11.5px;margin-top:6px">ร่างเอกสารพิมพ์ได้ก่อนโอน (มีลายน้ำ "ร่าง") · กด "ยืนยันโอน + บันทึกจ่าย" แล้วจะได้เลขเอกสาร และพิมพ์ฉบับจริงได้ที่ "เอกสารจ่ายที่มีงานของเดือนนี้"</div>`;
   }
   return html;
 }
@@ -11807,7 +11858,7 @@ function tpSelReady(on){const paid=tpPaidMap();tpViewJobs().filter(j=>j.team===t
 // ร่างจ่ายจากงานที่เลือก (ค่าแรง − หัก ณ ที่จ่าย + คืนค่าของที่ช่างสำรองจ่าย + ปรับยอด)
 function tpSelDraft(team){
   const paid=tpPaidMap();
-  const picked=liveJobs().filter(j=>j.team===team&&tpState.sel.has(tpKey(j.id))&&tpCanPay(j,tpPayState(j,paid))).sort((a,b)=>tpDoneDate(a).localeCompare(tpDoneDate(b)));
+  const picked=liveJobs().filter(j=>j.team===team&&tpCoOk(j)&&tpPayCo()&&tpState.sel.has(tpKey(j.id))&&tpCanPay(j,tpPayState(j,paid))).sort((a,b)=>tpDoneDate(a).localeCompare(tpDoneDate(b)));
   const gross=tpRound(picked.reduce((s,j)=>s+finOf(j).pt,0)),own=tpRound(picked.reduce((s,j)=>s+(j.tpPartOwn?finOf(j).partC:0),0));
   const adj=tpRound(tpState.adjust[team]||0),wht=tpWht(gross);
   const last=picked.length?tpDoneDate(picked[picked.length-1])||todayISO():todayISO();
@@ -11959,7 +12010,7 @@ function tpAdvAmt(){const box=document.getElementById('tpm-adv');if(!box||box.st
 function tpPaySummary(team){
   const d=tpSelDraft(team),pe=tpPayee(team),adv=Math.min(tpAdvAmt(),Math.max(0,d.net));
   d.net=tpRound(d.net-adv);
-  document.getElementById('tpm-summary').innerHTML=`<b>${esc(team)}</b> · ${d.picked.length} งาน<br>ค่าแรง ฿${money(d.gross)} − หัก ณ ที่จ่าย ฿${money(d.wht)}${adv?` − หักเงินเบิก ฿${money(adv)}`:''}${d.adjust?` ${d.adjust>0?'+':'−'} ปรับยอด ฿${money(Math.abs(d.adjust))}`:''} = <b>โอนสุทธิ ฿${money(d.net)}</b>${pe.bank?`<br>โอนเข้า ${esc(pe.bank)}`:''}${pe.tax_id?'':'<br><span class="tr">⚠ ยังไม่มีเลขผู้เสียภาษีของผู้รับเงิน — บันทึกได้ แต่ 50 ทวิ จะไม่ครบ</span>'}`;
+  document.getElementById('tpm-summary').innerHTML=`<b>${esc(team)}</b> · ${d.picked.length} งาน · จ่ายในนาม <b>${esc(tpPayerProfile().name||tpCoLabel(tpPayCo()))}</b><br>ค่าแรง ฿${money(d.gross)} − หัก ณ ที่จ่าย ฿${money(d.wht)}${adv?` − หักเงินเบิก ฿${money(adv)}`:''}${d.adjust?` ${d.adjust>0?'+':'−'} ปรับยอด ฿${money(Math.abs(d.adjust))}`:''} = <b>โอนสุทธิ ฿${money(d.net)}</b>${pe.bank?`<br>โอนเข้า ${esc(pe.bank)}`:''}${pe.tax_id?'':'<br><span class="tr">⚠ ยังไม่มีเลขผู้เสียภาษีของผู้รับเงิน — บันทึกได้ แต่ 50 ทวิ จะไม่ครบ</span>'}`;
 }
 async function tpLoadAdv(team){
   const box=document.getElementById('tpm-adv');if(!box)return;
@@ -11979,7 +12030,7 @@ function tpOpenPay(team){
   document.getElementById('tpm-team').value=team;
   tpAdv={team,rows:[],out:0};const _ab=document.getElementById('tpm-adv');if(_ab){_ab.style.display='none';_ab.innerHTML='';}
   tpLoadAdv(team);
-  document.getElementById('tpm-summary').innerHTML=`<b>${esc(team)}</b> · ${d.picked.length} งาน<br>ค่าแรง ฿${money(d.gross)} − หัก ณ ที่จ่าย ฿${money(d.wht)}${d.adjust?` ${d.adjust>0?'+':'−'} ปรับยอด ฿${money(Math.abs(d.adjust))}`:''} = <b>โอนสุทธิ ฿${money(d.net)}</b>${pe.bank?`<br>โอนเข้า ${esc(pe.bank)}`:''}${pe.tax_id?'':'<br><span class="tr">⚠ ยังไม่มีเลขผู้เสียภาษีของผู้รับเงิน — บันทึกได้ แต่ 50 ทวิ จะไม่ครบ</span>'}`;
+  document.getElementById('tpm-summary').innerHTML=`<b>${esc(team)}</b> · ${d.picked.length} งาน · จ่ายในนาม <b>${esc(tpPayerProfile().name||tpCoLabel(tpPayCo()))}</b><br>ค่าแรง ฿${money(d.gross)} − หัก ณ ที่จ่าย ฿${money(d.wht)}${d.adjust?` ${d.adjust>0?'+':'−'} ปรับยอด ฿${money(Math.abs(d.adjust))}`:''} = <b>โอนสุทธิ ฿${money(d.net)}</b>${pe.bank?`<br>โอนเข้า ${esc(pe.bank)}`:''}${pe.tax_id?'':'<br><span class="tr">⚠ ยังไม่มีเลขผู้เสียภาษีของผู้รับเงิน — บันทึกได้ แต่ 50 ทวิ จะไม่ครบ</span>'}`;
   document.getElementById('tpm-date').value=todayISO();
   document.getElementById('tpm-ref').value='';
   document.getElementById('tpm-note').value='';
@@ -11997,7 +12048,7 @@ async function tpNextDocNo(paidAt){
 async function tpConfirmPay(){
   if(!guardEdit())return;
   const team=document.getElementById('tpm-team').value;
-  const d=tpSelDraft(team);if(!d.picked.length){closeM('m-tp-pay');return;}
+  const d=tpSelDraft(team);if(!d.picked.length||!tpPayCo()){closeM('m-tp-pay');return;}
   const pk=d.periodKey,r=tpPeriodRange(pk);
   const btn=document.getElementById('tpm-save');btn.disabled=true;btn.textContent='กำลังบันทึก...';
   try{
@@ -12009,7 +12060,7 @@ async function tpConfirmPay(){
       const adv=Math.min(tpAdvAmt(),Math.max(0,d.net)),advNote=adv?`หักเงินเบิกล่วงหน้า ฿${money(adv)}`:'';
       const id=newAccountingId('TPAY'),docNo=await tpNextDocNo(paidAt);
       const payout={id,period_key:pk,period_start:r.start,period_end:r.end,team,payee_name:pe.payee_name||team,payee_tax_id:pe.tax_id||'',payee_address:pe.address||'',payee_bank:pe.bank||'',
-        payer_company:techPay.settings.payer_company||'profix',gross:d.gross,wht_rate:Number(techPay.settings.wht_rate??3),wht_amount:d.wht,adjust_amount:tpRound(d.adjust-adv),adjust_note:[d.adjustNote,advNote].filter(Boolean).join(' · '),net:tpRound(d.net-adv),
+        payer_company:tpPayCo()||techPay.settings.payer_company||'profix',gross:d.gross,wht_rate:Number(techPay.settings.wht_rate??3),wht_amount:d.wht,adjust_amount:tpRound(d.adjust-adv),adjust_note:[d.adjustNote,advNote].filter(Boolean).join(' · '),net:tpRound(d.net-adv),
         paid_at:paidAt,transfer_ref:document.getElementById('tpm-ref').value.trim(),slip_url:slipUrl,note:document.getElementById('tpm-note').value.trim(),doc_no:docNo,created_by:getActorName()};
       const items=d.picked.map(j=>({id:newAccountingId('TPI'),job_id:String(j.id).trim(),amount:tpRound(finOf(j).pt),job_branch:j.branch||'',job_type:j.type||'',job_done_date:tpDoneDate(j)||null,job_status:j.status||''}));
       const res=await fetch(`${SUPABASE_URL}/rest/v1/rpc/tech_pay_create`,{method:'POST',headers:sbHeaders(),body:JSON.stringify({p_payout:payout,p_items:items})});
@@ -12408,7 +12459,7 @@ function tpDocData(payoutId,team){
     return {draft:false,p,rows,payee:{name:p.payee_name||p.team,tax:p.payee_tax_id,address:p.payee_address,bank:p.payee_bank},period:tpPeriodRange(p.period_key),payer:tpPayerProfile(p.payer_company)};
   }
   const d=tpSelDraft(team),pe=tpPayee(team);
-  const p={id:'',doc_no:'',team,gross:d.gross,wht_rate:Number(techPay.settings.wht_rate??3),wht_amount:d.wht,adjust_amount:d.adjust,adjust_note:d.adjustNote,net:d.net,paid_at:todayISO(),transfer_ref:''};
+  const p={id:'',doc_no:'',team,payer_company:tpPayCo(),gross:d.gross,wht_rate:Number(techPay.settings.wht_rate??3),wht_amount:d.wht,adjust_amount:d.adjust,adjust_note:d.adjustNote,net:d.net,paid_at:todayISO(),transfer_ref:''};
   return {draft:true,p,rows:d.picked.map(j=>({id:j.id,branch:j.branch,type:j.type,done:tpDoneDate(j),amount:finOf(j).pt})),payee:{name:pe.payee_name||team,tax:pe.tax_id,address:pe.address,bank:pe.bank},period:tpPeriodRange(d.periodKey),payer:tpPayerProfile()};
 }
 const TP_DOC_CSS=`@page{size:A4 portrait;margin:0}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-family:Arial,'Noto Sans Thai',sans-serif}body{margin:0;background:#edf2f7;color:#111827;font-size:12.5px}
@@ -12422,7 +12473,7 @@ table.it{width:100%;border-collapse:collapse;margin-top:8px}.it th{background:#0
 .c{text-align:center}.r{text-align:right}
 .tot{margin-left:auto;width:82mm;border-collapse:collapse;margin-top:10px}.tot td{padding:5px 8px;border:1px solid #d6dce5}.tot .g td{background:#0b1220;color:#fff;font-weight:800;font-size:14px}
 .words{margin-top:6px;text-align:right;font-weight:700}
-.sig{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:34px;text-align:center}.sig div{margin-top:46px;padding-top:6px;border-top:1px dotted #6b7280;color:#4b5563}
+.sig{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:34px;text-align:center}.sig div{margin-top:46px;padding-top:6px;border-top:1px dotted #6b7280;color:#4b5563;position:relative}.sig .sgi{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);max-height:44px;max-width:150px;object-fit:contain}.s50{position:relative;display:inline-block}.s50 img{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);max-height:40px;max-width:150px;object-fit:contain}
 .box{border:1px solid #9ca3af;border-radius:6px;padding:8px 10px;margin-top:8px}
 @media print{html,body{background:#fff}.toolbar{display:none}.sheet{margin:0;box-shadow:none}}`;
 function tpDocShell(title,body){return `<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><title>${esc(title)}</title><style>${TP_DOC_CSS}</style></head><body><div class="toolbar"><div>${esc(title)}</div><div><button class="btn-ghost" onclick="window.close()">ปิด</button><button class="btn-print" onclick="window.print()">พิมพ์ / Save PDF</button></div></div>${body}</body></html>`;}
@@ -12438,7 +12489,7 @@ function tpPrintVoucher(payoutId,team){
   <table class="tot"><tr><td>รวมค่าแรง</td><td class="r">${money(p.gross)}</td></tr><tr><td>หัก ภาษี ณ ที่จ่าย ${Number(p.wht_rate)}%</td><td class="r">−${money(p.wht_amount)}</td></tr>${Number(p.adjust_amount)?`<tr><td>ปรับยอด${p.adjust_note?' ('+esc(p.adjust_note)+')':''}</td><td class="r">${Number(p.adjust_amount)>0?'+':'−'}${money(Math.abs(p.adjust_amount))}</td></tr>`:''}<tr class="g"><td>รับเงินสุทธิ</td><td class="r">${money(p.net)}</td></tr></table>
   <div class="words">(${esc(thaiBahtText(p.net))})</div>
   <div class="box">ชำระโดย ☒ โอนเงิน ${payee.bank?'เข้าบัญชี '+esc(payee.bank):''}${p.transfer_ref?' · อ้างอิง '+esc(p.transfer_ref):''} &nbsp;&nbsp; ☐ เงินสด</div>
-  <div class="sig"><div>ผู้รับเงิน<br>(${esc(payee.name)})</div><div>ผู้จ่ายเงิน</div><div>ผู้อนุมัติ</div></div></div>`;
+  <div class="sig"><div>ผู้รับเงิน<br>(${esc(payee.name)})</div>${tpSigCell('ผู้จ่ายเงิน',tpSigOf(p.payer_company||payer.id,'payer'))}${tpSigCell('ผู้อนุมัติ',tpSigOf(p.payer_company||payer.id,'approver'))}</div></div>`;
   generateDocWindow(tpDocShell('ใบสำคัญรับเงิน '+(p.doc_no||p.team),body));
 }
 function tpTaxBoxes(id){const s=String(id||'').replace(/\D/g,'').padEnd(13,' ').slice(0,13);const g=[1,4,5,2,1];let i=0;return g.map(n=>{const part=s.slice(i,i+n);i+=n;return [...part].map(ch=>`<span class="tb">${ch.trim()?esc(ch):'&nbsp;'}</span>`).join('');}).join('<span class="dash">-</span>');}
@@ -12528,7 +12579,7 @@ function tpPrint50Tawi(payoutId,team){
     <div class="box" style="font-size:11px"><b>เงินที่จ่ายเข้า</b> กบข./กสจ./กองทุนสงเคราะห์ครูโรงเรียนเอกชน .................. บาท &nbsp; กองทุนประกันสังคม .................. บาท &nbsp; กองทุนสำรองเลี้ยงชีพ .................. บาท</div>
     <div class="box" style="font-size:11.5px"><b style="margin-right:10px">ผู้จ่ายเงิน</b> ${ck(1)}(1) หัก ณ ที่จ่าย &nbsp;&nbsp; ${ck(0)}(2) ออกให้ตลอดไป &nbsp;&nbsp; ${ck(0)}(3) ออกให้ครั้งเดียว &nbsp;&nbsp; ${ck(0)}(4) อื่น ๆ (ระบุ)...............................</div>
     <div class="bt"><div class="box warn"><b>คำเตือน</b><div>ผู้มีหน้าที่ออกหนังสือรับรองการหักภาษี ณ ที่จ่าย ฝ่าฝืนไม่ปฏิบัติตามมาตรา 50 ทวิ แห่งประมวลรัษฎากร ต้องรับโทษทางอาญาตามมาตรา 35 แห่งประมวลรัษฎากร</div></div>
-      <div class="box cert">ขอรับรองว่าข้อความและตัวเลขดังกล่าวข้างต้นถูกต้องตรงกับความจริงทุกประการ<div style="margin-top:12px">ลงชื่อ.................................................................ผู้จ่ายเงิน</div>
+      <div class="box cert">ขอรับรองว่าข้อความและตัวเลขดังกล่าวข้างต้นถูกต้องตรงกับความจริงทุกประการ<div style="margin-top:12px">ลงชื่อ<span class="s50">.................................................................${(()=>{const im=tpSigImg(tpSigOf(p.payer_company||payer.id,'payer'));return im?`<img src="${esc(im)}" alt="">`:'';})()}</span>ผู้จ่ายเงิน</div>${tpSigOf(p.payer_company||payer.id,'payer')?`<div style="font-size:11px">(${esc(tpSigOf(p.payer_company||payer.id,'payer'))})</div>`:''}
         <div style="margin-top:6px"><b>${pd.getDate()}</b> / <b>${TH_FULL[pd.getMonth()]}</b> / <b>${pd.getFullYear()+543}</b></div><div style="font-size:10px;font-style:italic">(วัน เดือน ปี ที่ออกหนังสือรับรองฯ)</div><div class="seal">ประทับตรา<br>นิติบุคคล<br>(ถ้ามี)</div></div></div>
   </div>
   <div class="foot"><span>หมายเหตุ เลขประจำตัวผู้เสียภาษีอากร (13 หลัก)* หมายถึง</span><span>1. กรณีบุคคลธรรมดาไทย ให้ใช้เลขประจำตัวประชาชนของกรมการปกครอง<br>2. กรณีนิติบุคคล ให้ใช้เลขทะเบียนนิติบุคคลของกรมพัฒนาธุรกิจการค้า<br>3. กรณีอื่น ๆ นอกเหนือจาก 1. และ 2. ให้ใช้เลขประจำตัวผู้เสียภาษีอากร (13 หลัก) ของกรมสรรพากร</span></div></div>`;
@@ -12546,6 +12597,7 @@ function tpViewSummary(){
   return {r,payouts,drafts};
 }
 function tpPrintPeriodSummary(){
+  if(!tpPayCo()){alert('เลือกบริษัท (ProFix / PP&MP) ก่อนพิมพ์สรุป');return;}
   const {r,payouts,drafts}=tpViewSummary();
   const rows=[...payouts.map(p=>({team:p.team,payee:p.payee_name,n:tpItemsOf(p.id).length,gross:+p.gross,wht:+p.wht_amount,adj:+p.adjust_amount,net:+p.net,st:`โอนแล้ว ${tpThaiDate(p.paid_at)}${p.transfer_ref?' · '+p.transfer_ref:''}`,no:p.doc_no})),
     ...drafts.map(d=>({team:d.team,payee:tpPayee(d.team).payee_name||'',n:d.picked.length,gross:d.gross,wht:d.wht,adj:d.adjust,net:d.net,st:'ยังไม่โอน',no:''}))];
@@ -12555,8 +12607,8 @@ function tpPrintPeriodSummary(){
   <div class="meta"><div><b>ช่วงงาน</b>${tpThaiDate(r.start)} – ${tpThaiDate(r.end)}</div><div><b>พิมพ์เมื่อ</b>${tpThaiDate(todayISO())} โดย ${esc(getActorName())}</div></div>
   <table class="it"><thead><tr><th>ทีม / ผู้รับเงิน</th><th style="width:14mm">งาน</th><th style="width:24mm">ค่าแรง</th><th style="width:22mm">หัก ณ ที่จ่าย</th><th style="width:20mm">ปรับยอด</th><th style="width:26mm">โอนสุทธิ</th><th style="width:40mm">สถานะ</th></tr></thead><tbody>${rows.map(x=>`<tr><td><b>${esc(x.team)}</b>${x.payee&&x.payee!==x.team?'<br><span style="color:#6b7280">'+esc(x.payee)+'</span>':''}${x.no?'<br><span style="color:#6b7280">'+esc(x.no)+'</span>':''}</td><td class="c">${x.n}</td><td class="r">${money(x.gross)}</td><td class="r">${money(x.wht)}</td><td class="r">${x.adj?money(x.adj):'-'}</td><td class="r"><b>${money(x.net)}</b></td><td>${esc(x.st)}</td></tr>`).join('')||'<tr><td colspan="7" class="c">ไม่มีรายการ</td></tr>'}</tbody></table>
   <table class="tot"><tr><td>รวมค่าแรง</td><td class="r">${money(S('gross'))}</td></tr><tr><td>รวมหัก ณ ที่จ่าย</td><td class="r">${money(S('wht'))}</td></tr><tr><td>รวมปรับยอด</td><td class="r">${money(S('adj'))}</td></tr><tr class="g"><td>รวมโอนสุทธิ</td><td class="r">${money(S('net'))}</td></tr></table>
-  <div class="sig"><div>ผู้จัดทำ</div><div>ผู้ตรวจสอบ</div><div>ผู้อนุมัติ</div></div></div>`;
-  generateDocWindow(tpDocShell('สรุปจ่ายช่าง '+r.label,body));
+  <div class="sig">${tpSigCell('ผู้จัดทำ',tpSigOf(tpPayCo(),'payer'))}<div>ผู้ตรวจสอบ</div>${tpSigCell('ผู้อนุมัติ',tpSigOf(tpPayCo(),'approver'))}</div></div>`;
+  generateDocWindow(tpDocShell('สรุปจ่ายช่าง '+tpCoLabel(tpPayCo())+' '+r.label,body));
 }
 function tpXlsxReady(){if(typeof XLSX==='undefined'){alert('ไลบรารี xlsx ยังโหลดไม่เสร็จ — ลองใหม่อีกครั้ง');return false;}return true;}
 function tpExportTeamXlsx(payoutId,team){
@@ -12583,7 +12635,7 @@ function tpExportPeriodXlsx(){
   const ws1=XLSX.utils.aoa_to_sheet(sum);ws1['!cols']=sum[0].map((_,i)=>({wch:i<4?20:13}));
   const ws2=XLSX.utils.aoa_to_sheet(det);ws2['!cols']=det[0].map((_,i)=>({wch:i===2?32:14}));
   XLSX.utils.book_append_sheet(wb,ws1,'สรุปงวด');XLSX.utils.book_append_sheet(wb,ws2,'รายการงาน');
-  XLSX.writeFile(wb,`ProFix-จ่ายช่าง-${r.key}.xlsx`);
+  XLSX.writeFile(wb,`${tpCoLabel(tpCo()).replace(/[^A-Za-z0-9ก-๙]+/g,'')}-จ่ายช่าง-${r.key}.xlsx`);
 }
 
 
