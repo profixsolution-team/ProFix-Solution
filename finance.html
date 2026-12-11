@@ -95,7 +95,32 @@ body.d-open .dim{display:block}body.d-open .drawer{transform:none}
 .center .inp{margin-top:8px;padding:9px 11px}
 .empty{padding:40px;text-align:center;color:var(--ink3)}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;z-index:30;display:none}
-@media(max-width:960px){.grid{grid-template-columns:1fr}.maprow{grid-template-columns:repeat(2,1fr)}}
+.vnav{display:inline-flex;background:#fff;border:1px solid var(--line);border-radius:12px;padding:3px}
+.vnav button{border:0;background:none;font:inherit;font-size:13px;font-weight:600;padding:6px 13px;border-radius:9px;color:var(--ink2);cursor:pointer}
+.vnav button.on{background:var(--ink);color:#fff}
+.cover{background:var(--warn-d);border:1px solid #f3d9a8;color:#7a4300;border-radius:12px;padding:10px 14px;font-size:13px;margin-bottom:14px;display:flex;gap:6px 16px;flex-wrap:wrap;align-items:center}
+.cover .m{display:inline-flex;gap:5px;align-items:center}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:14px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer}
+.kpi.on{box-shadow:0 0 0 2px var(--brand)}
+.kpi .l{font-size:12.5px;color:var(--ink2);font-weight:600}.kpi .v{font-size:21px;font-weight:700;margin-top:2px}.kpi .s{font-size:12px;color:var(--ink3);margin-top:2px}
+.v-in{color:var(--ok)}.v-out{color:var(--bad)}.v-own{color:var(--warn)}.v-ic{color:var(--vio)}
+.dgrid{display:grid;grid-template-columns:1fr 340px;gap:16px;align-items:start}
+.card-h{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.card-h h2{font-size:16px;margin:0}
+.agebar{display:flex;height:10px;border-radius:6px;overflow:hidden;background:var(--gray-d);margin:4px 0 8px}.agebar i{display:block;height:100%}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--ink2)}
+tr.grp td{cursor:pointer;font-weight:600}tr.grp:hover td{background:#f8faff}
+tr.sub td{background:#fafbfd;font-size:12.5px}tr.tot td{font-weight:700;background:#f6f8fb}
+.age0{color:var(--ink2)}.age1{color:var(--warn)}.age2{color:#d9480f}.age3{color:var(--bad);font-weight:700}
+.side .card{margin-bottom:14px}.side .r{display:flex;justify-content:space-between;padding:6px 14px;font-size:13px;gap:8px}.side .r+.r{border-top:1px dashed var(--line)}
+.note{font-size:12.5px;color:var(--ink2);padding:10px 14px;background:#fbfcfe;border-top:1px solid var(--line)}
+.why{font-size:12px;color:var(--ink3)}
+.calc{background:#f6f8fb;border-radius:10px;padding:10px 12px;font-size:13px;margin-top:10px}
+.calc .r{display:flex;justify-content:space-between;padding:2px 0}.calc .r.b{font-weight:700;border-top:1px solid var(--line);margin-top:4px;padding-top:6px}
+.c-ok{background:var(--ok-d);color:var(--ok)}.c-warn{background:var(--warn-d);color:var(--warn)}.c-bad{background:var(--bad-d);color:var(--bad)}.c-gray{background:var(--gray-d);color:var(--ink2)}.c-blue{background:var(--blue-d);color:var(--brand)}.c-vio{background:var(--vio-d);color:var(--vio)}
+@media(max-width:960px){.grid{grid-template-columns:1fr}.maprow{grid-template-columns:repeat(2,1fr)}.kpis{grid-template-columns:repeat(2,1fr)}.dgrid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -112,12 +137,14 @@ body.d-open .dim{display:block}body.d-open .drawer{transform:none}
 
 <div class="wrap" id="v-app" style="display:none">
   <div class="top">
-    <div><h1>ไล่ statement</h1><div class="sub">การเงินเฟส 1 · <a href="./">กลับ console</a> · <span id="who"></span></div></div>
+    <div><h1>การเงิน</h1><div class="sub"><a href="./">กลับ console</a> · <span id="who"></span></div></div>
+    <div class="vnav" id="viewNav"><button data-v="stmt" onclick="setView('stmt')">ไล่ statement</button><button data-v="due" onclick="setView('due')">ยอดค้าง</button></div>
     <div class="sp"></div>
     <div class="seg" id="coSeg"></div>
     <div class="seg" id="moSeg"></div>
   </div>
-  <div class="grid">
+  <div id="v-due" style="display:none"></div>
+  <div class="grid" id="v-stmt">
     <div>
       <div class="card" id="accList"></div>
       <div class="card" style="margin-top:14px">
@@ -193,6 +220,13 @@ body.d-open .dim{display:block}body.d-open .drawer{transform:none}
   <div class="mbox" style="max-width:520px">
     <div style="display:flex;align-items:center;gap:10px"><h2>ตั้งค่าบัญชี</h2><div class="sp"></div><button class="btn ghost" onclick="closeM('mAcc')">ปิด</button></div>
     <div id="accEditBody"></div>
+  </div>
+</div>
+<!-- รับเงิน / บันทึกเบิกช่าง (เฟส 2) -->
+<div class="modal" id="mDue">
+  <div class="mbox" style="max-width:560px">
+    <div style="display:flex;align-items:center;gap:10px"><h2 id="mDueT"></h2><div class="sp"></div><button class="btn ghost" onclick="closeM('mDue')">ปิด</button></div>
+    <div id="mDueB"></div>
   </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -458,7 +492,7 @@ function matchLine(line,ctx){
     if(r.target_type==='purchase_invoice'){const m=purchaseMatches(line,ctx,r.hint);if(m)return Object.assign(m,{conf:'hi',why:'กฎ: '+r.pattern});}
     if(r.target_type==='sales_invoice'){const m=salesMatches(line,ctx,r.hint);if(m)return Object.assign(m,{conf:'hi',why:'กฎ: '+r.pattern+' · '+m.why});}
     if(['tech_payout','purchase_invoice','sales_invoice'].includes(r.target_type))return res(r.txn_type,'mid',[A({company_id:r.company_id||coId,target_type:r.target_type,target_label:r.hint||''})],'กฎ: '+r.pattern+' · หาเอกสารยอดตรงไม่เจอ');
-    return res(r.txn_type,'hi',[A({company_id:r.company_id||(r.target_type==='personal'?null:coId),target_type:r.target_type||'expense',category:r.category||'',target_label:r.hint||r.category||''})],'กฎ: '+r.pattern);
+    return res(r.txn_type,'hi',[A({company_id:r.company_id||(r.target_type==='personal'?null:coId),target_type:r.target_type||'expense',target_id:r.target_type==='tech_advance'?(r.hint||''):'',category:r.category||'',target_label:r.hint||r.category||''})],'กฎ: '+r.pattern);
   }
   // 2) ค่าธรรมเนียม / ดอกเบี้ย / ภาษี
   if(/ดอกเบี้ย|interest/i.test(desc)&&line.direction==='in')return res('interest','hi',[A({company_id:coId,target_type:isCo?'expense':'personal',category:'ดอกเบี้ยรับ',target_label:'ดอกเบี้ยรับ'})],'คำว่า ดอกเบี้ย');
@@ -549,6 +583,85 @@ function netParties(rows){
   (rows||[]).forEach(r=>{const [a,b]=[r.debtor,r.creditor].sort();const k=a+'|'+b;m[k]=(m[k]||0)+(r.debtor===a?1:-1)*(+r.amount||0);});
   return Object.entries(m).map(([k,v])=>{const [a,b]=k.split('|');v=round2(v);return v>0?{debtor:a,creditor:b,amount:v}:{debtor:b,creditor:a,amount:-v};}).filter(x=>x.amount>0.005);
 }
+// ---------- เฟส 2: ยอดค้าง ----------
+// วันเริ่มไล่ของแต่ละบริษัท = วันยกมาของบัญชีธนาคารบริษัท (หรือวันแรกที่มีรายการ) — เอกสารก่อนวันนี้ = "ยังไม่ได้ไล่"
+function traceStarts(accounts,txns){
+  const out={};
+  (accounts||[]).filter(a=>a.owner_type==='company'&&a.company_id&&(a.kind||'bank')==='bank').forEach(a=>{
+    let d=a.opening_date||null;
+    if(!d)(txns||[]).forEach(t=>{if(t.account_id===a.id&&t.status!=='void'&&(!d||t.txn_date<d))d=t.txn_date;});
+    if(d&&(!out[a.company_id]||d<out[a.company_id]))out[a.company_id]=d;
+  });
+  return out;
+}
+function dueAge(due,today){const a=Date.parse(String(due||'').slice(0,10)),b=Date.parse(String(today||'').slice(0,10));return isFinite(a)&&isFinite(b)?Math.round((b-a)/864e5):0;}
+function ageBucket(n){return n<=0?0:n<=30?1:n<=60?2:3;}
+// D: {accounts,txns,allocs,sales,purchases,payouts,marks,deds,flows,today}
+// คืน: ar/ap = แถวเอกสาร {state: open|part|done|untraced|pre} · own/ic = ledger · adv = เบิก/หักช่าง · payUnmatched = งวดช่างที่ยังไม่เจอเงินออก
+function buildDue(D){
+  const today=D.today,starts=traceStarts(D.accounts,D.txns);
+  const txById=new Map((D.txns||[]).map(t=>[t.id,t]));
+  const live=t=>t&&t.status!=='void';
+  const used={};
+  (D.allocs||[]).forEach(a=>{const t=txById.get(a.txn_id);if(!live(t)||!a.target_id)return;
+    const k=a.target_type+'|'+a.target_id,u=used[k]||(used[k]={amt:0,wht:0,lines:[]});
+    u.amt+=+a.amount||0;u.wht+=+a.wht_amount||0;u.lines.push({txn_id:t.id,date:t.txn_date,acc:t.account_id,amount:+a.amount||0,wht:+a.wht_amount||0,status:t.status});});
+  const marks=new Map((D.marks||[]).map(m=>[m.doc_type+'|'+m.doc_id+'|'+m.mark,m]));
+  const row=(type,doc,total,date,due,co,consolePaid)=>{
+    const u=used[type+'|'+doc.id]||{amt:0,wht:0,lines:[]};
+    const rcv=round2(u.amt),wht=round2(u.wht),out=round2(total-rcv-wht),start=co?(starts[co]||null):null;
+    const pre=marks.get(type+'|'+doc.id+'|pre_settled'),auto=marks.get(type+'|'+doc.id+'|auto_paid');
+    let state;
+    if(pre)state='pre';
+    else if(out<=0.5)state='done';
+    else if(!rcv&&!wht&&(!start||String(date||'')<start))state=consolePaid?'pre':'untraced';
+    else state=(rcv||wht)?'part':'open';
+    const age=dueAge(due,today);
+    return {id:doc.id,doc,type,co,total:round2(total),rcv,wht,out,date:date||'',due:due||'',age,bucket:ageBucket(age),state,
+      preMark:!!pre,consolePaid:!!consolePaid&&!auto,autoPaid:!!auto,whtCert:!!marks.get(type+'|'+doc.id+'|wht_cert'),lines:u.lines,start};
+  };
+  const ar=(D.sales||[]).map(s=>row('sales_invoice',s,+s.total_amount||0,s.invoice_date,s.due_date||s.invoice_date,s._co||null,s.payment_status==='paid'));
+  const ap=(D.purchases||[]).map(p=>row('purchase_invoice',p,+p.total_amount||0,p.invoice_date,p.invoice_date,p._co||null,p.payment_status==='paid'));
+  const payUnmatched=(D.payouts||[]).map(p=>{const u=used['tech_payout|'+p.id];const open=round2((+p.net||0)-(u?u.amt:0)),st=starts[p.payer_company||'']||null;
+    return {p,co:p.payer_company||null,open,start:st};}).filter(x=>x.open>0.5&&x.start&&String(x.p.paid_at||'')>=x.start);
+  // เจ้าของ ↔ บริษัท และ ระหว่างบริษัท (จาก fin_party_flows = รายการที่ยืนยันแล้ว)
+  const allocById=new Map((D.allocs||[]).map(a=>[a.id,a]));
+  const own=[],ic=[];
+  (D.flows||[]).forEach(f=>{if(!f.debtor||!f.creditor||f.debtor===f.creditor)return;const t=txById.get(f.txn_id)||{};const a=allocById.get(f.alloc_id)||{};
+    const base={date:f.txn_date,txn_id:f.txn_id,acc:t.account_id||'',desc:t.description||'',label:a.target_label||a.category||'',target_type:f.target_type,amount:round2(+f.amount||0)};
+    if(f.creditor==='owner'&&f.debtor!=='owner')own.push({...base,co:f.debtor,adv:base.amount,back:0});
+    else if(f.debtor==='owner'&&f.creditor!=='owner')own.push({...base,co:f.creditor,adv:0,back:base.amount});
+    else ic.push({...base,debtor:f.debtor,creditor:f.creditor});});
+  const byDate=(a,b)=>String(a.date).localeCompare(String(b.date));
+  own.sort(byDate);ic.sort(byDate);
+  // ช่างเบิกล่วงหน้า: เบิก = จัดสรร tech_advance ของรายการที่ยืนยันแล้ว · หัก = fin_advance_deductions ของงวดที่ยังไม่ยกเลิก
+  const payIds=new Set((D.payouts||[]).map(p=>p.id));
+  const adv=[];
+  (D.allocs||[]).forEach(a=>{if(a.target_type!=='tech_advance')return;const t=txById.get(a.txn_id);if(!t||t.status!=='confirmed')return;
+    adv.push({team:a.target_id||a.target_label||'',co:a.company_id||null,date:t.txn_date,acc:t.account_id,amount:round2(+a.amount||0),note:a.note||t.note||t.description||'',txn_id:t.id});});
+  const deds=(D.deds||[]).filter(d=>d.status!=='cancelled'&&payIds.has(d.payout_id)).map(d=>({...d,amount:round2(+d.amount||0)}));
+  const teams={};
+  adv.forEach(a=>{const k=a.team+'|'+(a.co||'');const o=teams[k]||(teams[k]={team:a.team,co:a.co,advanced:0,deducted:0});o.advanced=round2(o.advanced+a.amount);});
+  deds.forEach(d=>{const k=d.team+'|'+(d.company_id||'');const o=teams[k]||(teams[k]={team:d.team,co:d.company_id||null,advanced:0,deducted:0});o.deducted=round2(o.deducted+d.amount);});
+  const advTeams=Object.values(teams).map(o=>({...o,outstanding:round2(o.advanced-o.deducted)})).sort((a,b)=>b.outstanding-a.outstanding);
+  return {starts,ar,ap,payUnmatched,own,ic,adv:adv.sort(byDate),deds,advTeams};
+}
+// ยอดรวมตามบริษัทที่เลือก (co = 'all' หรือ id บริษัท)
+function dueTotals(R,co,snap){
+  const okc=c=>co==='all'||c===co,isOpen=r=>r.state==='open'||r.state==='part';
+  const arL=R.ar.filter(r=>isOpen(r)&&okc(r.co)),apL=R.ap.filter(r=>isOpen(r)&&okc(r.co));
+  const sum=(L,f)=>round2(L.reduce((s,x)=>s+(+f(x)||0),0));
+  const buckets=[0,0,0,0];arL.forEach(r=>{buckets[r.bucket]=round2(buckets[r.bucket]+r.out);});
+  const ownL=R.own.filter(o=>okc(o.co));
+  let icNet=0;R.ic.forEach(x=>{if(co==='all')return;if(x.creditor===co)icNet+=x.amount;else if(x.debtor===co)icNet-=x.amount;});
+  const snapOk=x=>co==='all'||!x.co||x.co===co;
+  return {ar:sum(arL,r=>r.out),arOver:sum(arL.filter(r=>r.age>0),r=>r.out),arN:arL.length,buckets,
+    ap:sum(apL,r=>r.out),apN:apL.length,apEst:snap&&snap.owe?sum(snap.owe.filter(snapOk),x=>x.amt):null,
+    unbilled:snap&&snap.unbilled?sum(snap.unbilled.filter(snapOk),x=>x.amt):null,
+    own:sum(ownL,o=>o.adv-o.back),ic:round2(icNet),icPairs:netParties(R.ic.map(x=>({debtor:x.debtor,creditor:x.creditor,amount:x.amount}))),
+    adv:sum(R.advTeams.filter(t=>okc(t.co)),t=>Math.max(0,t.outstanding)),advN:R.advTeams.filter(t=>okc(t.co)&&t.outstanding>0.005).length,
+    untraced:R.ar.filter(r=>r.state==='untraced'&&okc(r.co)).length};
+}
 // ==PURE-END==
 
 // ===================== APP =====================
@@ -557,12 +670,12 @@ const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYm
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'svc_admin_tracker_sb_auth'}});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
-const TYPES={rcv:['c-rcv','รับเงินลูกค้า'],tech:['c-tech','จ่ายค่าช่าง'],sup:['c-sup','จ่ายร้าน/ผู้ขาย'],expense:['c-exp','ค่าใช้จ่ายอื่น'],own:['c-own','เจ้าของ ↔ บริษัท'],ic:['c-ic','ระหว่างบริษัท'],transfer:['c-fee','โอนระหว่างบัญชี'],pair:['c-fee','คู่ของอีกรายการ'],fee:['c-fee','ค่าธรรมเนียม'],interest:['c-fee','ดอกเบี้ย'],tax:['c-exp','ภาษี'],loan:['c-ic','เงินกู้'],refund:['c-rcv','คืนเงิน'],personal:['c-per','ส่วนตัว'],unk:['c-unk','ไม่ทราบที่มา']};
-const TARGETS={sales_invoice:'ใบกำกับ/ใบแจ้งหนี้ขาย',purchase_invoice:'บิลซื้อ',tech_payout:'งวดจ่ายช่าง',job:'งาน (PR)',expense:'ค่าใช้จ่ายบริษัท',owner:'เจ้าของ ↔ บริษัท',intercompany:'ระหว่างบริษัท',pair:'คู่โอน (ไม่นับ)',personal:'ส่วนตัว',other:'อื่นๆ'};
+const TYPES={rcv:['c-rcv','รับเงินลูกค้า'],tech:['c-tech','จ่ายค่าช่าง'],sup:['c-sup','จ่ายร้าน/ผู้ขาย'],expense:['c-exp','ค่าใช้จ่ายอื่น'],own:['c-own','เจ้าของ ↔ บริษัท'],ic:['c-ic','ระหว่างบริษัท'],transfer:['c-fee','โอนระหว่างบัญชี'],pair:['c-fee','คู่ของอีกรายการ'],fee:['c-fee','ค่าธรรมเนียม'],interest:['c-fee','ดอกเบี้ย'],tax:['c-exp','ภาษี'],loan:['c-ic','เงินกู้'],refund:['c-rcv','คืนเงิน'],advance:['c-tech','ช่างเบิกล่วงหน้า'],personal:['c-per','ส่วนตัว'],unk:['c-unk','ไม่ทราบที่มา']};
+const TARGETS={sales_invoice:'ใบกำกับ/ใบแจ้งหนี้ขาย',purchase_invoice:'บิลซื้อ',tech_payout:'งวดจ่ายช่าง',tech_advance:'ช่างเบิกล่วงหน้า (ทีม)',job:'งาน (PR)',expense:'ค่าใช้จ่ายบริษัท',owner:'เจ้าของ ↔ บริษัท',intercompany:'ระหว่างบริษัท',pair:'คู่โอน (ไม่นับ)',personal:'ส่วนตัว',other:'อื่นๆ'};
 const STL={confirmed:'✓ ยืนยันแล้ว',new:'● ใหม่',pending:'รอตรวจ',personal:'ส่วนตัว',void:'กลับรายการ'};
 const EXP_CATS=['ค่าธรรมเนียมธนาคาร','ค่าน้ำมัน/เดินทาง','ค่าเครื่องมือ/อุปกรณ์','ค่าเช่า','ค่าโทรศัพท์/อินเทอร์เน็ต','เงินเดือน/ค่าจ้างพนักงาน','ภาษี','ประกันสังคม','ค่าใช้จ่ายสำนักงาน','ดอกเบี้ยรับ','ดอกเบี้ยจ่าย','อื่นๆ'];
 let ME=null,ACTOR='';
-const S={companies:[],accounts:[],txns:[],allocs:[],rules:[],sales:[],payouts:[],purchases:[],party:[],openMap:{},cur:null,co:'all',month:null,tab:'todo',q:'',sel:null,draft:null};
+const S={view:'stmt',dueView:'ar',dueTab:'open',dueOpen:new Set(),marks:[],deds:[],flows:[],snap:null,snapErr:'',phase2:true,companies:[],accounts:[],txns:[],allocs:[],rules:[],sales:[],payouts:[],purchases:[],party:[],openMap:{},cur:null,co:'all',month:null,tab:'todo',q:'',sel:null,draft:null};
 
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>t.style.display='none',2600);}
 function show(v){['v-login','v-msg','v-app'].forEach(x=>$(x).style.display=x===v?'':'none');}
@@ -619,6 +732,13 @@ async function loadAll(){
     S.payouts=pay.map(p=>({...p,net:+p.net}));
     S.purchases=pur.map(p=>({...p,total_amount:+p.total_amount,_co:companyOfName(p.company_name,S.companies)}));
   }catch(e){toast('โหลดเอกสารเดิมไม่ครบ: '+(e.message||e));}
+  // เฟส 2 (ยอดค้าง) — ยังไม่ได้รัน console_finance_phase2.sql ก็ใช้หน้าไล่ statement ได้ตามเดิม
+  try{
+    const [mk,dd,fl]=await Promise.all([fetchAll('fin_doc_marks','*'),fetchAll('fin_advance_deductions','*'),fetchAll('fin_party_flows','txn_id,txn_date,alloc_id,target_type,amount,debtor,creditor')]);
+    Object.assign(S,{marks:mk,deds:dd.map(d=>({...d,amount:+d.amount})),flows:fl.map(f=>({...f,amount:+f.amount})),phase2:true});
+  }catch(e){Object.assign(S,{marks:[],deds:[],flows:[],phase2:false});}
+  try{const {data,error}=await sb.from('console_ui_settings').select('value,updated_at').eq('key','fin_snapshot');if(error)throw error;S.snap=(data&&data[0]&&data[0].value)||null;S.snapErr='';}
+  catch(e){S.snap=null;S.snapErr=e.message||String(e);}
   rebuildOpen();
   if(!S.cur||!S.accounts.find(a=>a.id===S.cur))S.cur=(S.accounts[0]||{}).id;
   render();
@@ -646,9 +766,15 @@ function accBalance(a){
   return {sys,bank,count:L.length,done:L.filter(t=>t.status==='confirmed'||t.status==='personal').length};
 }
 // ---------- render ----------
-function render(){renderTop();renderAcc();renderParty();renderMain();}
+function render(){
+  $('v-stmt').style.display=S.view==='stmt'?'':'none';$('v-due').style.display=S.view==='due'?'':'none';$('moSeg').style.display=S.view==='stmt'?'':'none';
+  [...$('viewNav').children].forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
+  if(S.view==='due'){renderTop();renderDue();return;}
+  renderTop();renderAcc();renderParty();renderMain();
+}
+function setView(v){S.view=v;if(v==='due'&&S.co==='owner')S.co='all';render();window.scrollTo(0,0);}
 function renderTop(){
-  $('coSeg').innerHTML=[['all','ทุกบัญชี'],...S.companies.map(c=>[c.id,c.short_name||c.name]),['owner','ส่วนตัว']].map(([k,l])=>`<button class="${S.co===k?'on':''}" onclick="S.co='${k}';render()">${esc(l)}</button>`).join('');
+  $('coSeg').innerHTML=[['all',S.view==='due'?'รวมทุกบริษัท':'ทุกบัญชี'],...S.companies.map(c=>[c.id,c.short_name||c.name]),...(S.view==='due'?[]:[['owner','ส่วนตัว']])].map(([k,l])=>`<button class="${S.co===k?'on':''}" onclick="S.co='${k}';render()">${esc(l)}</button>`).join('');
   const L=S.txns.filter(t=>t.account_id===S.cur);const months=[...new Set(L.map(t=>t.txn_date.slice(0,7)))].sort();
   if(!S.month||(months.length&&!months.includes(S.month)&&S.month!=='all'))S.month=months.length?months[months.length-1]:'all';
   const th=m=>{const [y,mo]=m.split('-');return ['','ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'][+mo]+' '+String(+y+543).slice(2);};
@@ -660,7 +786,7 @@ function renderAcc(){
     return `<div class="acc ${a.id===S.cur?'on':''}" onclick="pickAcc('${a.id}')">
     <div class="n">${esc(a.name)} <span class="tag ${a.owner_type==='owner'?'t-own':'t-co'}">${a.owner_type==='owner'?'เจ้าของ':'บริษัท'}</span></div>
     <div class="b"><span>${a.last4?'xxx'+esc(a.last4):'<span style="color:var(--warn)">ยังไม่ใส่เลขท้าย</span>'}</span><span class="mono">${!b.count?'ยังไม่นำเข้า':(b.sys!==null?'฿'+fmt(b.sys)+(b.bank!==null?(ok?' <span class="okmark">✓</span>':' <span class="badmark" title="ไม่ตรงกับยอดธนาคาร ฿'+fmt(b.bank)+'">≠</span>'):''):(b.bank!==null?'ธนาคาร ฿'+fmt(b.bank):''))}</span></div>
-    ${b.count?`<div class="b"><span>${b.done}/${b.count} บรรทัด</span>${b.sys===null?'<span style="color:var(--warn)">ยังไม่ตั้งยอดยกมา</span>':''}</div><div class="bar"><i style="width:${Math.round(b.done/b.count*100)}%"></i></div>`:''}</div>`;}).join('');
+    ${b.count?`<div class="b"><span>${b.done}/${b.count} บรรทัด</span>${b.sys===null&&a.kind!=='cash'?'<span style="color:var(--warn)">ยังไม่ตั้งยอดยกมา</span>':''}</div><div class="bar"><i style="width:${Math.round(b.done/b.count*100)}%"></i></div>`:''}</div>`;}).join('');
 }
 function renderParty(){
   const net=netParties(S.party);
@@ -714,8 +840,20 @@ function pickAcc(id){S.cur=id;S.month=null;S.tab='todo';S.sel=null;render();}
 // ---------- save ----------
 function cleanAllocs(al){return al.filter(a=>+a.amount>0).map(a=>({company_id:a.company_id||'',target_type:a.target_type,target_id:a.target_id||'',target_label:a.target_label||'',job_id:a.job_id||'',amount:round2(a.amount),wht_amount:round2(a.wht_amount||0),category:a.category||'',note:a.note||''}));}
 async function saveTxn(t,type,status,allocs,note,pair,rule){
+  const before=S.allocs.filter(a=>a.txn_id===t.id);
   const {error}=await sb.rpc('fin_save_txn',{p_txn_id:t.id,p_type:type,p_status:status,p_allocs:cleanAllocs(allocs),p_note:note||null,p_pair_txn_id:pair||null,p_rule:rule||null,p_actor:ACTOR});
   if(error)throw error;
+  await syncDocPaid(before.concat(allocs||[]));
+}
+// เฟส 2: จับคู่เงินครบ → ใบขาย/บิลซื้อใน console ขึ้น "ชำระแล้ว" อัตโนมัติ (ยกเลิกจับคู่ → คืนสถานะเดิม)
+async function syncDocPaid(allocs){
+  const seen=new Set(),refs=[];
+  (allocs||[]).forEach(a=>{if(!['sales_invoice','purchase_invoice'].includes(a.target_type)||!a.target_id)return;const k=a.target_type+'|'+a.target_id;if(seen.has(k))return;seen.add(k);refs.push({type:a.target_type,id:a.target_id});});
+  if(!refs.length||!S.phase2)return;
+  try{const {data,error}=await sb.rpc('fin_sync_doc_paid',{p_refs:refs,p_actor:ACTOR});if(error)throw error;
+    const n=(data||[]).filter(x=>x.set==='paid').length,m=(data||[]).length-n;
+    if(n||m)toast((n?`ตั้ง "ชำระแล้ว" ใน console ${n} ใบ`:'')+(n&&m?' · ':'')+(m?`คืนสถานะเดิม ${m} ใบ`:''));}
+  catch(e){console.warn('fin_sync_doc_paid',e);if(/fin_sync_doc_paid|function/i.test(e.message||''))S.phase2=false;}
 }
 async function quickConfirm(id){
   const x=VIEW.find(v=>v.t.id===id);if(!x)return;
@@ -747,7 +885,7 @@ function openD(id){
 function closeD(){document.body.classList.remove('d-open');S.sel=null;S.draft=null;renderRows();}
 function onTypeChange(){
   const d=S.draft;d.type=$('dType').value;const acc=accOf(d.t.account_id);
-  const def={rcv:'sales_invoice',tech:'tech_payout',sup:'purchase_invoice',expense:'expense',own:'owner',ic:'intercompany',transfer:'pair',pair:'pair',fee:'expense',interest:'expense',tax:'expense',loan:'other',refund:'other',personal:'personal',unk:'other'}[d.type];
+  const def={rcv:'sales_invoice',tech:'tech_payout',sup:'purchase_invoice',expense:'expense',own:'owner',ic:'intercompany',transfer:'pair',pair:'pair',fee:'expense',interest:'expense',tax:'expense',loan:'other',refund:'other',advance:'tech_advance',personal:'personal',unk:'other'}[d.type];
   if(d.allocs.length<=1){d.allocs=[{company_id:acc.company_id||'',target_type:def,target_id:'',target_label:'',job_id:'',amount:d.t.amount,wht_amount:0,category:d.type==='fee'?'ค่าธรรมเนียมธนาคาร':(d.type==='interest'?'ดอกเบี้ยรับ':(d.type==='tax'?'ภาษี':'')),note:''}];}
   drawAl();
 }
@@ -767,15 +905,16 @@ function drawAl(){
     return `<div class="al">
       <select class="inp" onchange="setAl(${k},'target_type',this.value)">${Object.entries(TARGETS).map(([tk,tl])=>`<option value="${tk}" ${tk===a.target_type?'selected':''}>${tl}</option>`).join('')}</select>
       ${docT?`<input class="inp" list="${listId}" placeholder="พิมพ์เลขเอกสาร / ชื่อ แล้วเลือก" value="${esc(a.target_label)}" onchange="pickCand(${k},this.value)"><datalist id="${listId}">${cl.slice(0,400).map(c=>`<option value="${esc(c.label)}">ค้าง ฿${fmt(c.open)}</option>`).join('')}</datalist>`
+        :(a.target_type==='tech_advance'?`<input class="inp" list="dlteam" placeholder="ชื่อทีมช่าง (ตรงกับหน้าจ่ายช่าง)" value="${esc(a.target_id)}" oninput="setAl(${k},'target_id',this.value.trim(),1);setAl(${k},'target_label',this.value.trim(),1)">`
         :(a.target_type==='job'?`<input class="inp" placeholder="เลขงาน เช่น PR441230" value="${esc(a.job_id)}" oninput="setAl(${k},'job_id',this.value);setAl(${k},'target_label',this.value,1)">`
         :(['expense','other','personal'].includes(a.target_type)?`<input class="inp" list="dlcat" placeholder="หมวด / รายละเอียด" value="${esc(a.category||a.target_label)}" oninput="setAl(${k},'category',this.value,1);setAl(${k},'target_label',this.value,1)">`
-        :`<input class="inp" placeholder="รายละเอียด (ไม่บังคับ)" value="${esc(a.target_label)}" oninput="setAl(${k},'target_label',this.value,1)">`))}
+        :`<input class="inp" placeholder="รายละเอียด (ไม่บังคับ)" value="${esc(a.target_label)}" oninput="setAl(${k},'target_label',this.value,1)">`)))}
       <button class="x" title="ลบบรรทัด" onclick="S.draft.allocs.splice(${k},1);drawAl()">×</button>
       <div class="row2">
         <select class="inp" onchange="setAl(${k},'company_id',this.value)" ${['personal','pair'].includes(a.target_type)?'':''}>${coOpts(a.company_id)}</select>
         <input class="inp num mono" title="ยอดเงิน" value="${a.amount}" oninput="setAl(${k},'amount',parseNum(this.value)||0,1)">
         ${a.target_type==='sales_invoice'?`<input class="inp num mono" title="หัก ณ ที่จ่ายที่ลูกค้าหัก" placeholder="หัก ณ ที่จ่าย" value="${a.wht_amount||''}" oninput="setAl(${k},'wht_amount',parseNum(this.value)||0,1)">`:'<span></span>'}
-      </div></div>`;}).join('')+`<datalist id="dlcat">${EXP_CATS.map(c=>`<option value="${c}">`).join('')}</datalist>`;
+      </div></div>`;}).join('')+`<datalist id="dlcat">${EXP_CATS.map(c=>`<option value="${c}">`).join('')}</datalist><datalist id="dlteam">${teamList().map(t=>`<option value="${esc(t)}">`).join('')}</datalist>`;
   drawTot();
 }
 function setAl(k,f,v,quiet){S.draft.allocs[k][f]=v;if(f==='target_type'){Object.assign(S.draft.allocs[k],{target_id:'',target_label:'',wht_amount:0});drawAl();return;}if(!quiet)drawAl();else drawTot();}
@@ -797,7 +936,8 @@ function drawTot(){
   const missingDoc=d.allocs.some(a=>['sales_invoice','tech_payout','purchase_invoice'].includes(a.target_type)&&!a.target_id);
   if(missingDoc)eff.push('<span class="lo">• ยังไม่ได้เลือกเอกสารบางบรรทัด (พิมพ์แล้วเลือกจากรายการ)</span>');
   d.allocs.forEach(a=>{const amt='฿'+fmt(a.amount);const co=a.company_id;
-    if(['tech_payout','purchase_invoice','job','expense','other'].includes(a.target_type)){
+    if(['tech_payout','tech_advance','purchase_invoice','job','expense','other'].includes(a.target_type)){
+      if(a.target_type==='tech_advance')eff.push(a.target_id?`• ${esc(a.target_id)} เบิกล่วงหน้า ${amt} → หักในงวดจ่ายช่างครั้งถัดไป (ขึ้นในหน้าจ่ายช่างของ console)`:'<span class="lo">• ใส่ชื่อทีมช่าง</span>');
       if(a.target_type==='tech_payout')eff.push(`• งวดจ่ายช่าง → จับคู่กับเงินจริง ${amt} (ค่าแรงของงานในงวดใช้ยอดจ่ายจริง)`);
       if(a.target_type==='purchase_invoice')eff.push(`• บิลซื้อ → จับคู่กับเงินจริง ${amt}`);
       if(!co)eff.push('<span class="lo">• เลือกบริษัทที่รับผิดชอบยอดนี้</span>');
@@ -815,7 +955,7 @@ function drawTot(){
 }
 function ruleFromDraft(){
   if(!$('dRule').checked)return null;const p=$('dRulePat').value.trim();if(!p)return null;const d=S.draft,a=d.allocs[0]||{};
-  const hint=a.target_type==='tech_payout'?((S.payouts.find(x=>x.id===a.target_id)||{}).team||''):(a.target_type==='sales_invoice'?((S.sales.find(x=>x.id===a.target_id)||{}).customer_name||''):(a.target_type==='purchase_invoice'?((S.purchases.find(x=>x.id===a.target_id)||{}).supplier_name||''):''));
+  const hint=a.target_type==='tech_advance'?(a.target_id||''):a.target_type==='tech_payout'?((S.payouts.find(x=>x.id===a.target_id)||{}).team||''):(a.target_type==='sales_invoice'?((S.sales.find(x=>x.id===a.target_id)||{}).customer_name||''):(a.target_type==='purchase_invoice'?((S.purchases.find(x=>x.id===a.target_id)||{}).supplier_name||''):''));
   return {account_id:'',pattern:p,direction:d.t.direction,txn_type:d.type,target_type:a.target_type,hint,company_id:a.company_id||'',category:a.category||''};
 }
 async function saveD(status){
@@ -823,8 +963,9 @@ async function saveD(status){
   if(status==='confirmed'){
     const s=round2(d.allocs.reduce((x,a)=>x+(+a.amount||0),0));
     if(Math.abs(s-d.t.amount)>0.005){alert('ยอดจัดสรรต้องเท่ากับยอดเงินก่อนยืนยัน (กด "รอตรวจ" ถ้ายังไม่ครบ)');return;}
+    if(d.allocs.some(a=>a.target_type==='tech_advance'&&!a.target_id)){alert('ใส่ชื่อทีมช่างที่เบิก');return;}
     if(d.allocs.some(a=>['sales_invoice','tech_payout','purchase_invoice'].includes(a.target_type)&&!a.target_id)){alert('ยังไม่ได้เลือกเอกสารบางบรรทัด');return;}
-    if(d.allocs.some(a=>['tech_payout','purchase_invoice','job','expense','other','sales_invoice','owner','intercompany'].includes(a.target_type)&&!a.company_id)){alert('เลือกบริษัทให้ทุกบรรทัดก่อน');return;}
+    if(d.allocs.some(a=>['tech_payout','tech_advance','purchase_invoice','job','expense','other','sales_invoice','owner','intercompany'].includes(a.target_type)&&!a.company_id)){alert('เลือกบริษัทให้ทุกบรรทัดก่อน');return;}
   }
   const sumA=round2(d.allocs.reduce((x,a)=>x+(+a.amount||0),0));
   if(status==='pending'&&sumA>d.t.amount+0.005){alert('ยอดจัดสรรเกินยอดเงิน — แก้ก่อนบันทึก');return;}
@@ -839,7 +980,7 @@ async function savePersonal(){
 }
 async function voidD(){
   const r=prompt('เหตุผลที่กลับรายการ (เช่น นำเข้าผิดบัญชี)');if(!r)return;
-  try{const {error}=await sb.rpc('fin_void_txn',{p_txn_id:S.draft.t.id,p_reason:r,p_actor:ACTOR});if(error)throw error;toast('กลับรายการแล้ว');closeD();await loadAll();}catch(e){alert('ไม่สำเร็จ: '+(e.message||e));}
+  try{const before=S.allocs.filter(a=>a.txn_id===S.draft.t.id);const {error}=await sb.rpc('fin_void_txn',{p_txn_id:S.draft.t.id,p_reason:r,p_actor:ACTOR});if(error)throw error;await syncDocPaid(before);toast('กลับรายการแล้ว');closeD();await loadAll();}catch(e){alert('ไม่สำเร็จ: '+(e.message||e));}
 }
 // ---------- import ----------
 let IMP=null;
@@ -940,6 +1081,234 @@ async function doImport(){
     closeM('mImp');toast(`นำเข้าแล้ว ${data.new} บรรทัด · ข้ามที่ซ้ำ ${data.dup}`);S.month=null;S.tab='todo';await loadAll();
   }catch(e){alert('นำเข้าไม่สำเร็จ: '+(e.message||e));}
 }
+// ---------- เฟส 2: หน้า "ยอดค้าง" ----------
+const TH_MON_N=['','ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+function thd(d){const m=String(d||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?`${+m[3]} ${TH_MON_N[+m[2]]} ${String(+m[1]+543).slice(2)}`:'–';}
+function todayLocal(){const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10);}
+function coChip(co){if(!co)return '<span class="chip c-bad" title="จับชื่อบริษัทในเอกสารไม่ได้">? บริษัท</span>';const i=S.companies.findIndex(c=>c.id===co);return `<span class="chip ${i===1?'c-ok':'c-blue'}">${esc(coName(co))}</span>`;}
+function teamList(){const s=new Set();S.payouts.forEach(p=>p.team&&s.add(p.team));S.allocs.forEach(a=>a.target_type==='tech_advance'&&a.target_id&&s.add(a.target_id));((S.snap||{}).owe||[]).forEach(o=>o.team&&s.add(o.team));return [...s].sort((a,b)=>a.localeCompare(b,'th'));}
+const AGE_BK=[['ยังไม่ถึงกำหนด','#9aa3b2'],['เกิน 1–30 วัน','#c26a00'],['เกิน 31–60 วัน','#d9480f'],['เกิน 60 วัน','#d92d30']];
+const DUE_ST={open:['c-bad','ค้าง'],part:['c-warn','รับ/จ่ายบางส่วน'],done:['c-ok','ครบแล้ว'],untraced:['c-gray','ยังไม่ได้ไล่'],pre:['c-gray','ปิดก่อนเริ่มระบบ']};
+function dueCalc(){
+  S.dueR=buildDue({accounts:S.accounts,txns:S.txns,allocs:S.allocs,sales:S.sales,purchases:S.purchases,payouts:S.payouts,marks:S.marks,deds:S.deds,flows:S.flows,today:todayLocal()});
+  return S.dueR;
+}
+function renderDue(){
+  const el=$('v-due');
+  if(!S.phase2){el.innerHTML=`<div class="card"><div class="empty">ยังไม่ได้รันไฟล์ <b>console_finance_phase2.sql</b> ใน Supabase SQL Editor<div class="desc">รันแล้วกดรีเฟรชหน้านี้</div></div></div>`;return;}
+  const R=dueCalc(),T=dueTotals(R,S.co,S.snap);
+  // แถบสถานะการไล่ต่อบัญชี
+  const accs=S.accounts.filter(a=>a.active&&(a.kind||'bank')==='bank');
+  const cov=accs.map(a=>{const L=S.txns.filter(t=>t.account_id===a.id&&t.status!=='void');if(!L.length)return `<span class="m"><i class="dot" style="background:var(--bad)"></i>${esc(a.name)} ยังไม่นำเข้า</span>`;
+    const left=L.filter(t=>t.status==='new'||t.status==='pending').length,last=L[L.length-1].txn_date;
+    return `<span class="m"><i class="dot" style="background:${left?'var(--warn)':'var(--ok)'}"></i>${esc(a.name)} ถึง ${thd(last)}${left?` · เหลือ ${left} บรรทัด`:''}</span>`;}).join('');
+  const snapTxt=S.snap?`สรุปงานจาก console ${thd(String(S.snap.at||'').slice(0,10))} ${String(S.snap.at||'').slice(11,16)}`:'ยังไม่มีสรุปงานจาก console (เปิด console ค้างไว้ 1–2 นาที แล้วรีเฟรช)';
+  const icTxt=S.co==='all'?'ตัดกันในรายงานรวม':(T.ic>=0?'บริษัทอื่นค้างเรา':'เราค้างบริษัทอื่น');
+  const K=[['ar','ลูกค้าค้างจ่าย',T.ar,'v-in',`${T.arN} ใบ · เกินกำหนด ฿${fmt(T.arOver)}`],
+    ['ap','เราค้างจ่าย',T.ap,'v-out',T.apEst===null?'ค่าช่างรอจ่าย: รอสรุปจาก console':`+ ค่าช่างรอจ่าย (ประมาณ) ฿${fmt(T.apEst)}`],
+    ['own',T.own<0?'เจ้าของค้างบริษัท':'บริษัทค้างเจ้าของ',Math.abs(T.own),'v-own',T.own<0?'เจ้าของรับเงินบริษัทไว้มากกว่าที่สำรองจ่าย':'สำรองจ่าย − คืน/รับแทนแล้ว'],
+    ['ic','ระหว่างบริษัท',Math.abs(T.ic),'v-ic',icTxt],
+    ['adv','ช่างเบิกค้าง',T.adv,'',`${T.advN} ทีม ยังหักไม่ครบ`]];
+  el.innerHTML=`<div class="cover"><b>⚠ ตัวเลขนับจากเงินที่ไล่แล้วเท่านั้น</b>${cov}<span class="m" style="color:var(--ink2)">${esc(snapTxt)}</span></div>
+   <div class="kpis">${K.map(([k,l,v,c,sub])=>`<div class="kpi ${S.dueView===k?'on':''}" onclick="S.dueView='${k}';S.dueTab='open';renderDue()"><div class="l">${l}</div><div class="v ${c} mono">฿${fmt(v)}</div><div class="s">${esc(sub)}</div></div>`).join('')}</div>
+   <div id="dueBody"></div>`;
+  ({ar:dueAR,ap:dueAP,own:dueOwn,ic:dueIC,adv:dueAdv})[S.dueView](R,T);
+}
+const okCo=c=>S.co==='all'||c===S.co;
+function dueTabs(L,labels){
+  const n=k=>L.filter(r=>k==='open'?(r.state==='open'||r.state==='part'):k==='done'?(r.state==='done'||r.state==='pre'):r.state===k).length;
+  return `<div class="tabs" style="border-top:0;padding-bottom:8px">${labels.map(([k,l])=>`<button class="${S.dueTab===k?'on':''}" onclick="S.dueTab='${k}';renderDue()">${l}<span class="c">${n(k)}</span></button>`).join('')}</div>`;
+}
+function dueFilter(L){const k=S.dueTab;return L.filter(r=>k==='open'?(r.state==='open'||r.state==='part'):k==='done'?(r.state==='done'||r.state==='pre'):r.state===k);}
+function docNoOf(r){const d=r.doc;return r.type==='sales_invoice'?(d.doc_no||d.sales_invoice_no||d.id):(d.purchase_no||d.id);}
+function dueDocRow(r,sub){
+  const st=DUE_ST[r.state]||['c-gray',r.state];const isS=r.type==='sales_invoice';
+  const flag=r.consolePaid&&(r.state==='open'||r.state==='part')?` <span class="chip c-blue" title="ในหน้าเอกสารของ console ตั้ง 'ชำระแล้ว' ไว้ แต่ยังไม่ได้จับคู่กับเงินใน statement">console: ชำระแล้ว</span>`:'';
+  const act=(r.state==='open'||r.state==='part')?`<button class="btn sm" onclick="openPay('${r.type}','${esc(r.id)}')">${isS?'รับเงิน':'จ่ายเงิน'}</button>`
+    :r.state==='untraced'?`<button class="btn sm" title="เงินของใบนี้เข้า/ออกก่อนช่วงที่ไล่ statement (นอกระบบ)" onclick="setMark('${r.type}','${esc(r.id)}','pre_settled',true)">ปิดก่อนเริ่มระบบ</button>`
+    :r.preMark?`<button class="btn sm ghost" onclick="setMark('${r.type}','${esc(r.id)}','pre_settled',false)">ยกเลิกปิด</button>`:'';
+  const lines=r.lines.length?`<div class="why">${r.lines.map(l=>`${thd(l.date)} ฿${fmt(l.amount)}${l.wht?` +หัก ${fmt(l.wht)}`:''}${l.status!=='confirmed'?' (รอตรวจ)':''}`).join(' · ')}</div>`:'';
+  const sub2=isS?(r.doc.doc_type==='invoice'?'ใบแจ้งหนี้':'ใบกำกับ'):'บิลซื้อ';
+  return `<tr class="${sub?'sub':''}"><td ${sub?'style="padding-left:26px"':''}>${esc(docNoOf(r))} <span class="desc">${sub2}</span>${sub?'':`<div class="desc">${esc(isS?r.doc.customer_name||'':r.doc.supplier_name||'')} ${coChip(r.co)}</div>`}${lines}</td>
+    <td class="age${r.state==='open'||r.state==='part'?r.bucket:0}">${thd(r.due)}${(r.state==='open'||r.state==='part')&&r.age>0?`<div class="why">เกิน ${r.age} วัน</div>`:''}</td>
+    <td class="tr mono">${fmt(r.total)}</td><td class="tr mono">${r.rcv?fmt(r.rcv):'–'}</td>${isS?`<td class="tr mono">${r.wht?fmt(r.wht):'–'}</td>`:''}
+    <td class="tr mono"><b>${r.state==='untraced'?'<span class="why">?</span>':fmt(Math.max(0,r.out))}</b></td><td><span class="chip ${st[0]}">${st[1]}</span>${flag}</td><td>${act}</td></tr>`;
+}
+function dueAR(R,T){
+  const L=R.ar.filter(r=>okCo(r.co)),V=dueFilter(L).sort((a,b)=>String(a.due).localeCompare(String(b.due)));
+  const tot=T.ar||1;
+  let rows='';
+  if(S.dueTab==='open'){
+    const g={};V.forEach(r=>{const k=(r.doc.customer_name||'(ไม่มีชื่อลูกค้า)')+'|'+(r.co||'');(g[k]=g[k]||[]).push(r);});
+    Object.entries(g).sort((a,b)=>b[1].reduce((s,r)=>s+r.out,0)-a[1].reduce((s,r)=>s+r.out,0)).forEach(([k,list])=>{
+      const op=S.dueOpen.has(k),out=list.reduce((s,r)=>s+r.out,0),worst=Math.max(...list.map(r=>r.bucket));
+      rows+=`<tr class="grp" onclick="dueToggle(${esc(JSON.stringify(k))})"><td>${op?'▾':'▸'} ${esc(k.split('|')[0])} ${coChip(list[0].co)}<div class="desc">${list.length} ใบ</div></td><td class="age${worst}">${worst?AGE_BK[worst][0]:''}</td>
+        <td class="tr mono">${fmt(list.reduce((s,r)=>s+r.total,0))}</td><td class="tr mono">${fmt(list.reduce((s,r)=>s+r.rcv,0))}</td><td class="tr mono">${fmt(list.reduce((s,r)=>s+r.wht,0))}</td><td class="tr mono"><b>${fmt(out)}</b></td><td></td><td></td></tr>`;
+      if(op)list.forEach(r=>rows+=dueDocRow(r,true));
+    });
+  }else V.forEach(r=>rows+=dueDocRow(r,false));
+  const snapL=S.snap&&S.snap.unbilled?S.snap.unbilled.filter(x=>S.co==='all'||!x.co||x.co===S.co):null;
+  const whtL=R.ar.filter(r=>r.wht>0&&okCo(r.co)).sort((a,b)=>Number(a.whtCert)-Number(b.whtCert)||String(a.date).localeCompare(String(b.date)));
+  $('dueBody').innerHTML=`<div class="dgrid"><div class="card">
+    <div class="card-h"><h2>ลูกหนี้ — ลูกค้าค้างจ่าย</h2><span class="sub">ใบกำกับภาษี (ใบแจ้งหนี้นับเฉพาะงานที่ยังไม่มีใบกำกับ) ลบเงินที่จับคู่แล้ว · อายุนับจากวันครบกำหนด</span></div>
+    ${S.dueTab==='open'?`<div style="padding:10px 14px 0"><div class="agebar">${T.buckets.map((v,i)=>`<i style="width:${v/tot*100}%;background:${AGE_BK[i][1]}"></i>`).join('')}</div><div class="legend">${T.buckets.map((v,i)=>`<span><i class="dot" style="background:${AGE_BK[i][1]}"></i> ${AGE_BK[i][0]} <b class="mono">฿${fmt(v)}</b></span>`).join('')}</div></div>`:''}
+    ${dueTabs(L,[['open','ค้าง'],['untraced','ยังไม่ได้ไล่'],['done','รับครบ / ปิดแล้ว']])}
+    ${S.dueTab==='untraced'?'<div class="note" style="border-top:0">ใบที่ออกก่อนวันแรกของ statement ที่ไล่ และยังไม่ได้ตั้ง "ชำระแล้ว" ใน console — ไม่นับเป็นยอดค้าง จนกว่าจะไล่ statement ย้อนหลัง หรือกด "ปิดก่อนเริ่มระบบ"</div>':''}
+    <div style="overflow-x:auto"><table><thead><tr><th>ลูกค้า / เอกสาร</th><th>ครบกำหนด</th><th class="tr">ยอดใบ</th><th class="tr">รับแล้ว</th><th class="tr">หัก ณ ที่จ่าย</th><th class="tr">คงค้าง</th><th>สถานะ</th><th></th></tr></thead>
+    <tbody>${rows||'<tr><td colspan="8" class="empty">ไม่มีรายการ</td></tr>'}</tbody></table></div></div>
+   <div class="side">
+    <div class="card"><div class="card-h"><h2 style="font-size:14px">งานเสร็จแต่ยังไม่วางบิล</h2></div>
+      ${snapL===null?'<div class="r desc">รอสรุปจาก console</div>':(snapL.length?snapL.slice(0,40).map(u=>`<div class="r"><span>${esc(u.pr)} <span class="desc">${esc(u.cust)}${u.branch?' · '+esc(u.branch):''} · เสร็จ ${thd(u.done)}</span></span><b class="mono">${u.amt?'฿'+fmt(u.amt):'<span class="why">ไม่มีใบเสนอราคา</span>'}</b></div>`).join('')+(snapL.length>40?`<div class="r desc">… อีก ${snapL.length-40} งาน</div>`:'')+`<div class="r"><b>รวม ${snapL.length} งาน</b><b class="mono">฿${fmt(T.unbilled)}</b></div>`:'<div class="r desc">ไม่มี</div>')}
+      <div class="note">ยอดตามใบเสนอราคา · เงื่อนไขเดียวกับหน้าเคลียร์ยอดใน console</div></div>
+    <div class="card"><div class="card-h"><h2 style="font-size:14px">หนังสือรับรองหัก ณ ที่จ่าย (50 ทวิ)</h2></div>
+      ${whtL.length?whtL.map(r=>`<div class="r"><label style="cursor:pointer"><input type="checkbox" ${r.whtCert?'checked':''} onchange="setMark('sales_invoice','${esc(r.id)}','wht_cert',this.checked)"> ${esc(docNoOf(r))}<div class="desc">${esc(r.doc.customer_name||'')}</div></label><b class="mono">฿${fmt(r.wht)}</b></div>`).join(''):'<div class="r desc">ยังไม่มีใบที่ลูกค้าหัก ณ ที่จ่าย</div>'}
+      <div class="note">ติ๊กเมื่อได้ใบ 50 ทวิ จากลูกค้าแล้ว (ใช้เครดิตภาษีปลายปี)</div></div>
+   </div></div>`;
+}
+function dueAP(R,T){
+  const L=R.ap.filter(r=>okCo(r.co)),V=dueFilter(L).sort((a,b)=>String(a.due).localeCompare(String(b.due)));
+  const owe=S.snap&&S.snap.owe?S.snap.owe.filter(x=>S.co==='all'||!x.co||x.co===S.co):null;
+  const byTeam={};(owe||[]).forEach(o=>{const t=byTeam[o.team]||(byTeam[o.team]={n:0,amt:0});t.n++;t.amt=round2(t.amt+o.amt);});
+  const pu=R.payUnmatched.filter(x=>okCo(x.co));
+  $('dueBody').innerHTML=`<div class="dgrid"><div class="card">
+    <div class="card-h"><h2>เจ้าหนี้ — บิลซื้อที่ยังไม่จ่าย</h2><span class="sub">บิลซื้อ ลบเงินออกที่จับคู่แล้ว · ไม่มีวันครบกำหนดในระบบ จึงนับอายุจากวันที่บิล</span></div>
+    ${dueTabs(L,[['open','ค้างจ่าย'],['untraced','ยังไม่ได้ไล่'],['done','จ่ายครบ / ปิดแล้ว']])}
+    <div style="overflow-x:auto"><table><thead><tr><th>ผู้ขาย / บิล</th><th>วันที่บิล</th><th class="tr">ยอดบิล</th><th class="tr">จ่ายแล้ว</th><th class="tr">คงค้าง</th><th>สถานะ</th><th></th></tr></thead>
+    <tbody>${V.map(r=>dueDocRow(r,false)).join('')||'<tr><td colspan="7" class="empty">ไม่มีรายการ</td></tr>'}</tbody></table></div></div>
+   <div class="side">
+    <div class="card"><div class="card-h"><h2 style="font-size:14px">ค่าช่างรอจ่าย (ยังไม่เข้างวด)</h2></div>
+      ${owe===null?'<div class="r desc">รอสรุปจาก console</div>':(Object.keys(byTeam).length?Object.entries(byTeam).sort((a,b)=>b[1].amt-a[1].amt).map(([t,v])=>`<div class="r"><span>${esc(t)} <span class="desc">${v.n} งาน</span></span><b class="mono" style="color:var(--ink2)">฿${fmt(v.amt)}</b></div>`).join('')+`<div class="r"><b>รวม (ประมาณการ)</b><b class="mono">฿${fmt(T.apEst)}</b></div>`:'<div class="r desc">ไม่มีงานรอจ่ายช่าง</div>')}
+      <div class="note">ยอดตามเอกสาร/ราคากลาง ก่อนหัก 3% — ประมาณการ ยังไม่มีเอกสารจ่าย · จ่ายจริงที่หน้าจ่ายช่างใน console</div></div>
+    <div class="card"><div class="card-h"><h2 style="font-size:14px">จ่ายช่างแล้วในระบบ แต่ยังไม่เจอเงินออก</h2></div>
+      ${pu.length?pu.map(x=>`<div class="r"><span>${esc(x.p.team||'')} <span class="desc">${esc(x.p.doc_no||x.p.period_key||'')} · ${thd(x.p.paid_at)}</span></span><b class="mono">฿${fmt(x.open)}</b></div>`).join(''):'<div class="r desc">ไม่มี</div>'}
+      <div class="note">งวดจ่ายช่างหลังวันเริ่มไล่ ที่ยังไม่ได้จับคู่กับบรรทัดเงินออกในหน้าไล่ statement</div></div>
+   </div></div>`;
+}
+function accName(id){const a=accOf(id);return a?a.name:'';}
+function dueOwn(R){
+  const L=R.own.filter(o=>okCo(o.co));let run=0;
+  const rows=L.map(o=>{run=round2(run+o.adv-o.back);return `<tr><td>${thd(o.date)}</td><td>${esc(o.label||o.desc)}<div class="desc">${esc(o.desc)}</div></td><td><span class="chip ${accOf(o.acc)&&accOf(o.acc).owner_type==='owner'?'c-warn':'c-blue'}">${esc(accName(o.acc))}</span></td><td>${coChip(o.co)}</td><td class="tr mono">${o.adv?fmt(o.adv):'–'}</td><td class="tr mono" style="color:var(--ok)">${o.back?fmt(o.back):'–'}</td><td class="tr mono"><b>${fmt(run)}</b></td></tr>`;}).join('');
+  const sum=S.companies.filter(c=>okCo(c.id)).map(c=>{const r=R.own.filter(o=>o.co===c.id),a=round2(r.reduce((s,o)=>s+o.adv,0)),b=round2(r.reduce((s,o)=>s+o.back,0));
+    return `<div class="r"><b>${esc(c.short_name||c.name)}</b><span></span></div><div class="r"><span>สำรองจ่ายรวม</span><span class="mono">฿${fmt(a)}</span></div><div class="r"><span>คืน / เจ้าของรับแทน</span><span class="mono" style="color:var(--ok)">฿${fmt(b)}</span></div><div class="r"><span>${a-b<0?'เจ้าของค้างบริษัท':'บริษัทค้างเจ้าของ'}</span><b class="mono" style="color:var(--warn)">฿${fmt(Math.abs(a-b))}</b></div>`;}).join('<div style="height:8px;background:var(--bg)"></div>');
+  $('dueBody').innerHTML=`<div class="dgrid"><div class="card"><div class="card-h"><h2>บริษัทค้างเจ้าของ (เงินสำรองจ่าย)</h2><span class="sub">เกิดเองเมื่อยืนยันบรรทัดในบัญชีส่วนตัวที่จ่ายแทนบริษัท · บริษัทโอนคืน = ลดยอด</span></div>
+    <div style="overflow-x:auto"><table><thead><tr><th>วันที่</th><th>รายการ</th><th>บัญชี</th><th>บริษัท</th><th class="tr">สำรองจ่าย</th><th class="tr">คืน / เจ้าของรับแทน</th><th class="tr">บริษัทค้างสะสม</th></tr></thead><tbody>${rows||'<tr><td colspan="7" class="empty">ยังไม่มีรายการที่ยืนยันแล้ว</td></tr>'}</tbody></table></div></div>
+    <div class="side"><div class="card"><div class="card-h"><h2 style="font-size:14px">สรุปต่อบริษัท</h2></div>${sum}<div class="note">คืนเงินเจ้าของ: ในหน้าไล่ statement เลือกบรรทัดที่บริษัทโอนเข้าบัญชีส่วนตัว → ประเภท "เจ้าของ ↔ บริษัท"</div></div></div></div>`;
+}
+function dueIC(R,T){
+  const L=R.ic.filter(x=>S.co==='all'||x.debtor===S.co||x.creditor===S.co);
+  const rows=L.map(x=>`<tr><td>${thd(x.date)}</td><td>${esc(x.label||x.desc)}<div class="desc">${esc(x.desc)}</div></td><td><span class="chip c-gray">${esc(accName(x.acc))}</span></td><td><b>${esc(coName(x.debtor))}</b> ค้าง <b>${esc(coName(x.creditor))}</b></td><td class="tr mono">${fmt(x.amount)}</td></tr>`).join('');
+  $('dueBody').innerHTML=`<div class="dgrid"><div class="card"><div class="card-h"><h2>เงินระหว่างบริษัท</h2><span class="sub">เงินจริง 1 รายการ = ยอดคู่ 2 ฝั่ง · ไม่ใช่รายได้/ค่าใช้จ่าย · รายงานรวมตัดคู่นี้ทิ้ง</span></div>
+    <div style="overflow-x:auto"><table><thead><tr><th>วันที่</th><th>รายการ</th><th>บัญชี</th><th>เกิดยอด</th><th class="tr">ยอด</th></tr></thead><tbody>${rows||'<tr><td colspan="5" class="empty">ยังไม่มีรายการ</td></tr>'}</tbody></table></div></div>
+    <div class="side"><div class="card"><div class="card-h"><h2 style="font-size:14px">ยอดสุทธิ</h2></div>${T.icPairs.length?T.icPairs.map(n=>`<div class="r"><span>${esc(coName(n.debtor))} ค้าง ${esc(coName(n.creditor))}</span><b class="mono" style="color:var(--vio)">฿${fmt(n.amount)}</b></div>`).join(''):'<div class="r desc">ไม่มียอดค้าง</div>'}
+    <div class="note">เกิดจาก: โอนจากบัญชีบริษัทหนึ่งไปอีกบริษัท · จ่ายบิล/ค่าช่างของอีกบริษัท · รับเงินลูกค้าของอีกบริษัท</div></div></div></div>`;
+}
+function dueAdv(R){
+  const T2=R.advTeams.filter(t=>okCo(t.co));
+  const A=R.adv.filter(a=>okCo(a.co)),Dd=R.deds.filter(d=>okCo(d.company_id||null));
+  $('dueBody').innerHTML=`<div class="dgrid"><div>
+    <div class="card"><div class="card-h"><h2>ช่างเบิกล่วงหน้า</h2><span class="sub">ยอดคงเหลือจะขึ้นให้หักอัตโนมัติตอนกดจ่ายช่างใน console</span><span class="sp"></span><button class="btn sm pri" onclick="openAdvCash()">＋ บันทึกเบิกเงินสด</button></div>
+      <table><thead><tr><th>ทีม</th><th>บริษัท</th><th class="tr">เบิกรวม</th><th class="tr">หักแล้ว</th><th class="tr">คงเหลือต้องหัก</th></tr></thead><tbody>${T2.map(t=>`<tr><td><b>${esc(t.team)}</b></td><td>${coChip(t.co)}</td><td class="tr mono">${fmt(t.advanced)}</td><td class="tr mono">${t.deducted?fmt(t.deducted):'–'}</td><td class="tr mono"><b>${t.outstanding>0.005?fmt(t.outstanding):'หักครบ'}</b></td></tr>`).join('')||'<tr><td colspan="5" class="empty">ยังไม่มีเงินเบิก</td></tr>'}</tbody></table></div>
+    <div class="card" style="margin-top:14px"><div class="card-h"><h2 style="font-size:14px">ประวัติเบิก / หัก</h2></div>
+      <table><thead><tr><th>วันที่</th><th>ทีม</th><th>รายการ</th><th class="tr">เบิก</th><th class="tr">หัก</th></tr></thead><tbody>
+      ${A.map(a=>({d:a.date,h:`<td>${esc(a.team)}</td><td>${esc(a.note)}<div class="desc">${esc(accName(a.acc))}</div></td><td class="tr mono">${fmt(a.amount)}</td><td class="tr">–</td>`})).concat(Dd.map(d=>({d:String(d.created_at||'').slice(0,10),h:`<td>${esc(d.team)}</td><td>หักในงวดจ่าย ${esc(d.note||d.payout_id)}</td><td class="tr">–</td><td class="tr mono" style="color:var(--ok)">${fmt(d.amount)}</td>`}))).sort((a,b)=>String(a.d).localeCompare(String(b.d))).map(x=>`<tr><td>${thd(x.d)}</td>${x.h}</tr>`).join('')||'<tr><td colspan="5" class="empty">–</td></tr>'}
+      </tbody></table></div></div>
+    <div class="side"><div class="card"><div class="card-h"><h2 style="font-size:14px">บันทึกเงินเบิกยังไง</h2></div><div class="note" style="border-top:0;background:#fff">
+      • <b>โอนจากบัญชีที่ไล่ statement</b>: ในหน้าไล่ statement เลือกบรรทัดนั้น → ประเภท "ช่างเบิกล่วงหน้า" → ใส่ชื่อทีม<br>
+      • <b>ให้เงินสด</b>: กด "บันทึกเบิกเงินสด" (บันทึกเป็นเงินสดของเจ้าของ → บริษัทค้างเจ้าของด้วย)<br>
+      • ตอนจ่ายช่างใน console จะมีกล่อง "หักในงวดนี้" ติ๊กไว้ให้ทั้งก้อน แก้ยอดได้</div></div></div></div>`;
+}
+function dueToggle(k){S.dueOpen.has(k)?S.dueOpen.delete(k):S.dueOpen.add(k);renderDue();}
+async function setMark(type,id,mark,on){
+  if(mark==='pre_settled'&&on&&!confirm('ปิดใบนี้เป็น "รับ/จ่ายแล้วก่อนเริ่มระบบ"?\n(ใช้กับใบที่เงินเข้า/ออกก่อนช่วง statement ที่ไล่ · ไม่เปลี่ยนสถานะในหน้าเอกสารของ console)'))return renderDue();
+  try{const {error}=await sb.rpc('fin_set_mark',{p_doc_type:type,p_doc_id:id,p_mark:mark,p_on:!!on,p_note:null,p_actor:ACTOR});if(error)throw error;
+    S.marks=S.marks.filter(m=>!(m.doc_type===type&&m.doc_id===id&&m.mark===mark));if(on)S.marks.push({doc_type:type,doc_id:id,mark});
+    toast(on?'บันทึกแล้ว':'ยกเลิกแล้ว');renderDue();}
+  catch(e){alert('บันทึกไม่สำเร็จ: '+(e.message||e));renderDue();}
+}
+// ----- รับเงิน / จ่ายเงิน จากหน้ายอดค้าง (จับคู่กับบรรทัดใน statement หรือบันทึกเป็นเงินสด) -----
+let PAY=null;
+function txnRemain(t){return round2(t.amount-S.allocs.filter(a=>a.txn_id===t.id).reduce((s,a)=>s+(+a.amount||0),0));}
+function openPay(type,id){
+  const R=S.dueR||dueCalc(),r=(type==='sales_invoice'?R.ar:R.ap).find(x=>x.id===id);if(!r)return;
+  const isS=type==='sales_invoice',dir=isS?'in':'out';
+  const base=isS?(+r.doc.subtotal>0&&r.total>0?round2(+r.doc.subtotal*r.out/r.total):round2(r.out/1.07)):0;
+  const exp=r.out;
+  const cands=S.txns.filter(t=>t.direction===dir&&!['void','personal'].includes(t.status)&&txnRemain(t)>0.005).map(t=>{const a=accOf(t.account_id)||{},rem=txnRemain(t);
+    return {t,rem,score:(a.company_id===r.co?0:a.owner_type==='owner'?1:2)*1e9+Math.abs(rem-exp)*100+Math.abs(dueAge(r.date,t.txn_date))-(t.txn_date>=r.date?0:-5e6)};}).sort((a,b)=>a.score-b.score).slice(0,60);
+  PAY={type,id,r,isS,dir,base,cands};
+  $('mDueT').textContent=(isS?'รับเงิน · ':'จ่ายเงิน · ')+docNoOf(r);
+  $('mDueB').innerHTML=`<div class="sub">${esc(isS?r.doc.customer_name||'':r.doc.supplier_name||'')} · คงค้าง <b>฿${fmt(r.out)}</b></div>
+    <div class="lbl">${isS?'บรรทัดเงินเข้าใน statement':'บรรทัดเงินออกใน statement'}</div>
+    <select class="inp" id="pyTx" onchange="payTxChange()">${cands.map(c=>`<option value="${c.t.id}">${thd(c.t.txn_date)} · ${esc(accName(c.t.account_id))} · ฿${fmt(c.rem)}${c.rem<c.t.amount?` (เหลือจาก ฿${fmt(c.t.amount)})`:''} · ${esc(String(c.t.description||'').slice(0,40))}</option>`).join('')}<option value="cash">${isS?'รับเป็นเงินสด (เจ้าของรับไว้ ไม่ผ่านธนาคาร)':'จ่ายเงินสด (เจ้าของจ่ายเอง ไม่ผ่านธนาคาร)'}</option></select>
+    <div class="why">${cands.length?'เรียงจากบัญชีของบริษัทเดียวกัน + ยอดใกล้เคียงก่อน':'ไม่พบบรรทัดที่ยังจัดสรรไม่ครบ — นำเข้า statement ก่อน หรือเลือกเงินสด'}</div>
+    <div id="pyCash" style="display:none"><div class="lbl">วันที่</div><input class="inp" type="date" id="pyDate" value="${todayLocal()}"></div>
+    <div class="lbl">บริษัทเจ้าของเอกสาร</div><select class="inp" id="pyCo">${S.companies.map(c=>`<option value="${c.id}" ${c.id===r.co?'selected':''}>${esc(c.short_name||c.name)}</option>`).join('')}</select>
+    ${isS?`<div class="lbl">ลูกค้าหัก ณ ที่จ่าย</div><div style="display:flex;gap:8px"><select class="inp" id="pyWp" onchange="payWht()" style="width:180px"><option value="0">ไม่หัก</option><option value="1">1%</option><option value="3">3% (ค่าบริการ)</option><option value="x">ใส่ยอดเอง</option></select><input class="inp mono" id="pyWht" value="0.00" oninput="payCalc()" style="text-align:right"></div><div class="why">คิดจากยอดก่อน VAT ฿${fmt(base)}</div>`:''}
+    <div class="lbl">${isS?'ยอดที่เงินเข้าจริง':'ยอดที่จ่ายจริง'}</div><input class="inp mono" id="pyAmt" style="text-align:right" oninput="payCalc()">
+    <div class="calc" id="pyCalc"></div>
+    ${isS?`<label class="cbx"><input type="checkbox" id="pyCert"> ได้รับใบ 50 ทวิ แล้ว</label>`:''}
+    <div class="sub" style="margin-top:10px">จับคู่ครบ → ใบนี้ใน console ขึ้น "ชำระแล้ว" อัตโนมัติ (มีประวัติ) · ถ้าบรรทัดเงินยังจัดสรรไม่ครบ จะอยู่ในสถานะ "รอตรวจ" ในหน้าไล่ statement</div>
+    <div style="margin-top:14px;display:flex;gap:8px"><button class="btn ok" id="pySave" onclick="savePay()">บันทึก</button><button class="btn ghost" onclick="closeM('mDue')">ยกเลิก</button></div>`;
+  $('mDue').classList.add('open');
+  if(isS){const def=r.wht?0:3;$('pyWp').value=String(def);payWht(true);}
+  payTxChange();
+}
+function payWht(quiet){const p=$('pyWp').value;if(p!=='x')$('pyWht').value=round2(PAY.base*(+p||0)/100).toFixed(2);if(!quiet)payTxChange();}
+function payTxChange(){
+  const v=$('pyTx').value,cash=v==='cash';$('pyCash').style.display=cash?'':'none';
+  const wht=PAY.isS?(parseNum($('pyWht').value)||0):0,need=round2(PAY.r.out-wht);
+  const c=PAY.cands.find(x=>x.t.id===v);$('pyAmt').value=Math.max(0,cash?need:Math.min(need,c?c.rem:need)).toFixed(2);payCalc();
+}
+function payCalc(){
+  const wht=PAY.isS?(parseNum($('pyWht').value)||0):0,amt=parseNum($('pyAmt').value)||0,left=round2(PAY.r.out-wht-amt);
+  const c=PAY.cands.find(x=>x.t.id===$('pyTx').value);
+  $('pyCalc').innerHTML=`<div class="r"><span>คงค้างตามใบ</span><span class="mono">${fmt(PAY.r.out)}</span></div>${PAY.isS?`<div class="r"><span>หัก ณ ที่จ่าย</span><span class="mono">−${fmt(wht)}</span></div>`:''}<div class="r"><span>${PAY.isS?'เงินเข้าจริง':'จ่ายจริง'}</span><span class="mono">−${fmt(amt)}</span></div>
+    <div class="r b"><span>${Math.abs(left)<0.01?'✅ ปิดใบครบ':left>0?'ยังค้าง (บางส่วน)':'⚠ เกินยอดใบ'}</span><span class="mono">${fmt(left)}</span></div>${c&&amt>c.rem+0.005?`<div class="r" style="color:var(--bad)"><span>เกินยอดที่เหลือในบรรทัดนี้ (฿${fmt(c.rem)})</span></div>`:''}`;
+}
+async function savePay(){
+  const P=PAY;if(!P)return;const v=$('pyTx').value,cash=v==='cash',co=$('pyCo').value;
+  const wht=P.isS?round2(parseNum($('pyWht').value)||0):0,amt=round2(parseNum($('pyAmt').value)||0);
+  if(!(amt>0)&&!(wht>0)){alert('ใส่ยอด');return;}
+  if(amt+wht>P.r.out+0.5&&!confirm('ยอดรวมเกินยอดค้างของใบ — บันทึกต่อ?'))return;
+  if(!(amt>0)){alert('ยอดเงินต้องมากกว่า 0 (ถ้าลูกค้าหักอย่างเดียว ให้ใส่ยอดเงินเข้าด้วย)');return;}
+  const al={company_id:co,target_type:P.type,target_id:P.id,target_label:P.isS?docLabel(P.r.doc):purchaseLabel(P.r.doc),job_id:P.r.doc.job_id||'',amount:amt,wht_amount:wht,category:'',note:''};
+  $('pySave').disabled=true;
+  try{
+    if(cash){
+      const {data:id,error}=await sb.rpc('fin_add_cash_txn',{p_account_id:'acc-own-cash',p_date:$('pyDate').value||todayLocal(),p_direction:P.dir,p_amount:amt,p_description:(P.isS?'รับเงินสด ':'จ่ายเงินสด ')+docNoOf(P.r),p_actor:ACTOR});if(error)throw error;
+      await saveTxn({id,amount:amt},P.isS?'rcv':'sup','confirmed',[al],'','',null);
+    }else{
+      const c=P.cands.find(x=>x.t.id===v);if(!c)throw new Error('ไม่พบบรรทัดเงิน');
+      if(amt>c.rem+0.005)throw new Error('ยอดเกินที่เหลือในบรรทัดเงินนี้ (฿'+fmt(c.rem)+')');
+      const t=c.t,ex=S.allocs.filter(a=>a.txn_id===t.id).map(a=>({...a})),all=ex.concat([al]),sum=round2(all.reduce((s,a)=>s+(+a.amount||0),0));
+      const st=Math.abs(sum-t.amount)<0.005?'confirmed':'pending',ty=(t.txn_type&&t.txn_type!=='unk')?t.txn_type:(P.isS?'rcv':'sup');
+      await saveTxn(t,ty,st,all,t.note||'',t.pair_txn_id||'',null);
+    }
+    if(P.isS&&$('pyCert')&&$('pyCert').checked){try{await sb.rpc('fin_set_mark',{p_doc_type:'sales_invoice',p_doc_id:P.id,p_mark:'wht_cert',p_on:true,p_note:null,p_actor:ACTOR});}catch(e){}}
+    closeM('mDue');toast('บันทึกแล้ว');await loadAll();
+  }catch(e){alert('บันทึกไม่สำเร็จ: '+(e.message||e));}
+  finally{const b=$('pySave');if(b)b.disabled=false;}
+}
+function openAdvCash(){
+  $('mDueT').textContent='บันทึกช่างเบิกล่วงหน้า (เงินสด)';
+  $('mDueB').innerHTML=`<div class="lbl">ทีมช่าง</div><input class="inp" id="avTeam" list="dlteam2" placeholder="ชื่อทีม (ตรงกับหน้าจ่ายช่าง)"><datalist id="dlteam2">${teamList().map(t=>`<option value="${esc(t)}">`).join('')}</datalist>
+    <div class="lbl">บริษัทที่รับผิดชอบ (หักในงวดจ่ายของบริษัทนี้)</div><select class="inp" id="avCo">${S.companies.map(c=>`<option value="${c.id}">${esc(c.short_name||c.name)}</option>`).join('')}</select>
+    <div style="display:flex;gap:8px"><div style="flex:1"><div class="lbl">ยอด</div><input class="inp mono" id="avAmt" style="text-align:right"></div><div style="flex:1"><div class="lbl">วันที่</div><input class="inp" type="date" id="avDate" value="${todayLocal()}"></div></div>
+    <div class="lbl">โน้ต</div><input class="inp" id="avNote" placeholder="เช่น เบิกค่ารถ (ไลน์ 10/12)">
+    <div class="sub" style="margin-top:10px">บันทึกเป็นเงินออกจาก "ส่วนตัว · เงินสด" → บริษัทค้างเจ้าของตามยอดนี้ด้วย · ถ้าโอนจากบัญชีที่ไล่ statement ให้ไปเลือกบรรทัดนั้นในหน้าไล่ statement แทน (จะได้ไม่ซ้ำ)</div>
+    <div style="margin-top:14px;display:flex;gap:8px"><button class="btn ok" id="avSave" onclick="saveAdvCash()">บันทึก</button><button class="btn ghost" onclick="closeM('mDue')">ยกเลิก</button></div>`;
+  $('mDue').classList.add('open');
+}
+async function saveAdvCash(){
+  const team=$('avTeam').value.trim(),co=$('avCo').value,amt=round2(parseNum($('avAmt').value)||0),note=$('avNote').value.trim(),date=$('avDate').value||todayLocal();
+  if(!team){alert('ใส่ชื่อทีม');return;}if(!(amt>0)){alert('ใส่ยอด');return;}
+  $('avSave').disabled=true;
+  try{const {data:id,error}=await sb.rpc('fin_add_cash_txn',{p_account_id:'acc-own-cash',p_date:date,p_direction:'out',p_amount:amt,p_description:'ช่างเบิกล่วงหน้า '+team+(note?' · '+note:''),p_actor:ACTOR});if(error)throw error;
+    await saveTxn({id,amount:amt},'advance','confirmed',[{company_id:co,target_type:'tech_advance',target_id:team,target_label:team,job_id:'',amount:amt,wht_amount:0,category:'',note}],note,'',null);
+    closeM('mDue');toast('บันทึกเงินเบิกแล้ว');await loadAll();}
+  catch(e){alert('บันทึกไม่สำเร็จ: '+(e.message||e));}
+  finally{const b=$('avSave');if(b)b.disabled=false;}
+}
 // ---------- account settings ----------
 function openAccEdit(){
   const a=accOf(S.cur);if(!a)return;
@@ -961,7 +1330,7 @@ async function saveAcc(){
   if(error){alert('บันทึกไม่สำเร็จ: '+error.message);return;}
   closeM('mAcc');toast('บันทึกแล้ว');await loadAll();
 }
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(document.body.classList.contains('d-open'))closeD();closeM('mImp');closeM('mAcc');}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(document.body.classList.contains('d-open'))closeD();closeM('mImp');closeM('mAcc');closeM('mDue');}});
 boot();
 </script>
 </body>
