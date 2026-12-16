@@ -20,6 +20,7 @@ a{color:var(--brand)}
 .seg{display:inline-flex;background:#fff;border:1px solid var(--line);border-radius:10px;padding:3px;flex-wrap:wrap}
 .seg button{border:0;background:none;font:inherit;font-size:13px;font-weight:600;padding:6px 11px;border-radius:8px;color:var(--ink2);cursor:pointer}
 .seg button.on{background:var(--brand);color:#fff}
+.seg .mo-older{border:0;background:none;font:inherit;font-size:13px;font-weight:600;padding:6px 8px;border-radius:8px;color:var(--ink2);cursor:pointer;max-width:190px}.seg .mo-older.on{background:var(--brand);color:#fff}
 .btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 13px;font:inherit;font-weight:600;font-size:13px;cursor:pointer;color:var(--ink)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}
@@ -778,7 +779,10 @@ function renderTop(){
   const L=S.txns.filter(t=>t.account_id===S.cur);const months=[...new Set(L.map(t=>t.txn_date.slice(0,7)))].sort();
   if(!S.month||(months.length&&!months.includes(S.month)&&S.month!=='all'))S.month=months.length?months[months.length-1]:'all';
   const th=m=>{const [y,mo]=m.split('-');return ['','ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'][+mo]+' '+String(+y+543).slice(2);};
-  $('moSeg').innerHTML=months.slice(-6).map(m=>`<button class="${S.month===m?'on':''}" onclick="S.month='${m}';renderMain()">${th(m)}</button>`).join('')+`<button class="${S.month==='all'?'on':''}" onclick="S.month='all';renderMain()">ทั้งหมด</button>`;
+  // 2026-12-16 (ต่อ 48): ปุ่มเดือน = 6 เดือนล่าสุด · เดือนเก่ากว่านั้นเลือกจากรายการ "เดือนอื่น" (เดิมตัดทิ้ง → ดูได้แค่ใน "ทั้งหมด")
+  const recent=months.slice(-6),older=months.slice(0,-6).reverse(),cnt=m=>L.filter(t=>t.txn_date.startsWith(m)).length;
+  $('moSeg').innerHTML=(older.length?`<select class="mo-older${older.includes(S.month)?' on':''}" onchange="if(this.value){S.month=this.value;renderMain();}"><option value="">เดือนอื่น (${older.length})…</option>${older.map(m=>`<option value="${m}"${S.month===m?' selected':''}>${th(m)} · ${cnt(m)} บรรทัด</option>`).join('')}</select>`:'')
+    +recent.map(m=>`<button class="${S.month===m?'on':''}" onclick="S.month='${m}';renderMain()">${th(m)}</button>`).join('')+`<button class="${S.month==='all'?'on':''}" onclick="S.month='all';renderMain()">ทั้งหมด</button>`;
 }
 function renderAcc(){
   const list=S.accounts.filter(a=>a.active&&(S.co==='all'||(S.co==='owner'?a.owner_type==='owner':a.company_id===S.co)));
