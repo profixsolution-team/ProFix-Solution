@@ -1878,6 +1878,16 @@ body.pfpv-lock{overflow:hidden;}
 .fin-legacy{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:color-mix(in srgb,#7c3aed 9%,transparent);border:1px solid color-mix(in srgb,#7c3aed 30%,transparent);border-radius:10px;padding:9px 12px;margin:0 12px 10px;font-size:13px}
 .fin-lg-row{display:grid;grid-template-columns:1.1fr 1.6fr auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--border,#eee)}
 .fin-lg-row .v b{color:#7c3aed}.fin-lg-row .v i{font-style:normal;color:var(--accent,#175FFF);font-weight:700}
+/* ใบสำคัญจ่าย/รับ (2026-12-16) */
+.vc-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.vc-t td{vertical-align:middle}.vc-row{cursor:pointer}.vc-cx td{opacity:.55}.vc-cx td:first-child .mono{text-decoration:line-through}
+.vc-pill{font-size:11px;padding:2px 9px;border-radius:999px;font-weight:700;white-space:nowrap}.vc-pill.pay{background:#fee2e2;color:#b91c1c}.vc-pill.receive{background:#dcfce7;color:#15803d}.vc-pill.cx{background:var(--surface3);color:var(--text3)}
+.vc-sum{display:flex;gap:22px;justify-content:flex-end;flex-wrap:wrap;padding:12px 4px;font-size:13.5px;align-items:center}
+.vc-line{display:grid;grid-template-columns:1fr 150px 120px 32px;gap:6px;margin-top:6px}
+.vc-chips{display:flex;gap:6px;flex-wrap:wrap}.vc-chip{border:1px solid var(--border2);background:var(--surface);color:var(--text);border-radius:999px;padding:5px 12px;font-size:12.5px;cursor:pointer;font-family:inherit}.vc-chip.on{background:var(--text);color:var(--surface);border-color:var(--text)}
+.vc-sumbox{background:var(--surface2);border-radius:10px;padding:10px 14px;margin-top:6px;line-height:1.9}.vc-sumbox b{float:right}.vc-sumbox .g{font-size:15px;font-weight:700}
+.vc-sigrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;font-size:12.5px}.vc-sigrow select{max-width:180px}
+@media(max-width:640px){.vc-line{grid-template-columns:1fr 1fr}}
 /* จ่ายช่าง แยกบริษัท + ลายเซ็น (2026-12-11) */
 .tp-cobar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}.tp-cobar .d2-seg button small{opacity:.75;font-weight:500;margin-left:2px}.tp-cobar .tp-cowarn:not(.on){color:#b45309}
 .tp-sigbox{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-top:10px;padding:10px 12px;border:1px dashed var(--border2);border-radius:10px;background:var(--bg2,#f8fafc)}.tp-sigf{display:flex;flex-direction:column;gap:4px;min-width:150px}.tp-sigf label{font-size:12px;color:var(--text2);font-weight:600}.tp-sigp{height:40px;width:150px;border:1px solid var(--border);border-radius:6px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;color:#94a3b8}.tp-sigp img{max-height:36px;max-width:140px;object-fit:contain}.tp-cosel{font-size:12px;padding:3px 4px;border-radius:6px;border:1px solid #f59e0b;background:#fffbeb;max-width:74px}
@@ -2011,6 +2021,7 @@ body.pfpv-lock{overflow:hidden;}
     <div class="nav-section">เอกสาร</div>
     <button class="nav-item" data-page="sales-tax" onclick="goTo('sales-tax',this)"><span class="nav-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2v20l3-2 3 2 2-2 2 2 3-2 3 2V2l-3 2-3-2-2 2-2-2-3 2z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>เอกสารขาย</button>
     <button class="nav-item" data-page="purchase-tax" onclick="goTo('purchase-tax',this)"><span class="nav-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/></svg></span>บิลซื้อ / ภาษีซื้อ</button>
+    <button class="nav-item" data-page="vouchers" onclick="goTo('vouchers',this)"><span class="nav-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/><path d="M7 15h4"/><path d="M15 15h2"/></svg></span>ใบสำคัญจ่าย / รับ</button>
     <button class="nav-item" data-page="workorders" onclick="goTo('workorders',this)"><span class="nav-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/></svg></span>แฟ้ม PR</button>
     <div class="nav-section">การเงิน</div>
     <button class="nav-item" data-page="finance" style="display:none" onclick="goTo('finance',this)"><span class="nav-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg></span>ภาพรวมการเงิน</button>
@@ -2310,6 +2321,12 @@ body.pfpv-lock{overflow:hidden;}
 <datalist id="client-name-list"></datalist>
 <datalist id="stock-pr-list"></datalist>
 
+<!-- VOUCHERS (ใบสำคัญจ่าย / รับ · 2026-12-16) -->
+<div class="page" id="page-vouchers">
+  <div class="page-header"><div><div class="page-title">ใบสำคัญจ่าย / ใบสำคัญรับ</div><div class="page-sub">เงินเข้า-ออกที่ไม่ผูกกับงาน · แยกตามบริษัท · ไม่นับรวมในรายรับ/ต้นทุนของงาน</div></div>
+    <div class="flex g8" style="flex-wrap:wrap"><button class="btn" style="background:#dc2626;color:#fff" onclick="vcNew('pay')">＋ ใบสำคัญจ่าย</button><button class="btn" style="background:#16a34a;color:#fff" onclick="vcNew('receive')">＋ ใบสำคัญรับ</button></div></div>
+  <div class="content"><div id="vc-list"></div></div>
+</div>
 <!-- TECH PAY -->
 <div class="page" id="page-tech-pay">
   <div class="page-header"><div><div class="page-title">การเงิน & จ่ายช่าง</div><div class="page-sub">ทุกงานที่ช่างเข้า แยกตามเดือน · กดที่งานเพื่อกรอกค่าแรง / ค่าของ · หัก ณ ที่จ่าย · ใบสำคัญรับเงิน / 50 ทวิ</div></div>
@@ -3016,6 +3033,13 @@ body.pfpv-lock{overflow:hidden;}
       <div class="form-group"><label>บริษัทผู้จ่าย (ใช้ในใบสำคัญรับเงิน / 50 ทวิ)</label><select id="tps-payer"></select></div>
     </div>
     <div class="modal-footer"><button class="btn btn-ghost" onclick="closeM('m-tp-settings')">ยกเลิก</button><button class="btn btn-primary" onclick="tpSaveSettings()">บันทึก</button></div>
+  </div>
+</div>
+<div class="modal-overlay" id="m-voucher">
+  <div class="modal" style="max-width:780px;">
+    <div class="modal-header"><div class="modal-title" id="vc-title">ใบสำคัญ</div><button class="close-btn" onclick="closeM('m-voucher')">×</button></div>
+    <div class="modal-body" id="vc-body"></div>
+    <div class="modal-footer"><button class="btn btn-ghost" id="vc-cancel" style="color:var(--red);margin-right:auto" onclick="vcCancel()">ยกเลิกใบนี้</button><button class="btn btn-ghost" id="vc-50" onclick="vcPrint50()">📄 50 ทวิ</button><button class="btn btn-ghost" onclick="vcPrint(null)">🖨 ดูตัวอย่าง / พิมพ์</button><button class="btn btn-primary" id="vc-save" onclick="vcSave()">บันทึก</button></div>
   </div>
 </div>
 <div class="modal-overlay" id="m-tp-pay">
@@ -5172,6 +5196,7 @@ function goTo(id, el){
     'sales-tax':()=>{renderSalesTax();ensureAccountingLoaded().then(renderSalesTax);},
     stock:()=>{renderStock();ensureStockLoaded().then(renderStock);},
     'tech-pay':renderTP,
+    vouchers:()=>{renderVouchers();vcLoad().then(renderVouchers);},
     clear:renderClear,
     workorders:()=>{renderWorkOrders();ensureWorkOrdersLoaded().then(renderWorkOrders);ensureDocsLoaded().then(renderWorkOrders);},
     documents:()=>{renderDocs();ensureDocsLoaded().then(renderDocs);},
@@ -11441,8 +11466,11 @@ async function tpSigSet(role,name){
   if(!guardEdit())return;
   const co=tpPayCo();if(!co)return;
   tpSig.map={...(tpSig.map||{}),[co]:{...((tpSig.map||{})[co]||{}),[role]:name}};
-  try{localStorage.setItem('svc_tp_signers',JSON.stringify(tpSig.map));}catch(e){}
   renderTP();
+  tpSigSave();
+}
+async function tpSigSave(){
+  try{localStorage.setItem('svc_tp_signers',JSON.stringify(tpSig.map));}catch(e){}
   if(knownMissingTables.has('console_ui_settings'))return;
   try{const at=new Date().toISOString(),by=getActorName();
     const r=await fetch(splitUrl('console_ui_settings','?on_conflict=key'),{method:'POST',headers:sbHeaders({'Prefer':'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify([{key:'tp_signers',value:tpSig.map,updated_at:at,updated_by:by}])});
@@ -12473,7 +12501,7 @@ table.it{width:100%;border-collapse:collapse;margin-top:8px}.it th{background:#0
 .c{text-align:center}.r{text-align:right}
 .tot{margin-left:auto;width:82mm;border-collapse:collapse;margin-top:10px}.tot td{padding:5px 8px;border:1px solid #d6dce5}.tot .g td{background:#0b1220;color:#fff;font-weight:800;font-size:14px}
 .words{margin-top:6px;text-align:right;font-weight:700}
-.sig{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:34px;text-align:center}.sig div{margin-top:46px;padding-top:6px;border-top:1px dotted #6b7280;color:#4b5563;position:relative}.sig .sgi{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);max-height:44px;max-width:150px;object-fit:contain}.s50{position:relative;display:inline-block}.s50 img{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);max-height:40px;max-width:150px;object-fit:contain}
+.sig{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:34px;text-align:center}.sig div{margin-top:46px;padding-top:6px;border-top:1px dotted #6b7280;color:#4b5563;position:relative}.sig .sgi{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);max-height:44px;max-width:150px;object-fit:contain}.sig.sig4{grid-template-columns:repeat(4,1fr)}.s50{position:relative;display:inline-block}.s50 img{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);max-height:40px;max-width:150px;object-fit:contain}
 .box{border:1px solid #9ca3af;border-radius:6px;padding:8px 10px;margin-top:8px}
 @media print{html,body{background:#fff}.toolbar{display:none}.sheet{margin:0;box-shadow:none}}`;
 function tpDocShell(title,body){return `<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><title>${esc(title)}</title><style>${TP_DOC_CSS}</style></head><body><div class="toolbar"><div>${esc(title)}</div><div><button class="btn-ghost" onclick="window.close()">ปิด</button><button class="btn-print" onclick="window.print()">พิมพ์ / Save PDF</button></div></div>${body}</body></html>`;}
@@ -12494,9 +12522,10 @@ function tpPrintVoucher(payoutId,team){
 }
 function tpTaxBoxes(id){const s=String(id||'').replace(/\D/g,'').padEnd(13,' ').slice(0,13);const g=[1,4,5,2,1];let i=0;return g.map(n=>{const part=s.slice(i,i+n);i+=n;return [...part].map(ch=>`<span class="tb">${ch.trim()?esc(ch):'&nbsp;'}</span>`).join('');}).join('<span class="dash">-</span>');}
 // 50 ทวิ — วางตามแบบฟอร์มของกรมสรรพากร (ฉบับที่ 1 / ฉบับที่ 2 · ผู้มีหน้าที่หัก / ผู้ถูกหัก · ตารางประเภทเงินได้ครบทุกข้อ)
-function tpPrint50Tawi(payoutId,team){
-  const D=tpDocData(payoutId,team);if(!D)return;
+function tpPrint50Tawi(payoutId,team,Dx){
+  const D=Dx||tpDocData(payoutId,team);if(!D)return;
   const {p,payee,payer}=D;
+  const sg50=D.sig50!==undefined?D.sig50:tpSigOf(p.payer_company||payer.id,'payer');
   const juristic=String(payee.tax||'').replace(/\D/g,'').startsWith('0');
   const paidIso=String(p.paid_at||todayISO()).slice(0,10),pd=calDate(paidIso);
   const TH_FULL=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
@@ -12579,7 +12608,7 @@ function tpPrint50Tawi(payoutId,team){
     <div class="box" style="font-size:11px"><b>เงินที่จ่ายเข้า</b> กบข./กสจ./กองทุนสงเคราะห์ครูโรงเรียนเอกชน .................. บาท &nbsp; กองทุนประกันสังคม .................. บาท &nbsp; กองทุนสำรองเลี้ยงชีพ .................. บาท</div>
     <div class="box" style="font-size:11.5px"><b style="margin-right:10px">ผู้จ่ายเงิน</b> ${ck(1)}(1) หัก ณ ที่จ่าย &nbsp;&nbsp; ${ck(0)}(2) ออกให้ตลอดไป &nbsp;&nbsp; ${ck(0)}(3) ออกให้ครั้งเดียว &nbsp;&nbsp; ${ck(0)}(4) อื่น ๆ (ระบุ)...............................</div>
     <div class="bt"><div class="box warn"><b>คำเตือน</b><div>ผู้มีหน้าที่ออกหนังสือรับรองการหักภาษี ณ ที่จ่าย ฝ่าฝืนไม่ปฏิบัติตามมาตรา 50 ทวิ แห่งประมวลรัษฎากร ต้องรับโทษทางอาญาตามมาตรา 35 แห่งประมวลรัษฎากร</div></div>
-      <div class="box cert">ขอรับรองว่าข้อความและตัวเลขดังกล่าวข้างต้นถูกต้องตรงกับความจริงทุกประการ<div style="margin-top:12px">ลงชื่อ<span class="s50">.................................................................${(()=>{const im=tpSigImg(tpSigOf(p.payer_company||payer.id,'payer'));return im?`<img src="${esc(im)}" alt="">`:'';})()}</span>ผู้จ่ายเงิน</div>${tpSigOf(p.payer_company||payer.id,'payer')?`<div style="font-size:11px">(${esc(tpSigOf(p.payer_company||payer.id,'payer'))})</div>`:''}
+      <div class="box cert">ขอรับรองว่าข้อความและตัวเลขดังกล่าวข้างต้นถูกต้องตรงกับความจริงทุกประการ<div style="margin-top:12px">ลงชื่อ<span class="s50">.................................................................${(()=>{const im=tpSigImg(sg50);return im?`<img src="${esc(im)}" alt="">`:'';})()}</span>ผู้จ่ายเงิน</div>${sg50?`<div style="font-size:11px">(${esc(sg50)})</div>`:''}
         <div style="margin-top:6px"><b>${pd.getDate()}</b> / <b>${TH_FULL[pd.getMonth()]}</b> / <b>${pd.getFullYear()+543}</b></div><div style="font-size:10px;font-style:italic">(วัน เดือน ปี ที่ออกหนังสือรับรองฯ)</div><div class="seal">ประทับตรา<br>นิติบุคคล<br>(ถ้ามี)</div></div></div>
   </div>
   <div class="foot"><span>หมายเหตุ เลขประจำตัวผู้เสียภาษีอากร (13 หลัก)* หมายถึง</span><span>1. กรณีบุคคลธรรมดาไทย ให้ใช้เลขประจำตัวประชาชนของกรมการปกครอง<br>2. กรณีนิติบุคคล ให้ใช้เลขทะเบียนนิติบุคคลของกรมพัฒนาธุรกิจการค้า<br>3. กรณีอื่น ๆ นอกเหนือจาก 1. และ 2. ให้ใช้เลขประจำตัวผู้เสียภาษีอากร (13 หลัก) ของกรมสรรพากร</span></div></div>`;
@@ -12636,6 +12665,226 @@ function tpExportPeriodXlsx(){
   const ws2=XLSX.utils.aoa_to_sheet(det);ws2['!cols']=det[0].map((_,i)=>({wch:i===2?32:14}));
   XLSX.utils.book_append_sheet(wb,ws1,'สรุปงวด');XLSX.utils.book_append_sheet(wb,ws2,'รายการงาน');
   XLSX.writeFile(wb,`${tpCoLabel(tpCo()).replace(/[^A-Za-z0-9ก-๙]+/g,'')}-จ่ายช่าง-${r.key}.xlsx`);
+}
+
+// ===== ใบสำคัญจ่าย / ใบสำคัญรับ ไม่ผูกงาน (2026-12-16 · mockups/vouchers-v1.html · SQL console_vouchers.sql · HANDOFF ต่อ 45) =====
+// ตาราง doc_vouchers (แยกจากเอกสารขาย → ไม่ปนรายรับ/ต้นทุนงาน) · เลข PV-ปี-NNN / RV-ปี-NNN นับแยกบริษัท+ปี
+// ผู้เซ็นตั้งต้นต่อบริษัท = tpSig (console_ui_settings tp_signers) role vc_prep / vc_appr · หมวด = ค่าตั้งต้น + หมวดที่เคยพิมพ์
+var vc={loaded:false,loading:null,missing:false,err:'',rows:[],kind:'all',co:'',ym:'',q:''};
+var vcF=null;
+const VC_KIND={pay:{t:'ใบสำคัญจ่าย',en:'PAYMENT VOUCHER',pre:'PV',col:'#dc2626',party:'จ่ายให้',wht:'หัก ณ ที่จ่าย',net:'จ่ายสุทธิ'},receive:{t:'ใบสำคัญรับ',en:'RECEIPT VOUCHER',pre:'RV',col:'#16a34a',party:'รับจาก',wht:'ถูกหัก ณ ที่จ่าย',net:'รับสุทธิ'}};
+const VC_METHOD={cash:'เงินสด',transfer:'โอน',cheque:'เช็ค'};
+const VC_CATS_DEF={pay:['ค่าวัสดุ/อะไหล่','ค่าจ้าง','ค่าขนส่ง','ค่าน้ำมัน/เดินทาง','ค่าอาหาร','เบ็ดเตล็ด','คืนเงินเจ้าของ'],receive:['เจ้าของนำเงินเข้า','ขายของเก่า','รับคืนเงิน','รายรับอื่น']};
+const VC_TH_FULL=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+function vcThaiLong(iso){const d=calDate(iso);return isNaN(d)?'-':`${d.getDate()} ${VC_TH_FULL[d.getMonth()]} ${d.getFullYear()+543}`;}
+function vcCo(){if(!vc.co){let v='';try{v=localStorage.getItem('svc_vc_co')||'';}catch(e){}if(!TP_COS.some(x=>x[0]===v))v=(TP_COS.some(x=>x[0]===techPay.settings.payer_company)?techPay.settings.payer_company:'profix');vc.co=v;}return vc.co;}
+function vcSetCo(c){vc.co=c;try{localStorage.setItem('svc_vc_co',c);}catch(e){}renderVouchers();}
+function vcTotals(f){const sub=tpRound((f.lines||[]).reduce((s,l)=>s+(Number(l.amount)||0),0)),rate=Number(f.wht_rate)||0,wht=tpRound(sub*rate/100);return {sub,rate,wht,net:tpRound(sub-wht)};}
+async function vcLoad(force){
+  if(vc.loaded&&!force)return;
+  if(vc.loading)return vc.loading;
+  vc.loading=(async()=>{
+    try{vc.rows=await sbFetchAll('doc_vouchers','?select=*&order=doc_date.desc,doc_no.desc');vc.loaded=true;vc.missing=false;vc.err='';}
+    catch(e){const m=e?.message||String(e);if(/find the table|does not exist|42P01|PGRST205|schema cache|relation/i.test(m))vc.missing=true;else vc.err=m;}
+    finally{vc.loading=null;}
+  })();
+  if(typeof tpSigLoad==='function'&&!tpSig.loaded)tpSigLoad();
+  return vc.loading;
+}
+function renderVouchers(){
+  const c=document.getElementById('vc-list');if(!c)return;
+  if(!vc.loaded){
+    c.innerHTML=vc.missing?'<div class="tp-note warn"><b>ยังไม่ได้สร้างตารางใบสำคัญจ่าย/รับ</b><br>รันไฟล์ <code>console_vouchers.sql</code> ใน Supabase → SQL Editor แล้วรีเฟรชหน้านี้</div>'
+      :vc.err?`<div class="tp-note warn">โหลดใบสำคัญไม่สำเร็จ: ${esc(vc.err)} <button class="btn btn-ghost btn-sm" onclick="vcLoad(true).then(renderVouchers)">ลองใหม่</button></div>`
+      :'<div class="empty"><div class="empty-icon">⏳</div><div>กำลังโหลดใบสำคัญจ่าย/รับ...</div></div>';
+    return;
+  }
+  const co=vcCo(),curYm=todayISO().slice(0,7);
+  const coRows=vc.rows.filter(r=>r.company_id===co);
+  const yms=[...new Set([curYm,...coRows.map(r=>String(r.doc_date||'').slice(0,7))])].filter(x=>/^\d{4}-\d{2}$/.test(x)).sort().reverse();
+  if(!vc.ym)vc.ym=curYm;
+  const q=String(vc.q||'').trim().toLowerCase();
+  const list=coRows.filter(r=>(vc.ym==='all'||String(r.doc_date||'').slice(0,7)===vc.ym)&&(vc.kind==='all'||r.kind===vc.kind)&&(!q||[r.doc_no,r.party_name,r.note,r.pr_ref,...(r.lines||[]).map(l=>`${l.desc||''} ${l.cat||''}`)].join(' ').toLowerCase().includes(q)));
+  const act=list.filter(r=>r.status!=='cancelled'),sum=k=>tpRound(act.filter(r=>r.kind===k).reduce((s,r)=>s+Number(r.net||0),0));
+  const ymLab=k=>k==='all'?'ทุกเดือน':`${TP_TH_MONTH[+k.slice(5,7)-1]} ${+k.slice(0,4)+543}`;
+  const row=r=>{const K=VC_KIND[r.kind]||VC_KIND.pay,ls=r.lines||[],cx=r.status==='cancelled';
+    return `<tr class="vc-row${cx?' vc-cx':''}" data-id="${esc(r.id)}" onclick="vcEdit(this.dataset.id)">
+      <td><span class="mono fw7">${esc(r.doc_no)}</span></td><td style="white-space:nowrap">${tpThaiDate(String(r.doc_date).slice(0,10))}</td>
+      <td><b>${esc(r.party_name)}</b><div class="tm" style="font-size:12px">${esc(ls[0]?.desc||'-')}${ls.length>1?` + อีก ${ls.length-1} รายการ`:''}${r.pr_ref?` · ${esc(r.pr_ref)}`:''}</div></td>
+      <td style="font-size:12.5px">${esc([...new Set(ls.map(l=>l.cat).filter(Boolean))].join(', ')||'-')}</td>
+      <td style="font-size:12.5px">${esc(VC_METHOD[r.method]||'-')}${r.bank_ref?`<div class="tm" style="font-size:11px">${esc(r.bank_ref)}</div>`:''}</td>
+      <td class="mono" style="text-align:right;font-weight:700;color:${cx?'var(--text3)':K.col}">${r.kind==='pay'?'−':'+'}${money(r.net)}${Number(r.wht_amount)?`<div class="tm" style="font-size:11px;font-weight:400">${r.kind==='pay'?'หัก':'ถูกหัก'} ${money(r.wht_amount)}</div>`:''}</td>
+      <td>${cx?'<span class="vc-pill cx">ยกเลิก</span>':`<span class="vc-pill ${r.kind}">${r.kind==='pay'?'จ่าย':'รับ'}</span>`}</td>
+      <td onclick="event.stopPropagation()" style="white-space:nowrap"><button class="btn btn-ghost btn-xs" onclick="vcPrint('${esc(r.id)}')" title="พิมพ์">🖨</button>${r.attach_url?`<button class="btn btn-ghost btn-xs" onclick="window.open('${esc(r.attach_url)}','_blank')" title="ไฟล์แนบ">📎</button>`:''}</td></tr>`;};
+  c.innerHTML=`<div class="vc-bar">
+      <div class="d2-seg">${[['all','ทั้งหมด'],['pay','ใบสำคัญจ่าย'],['receive','ใบสำคัญรับ']].map(([k,l])=>`<button type="button" class="${vc.kind===k?'on':''}" onclick="vc.kind='${k}';renderVouchers()">${l}</button>`).join('')}</div>
+      <div class="d2-seg">${TP_COS.map(([k,l])=>`<button type="button" class="${co===k?'on':''}" onclick="vcSetCo('${k}')">${esc(l)}</button>`).join('')}</div>
+      <select class="filter-input" onchange="vc.ym=this.value;renderVouchers()">${[...yms,'all'].map(k=>`<option value="${k}"${vc.ym===k?' selected':''}>${ymLab(k)}</option>`).join('')}</select>
+      <input class="filter-input" id="vc-q" placeholder="ค้นหา เลขที่ / ชื่อ / รายการ" value="${esc(vc.q)}" oninput="vc.q=this.value;clearTimeout(vc._t);vc._t=setTimeout(()=>{renderVouchers();const e=document.getElementById('vc-q');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length);}},250)" style="min-width:200px">
+    </div>
+    <div class="table-wrap"><div class="table-scroll"><table class="vc-t"><thead><tr><th>เลขที่</th><th>วันที่</th><th>จ่ายให้ / รับจาก · รายการ</th><th>หมวด</th><th>วิธีจ่าย/รับ</th><th style="text-align:right">ยอดสุทธิ</th><th></th><th></th></tr></thead>
+    <tbody>${list.map(row).join('')||`<tr><td colspan="8" class="tm" style="text-align:center;padding:28px">ยังไม่มีใบสำคัญของ ${esc(tpCoLabel(co))} ใน${esc(ymLab(vc.ym))} — กด "＋ ใบสำคัญจ่าย" หรือ "＋ ใบสำคัญรับ" ด้านบน</td></tr>`}</tbody></table></div></div>
+    <div class="vc-sum"><span>รวมจ่าย <b style="color:#dc2626">${money(sum('pay'))}</b></span><span>รวมรับ <b style="color:#16a34a">${money(sum('receive'))}</b></span><span class="tm">${esc(ymLab(vc.ym))} · ไม่นับใบที่ยกเลิก</span></div>`;
+}
+// ----- ฟอร์ม -----
+function vcNew(kind){
+  if(!vc.loaded){alert(vc.missing?'ต้องรันไฟล์ console_vouchers.sql ใน Supabase ก่อน':'ยังโหลดข้อมูลไม่เสร็จ ลองอีกครั้ง');return;}
+  const co=vcCo();
+  vcF={id:'',kind,company_id:co,doc_no:'',doc_date:todayISO(),party_name:'',party_tax_id:'',party_address:'',lines:[{desc:'',cat:'',amount:''}],wht_rate:0,method:'transfer',bank_ref:'',cheque_no:'',cheque_date:'',pr_ref:'',note:'',attach_url:'',signers:{prep:tpSigOf(co,'vc_prep'),appr:tpSigOf(co,'vc_appr')},status:'active'};
+  vcFormRender();openM('m-voucher');
+}
+function vcEdit(id){
+  const r=vc.rows.find(x=>x.id===id);if(!r)return;
+  vcF=JSON.parse(JSON.stringify(r));
+  vcF.lines=(vcF.lines&&vcF.lines.length)?vcF.lines:[{desc:'',cat:'',amount:''}];vcF.signers=vcF.signers||{};vcF.wht_rate=Number(vcF.wht_rate||0);
+  ['party_tax_id','party_address','bank_ref','cheque_no','cheque_date','pr_ref','note','attach_url'].forEach(k=>{if(vcF[k]==null)vcF[k]='';});
+  vcFormRender();openM('m-voucher');
+}
+function vcParties(){
+  const m=new Map();
+  (vc.rows||[]).forEach(r=>{const n=String(r.party_name||'').trim();if(n&&!m.has(n))m.set(n,{tax:r.party_tax_id||'',address:r.party_address||''});});
+  Object.values(techPay.payees||{}).forEach(p=>{const n=String(p.payee_name||'').trim();if(n&&!m.has(n))m.set(n,{tax:p.tax_id||'',address:p.address||''});});
+  (suppliers||[]).forEach(s=>{const n=String(s.name||'').trim();if(n&&!m.has(n))m.set(n,{tax:s.taxId||s.tax_id||'',address:s.address||''});});
+  return m;
+}
+function vcCats(kind){return [...new Set([...(VC_CATS_DEF[kind]||[]),...(vc.rows||[]).filter(r=>r.kind===kind).flatMap(r=>(r.lines||[]).map(l=>String(l.cat||'').trim()))])].filter(Boolean);}
+function vcSet(k,v){if(!vcF)return;vcF[k]=v;if(k==='party_name'){const p=vcParties().get(String(v).trim());if(p){const t=document.getElementById('vc-tax'),a=document.getElementById('vc-addr');if(t&&!t.value&&p.tax){t.value=p.tax;vcF.party_tax_id=p.tax;}if(a&&!a.value&&p.address){a.value=p.address;vcF.party_address=p.address;}}}vcCalcUi();}
+function vcLineSet(i,k,v){if(!vcF||!vcF.lines[i])return;vcF.lines[i][k]=v;vcCalcUi();}
+function vcLineAdd(){vcF.lines.push({desc:'',cat:'',amount:''});vcLinesRender();}
+function vcLineDel(i){vcF.lines.splice(i,1);if(!vcF.lines.length)vcF.lines.push({desc:'',cat:'',amount:''});vcLinesRender();vcCalcUi();}
+function vcLinesRender(){
+  const box=document.getElementById('vc-lines');if(!box)return;
+  box.innerHTML=vcF.lines.map((l,i)=>`<div class="vc-line"><input placeholder="รายการ" value="${esc(l.desc||'')}" oninput="vcLineSet(${i},'desc',this.value)"><input placeholder="หมวด" list="vc-cats" value="${esc(l.cat||'')}" oninput="vcLineSet(${i},'cat',this.value)"><input type="number" step="0.01" min="0" placeholder="0.00" style="text-align:right" value="${esc(l.amount)}" oninput="vcLineSet(${i},'amount',this.value)"><button type="button" class="btn btn-ghost btn-xs" onclick="vcLineDel(${i})" title="ลบบรรทัด">✕</button></div>`).join('');
+}
+function vcCalcUi(){
+  const el=document.getElementById('vc-sum');if(!el||!vcF)return;
+  const K=VC_KIND[vcF.kind],t=vcTotals(vcF);
+  el.innerHTML=`<div>รวม <b>${money(t.sub)}</b></div>${t.rate?`<div>${K.wht} ${t.rate}% <b>−${money(t.wht)}</b></div>`:''}<div class="g">${K.net} <b>${money(t.net)}</b></div><div class="tm" style="font-size:11.5px">(${esc(thaiBahtText(t.net))})</div>`;
+  const b50=document.getElementById('vc-50');if(b50)b50.style.display=vcF.kind==='pay'&&t.wht>0?'':'none';
+  const cq=document.getElementById('vc-cheque');if(cq)cq.style.display=vcF.method==='cheque'?'':'none';
+}
+function vcFormRender(){
+  const f=vcF,K=VC_KIND[f.kind],saved=!!f.id,cx=f.status==='cancelled';
+  const names=[...new Set((salesSignerProfiles||[]).map(x=>String(x.name||'').trim()).filter(Boolean))];
+  const sigSel=role=>{const cur=(f.signers||{})[role]||'';return `<select onchange="vcF.signers=vcF.signers||{};vcF.signers['${role}']=this.value"><option value="">— ไม่ใส่ลายเซ็น —</option>${[...new Set([...names,...(cur?[cur]:[])])].map(n=>`<option value="${esc(n)}"${n===cur?' selected':''}>${esc(n)}</option>`).join('')}</select>`;};
+  const chips=(k,opts)=>opts.map(([v,l])=>`<button type="button" class="vc-chip${String(f[k])===String(v)?' on':''}" onclick="vcF['${k}']=${typeof v==='number'?v:`'${v}'`};this.parentNode.querySelectorAll('.vc-chip').forEach(b=>b.classList.remove('on'));this.classList.add('on');vcCalcUi()">${l}</button>`).join('');
+  document.getElementById('vc-title').innerHTML=`<span style="color:${K.col}">${K.t}</span> ${saved?`<span class="mono">${esc(f.doc_no)}</span>${cx?' <span class="vc-pill cx">ยกเลิกแล้ว</span>':''}`:'<span class="tm" style="font-size:12px">(ใหม่ · เลขที่ออกตอนบันทึก)</span>'}`;
+  document.getElementById('vc-body').innerHTML=`
+    <datalist id="vc-parties">${[...vcParties().keys()].map(n=>`<option value="${esc(n)}"></option>`).join('')}</datalist>
+    <datalist id="vc-cats">${vcCats(f.kind).map(n=>`<option value="${esc(n)}"></option>`).join('')}</datalist>
+    <div class="form-row">
+      <div class="form-group"><label>บริษัท</label><select ${saved?'disabled title="บันทึกแล้วเปลี่ยนบริษัทไม่ได้ (เลขที่นับแยกบริษัท)"':''} onchange="vcF.company_id=this.value;vcF.signers={prep:tpSigOf(this.value,'vc_prep'),appr:tpSigOf(this.value,'vc_appr')};vcFormRender()">${TP_COS.map(([k])=>{const p=salesProfileFind(k);return `<option value="${k}"${f.company_id===k?' selected':''}>${esc(p?.name||tpCoLabel(k))}</option>`;}).join('')}</select></div>
+      <div class="form-group"><label>วันที่</label><input type="date" value="${esc(String(f.doc_date||'').slice(0,10))}" onchange="vcF.doc_date=this.value"></div>
+    </div>
+    <div class="form-group"><label>${K.party} <span style="color:var(--red)">*</span> <span class="tm" style="font-weight:400">— พิมพ์ชื่อ หรือเลือกจากรายชื่อเดิม / ช่าง / ซัพพลายเออร์</span></label><input id="vc-party" list="vc-parties" value="${esc(f.party_name)}" oninput="vcSet('party_name',this.value)"></div>
+    <div class="form-row">
+      <div class="form-group"><label>เลขผู้เสียภาษี / บัตรประชาชน</label><input id="vc-tax" value="${esc(f.party_tax_id)}" oninput="vcF.party_tax_id=this.value"></div>
+      <div class="form-group"><label>ที่อยู่</label><input id="vc-addr" value="${esc(f.party_address)}" oninput="vcF.party_address=this.value"></div>
+    </div>
+    <div class="form-group"><label>รายการ <span style="color:var(--red)">*</span></label><div id="vc-lines"></div><button type="button" class="btn btn-ghost btn-xs" style="margin-top:6px" onclick="vcLineAdd()">＋ เพิ่มรายการ</button></div>
+    <div class="form-row">
+      <div class="form-group"><label>${K.wht}</label><div class="vc-chips">${chips('wht_rate',[[0,'ไม่มี'],[1,'1%'],[2,'2%'],[3,'3%'],[5,'5%']])}</div></div>
+      <div class="form-group"><label>วิธี${f.kind==='pay'?'จ่าย':'รับ'}</label><div class="vc-chips">${chips('method',[['cash','เงินสด'],['transfer','โอน'],['cheque','เช็ค']])}</div></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>${f.kind==='pay'?'จ่ายจาก':'เข้า'}บัญชี / เลขอ้างอิง</label><input value="${esc(f.bank_ref)}" placeholder="เช่น SCB · เลขท้ายสลิป" oninput="vcF.bank_ref=this.value"></div>
+      <div class="form-group"><label>อ้างอิงงาน PR (ไม่บังคับ)</label><input value="${esc(f.pr_ref)}" placeholder="— ไม่ผูกกับงาน —" oninput="vcF.pr_ref=this.value"></div>
+    </div>
+    <div class="form-row" id="vc-cheque"><div class="form-group"><label>เลขที่เช็ค</label><input value="${esc(f.cheque_no)}" oninput="vcF.cheque_no=this.value"></div><div class="form-group"><label>ลงวันที่เช็ค</label><input type="date" value="${esc(f.cheque_date)}" onchange="vcF.cheque_date=this.value"></div></div>
+    <div class="form-row">
+      <div class="form-group"><label>หมายเหตุ</label><input value="${esc(f.note)}" oninput="vcF.note=this.value"></div>
+      <div class="form-group"><label>แนบไฟล์ (สลิป / บิล / รูป)${f.attach_url?` · <a href="${esc(f.attach_url)}" target="_blank">ดูไฟล์เดิม</a>`:''}</label><input id="vc-file" type="file" accept="image/*,application/pdf"></div>
+    </div>
+    <div class="vc-sumbox" id="vc-sum"></div>
+    <div class="vc-sigrow">✍ ลายเซ็น · ผู้จัดทำ ${sigSel('prep')} ผู้อนุมัติ ${sigSel('appr')} <span class="tm" style="font-size:11px">รายชื่อเดียวกับเอกสารขาย · จำเป็นค่าตั้งต้นของบริษัท</span></div>`;
+  vcLinesRender();vcCalcUi();
+  document.getElementById('vc-cancel').style.display=saved&&!cx?'':'none';
+  document.getElementById('vc-save').style.display=cx?'none':'';
+}
+async function vcNextNo(kind,co,date){
+  const prefix=`${VC_KIND[kind].pre}-${String(date||todayISO()).slice(0,4)}-`;
+  let max=0;const take=n=>{const s=String(n||'');if(s.startsWith(prefix)){const x=parseInt(s.slice(prefix.length),10);if(x>max)max=x;}};
+  (vc.rows||[]).filter(r=>r.company_id===co).forEach(r=>take(r.doc_no));
+  try{(await sbFetchJson('doc_vouchers',`?select=doc_no&company_id=eq.${encodeURIComponent(co)}&doc_no=like.${encodeURIComponent(prefix+'*')}`)||[]).forEach(r=>take(r.doc_no));}catch(e){}
+  return prefix+String(max+1).padStart(3,'0');
+}
+async function vcSave(){
+  if(!guardEdit()||!vcF)return;
+  const f=vcF,t=vcTotals(f);
+  const lines=(f.lines||[]).map(l=>({desc:String(l.desc||'').trim(),cat:String(l.cat||'').trim(),amount:tpRound(l.amount)})).filter(l=>l.desc||l.amount);
+  if(!String(f.party_name||'').trim()){alert(`กรอก "${VC_KIND[f.kind].party}" ก่อน`);document.getElementById('vc-party')?.focus();return;}
+  if(!lines.length||lines.some(l=>!l.desc)||t.sub<=0){alert('ใส่รายการอย่างน้อย 1 บรรทัด (มีชื่อรายการ และยอดรวมมากกว่า 0)');return;}
+  if(!f.doc_date){alert('ใส่วันที่');return;}
+  const btn=document.getElementById('vc-save');btn.disabled=true;btn.textContent='กำลังบันทึก...';
+  try{
+    let attach=f.attach_url||'';const file=document.getElementById('vc-file')?.files?.[0];
+    if(file)attach=await uploadAccountingAttachment('purchase',file,'VC-'+(f.doc_no||Date.now().toString(36)));
+    const at=new Date().toISOString(),by=getActorName();
+    const data={kind:f.kind,company_id:f.company_id,doc_date:String(f.doc_date).slice(0,10),party_name:String(f.party_name).trim(),party_tax_id:String(f.party_tax_id||'').trim(),party_address:String(f.party_address||'').trim(),
+      lines,subtotal:t.sub,wht_rate:t.rate,wht_amount:t.wht,net:t.net,method:f.method,bank_ref:String(f.bank_ref||'').trim(),cheque_no:f.method==='cheque'?String(f.cheque_no||'').trim():'',cheque_date:f.method==='cheque'&&f.cheque_date?f.cheque_date:null,
+      pr_ref:String(f.pr_ref||'').trim(),note:String(f.note||'').trim(),attach_url:attach,signers:{prep:(f.signers||{}).prep||'',appr:(f.signers||{}).appr||''},updated_at:at,updated_by:by};
+    let saved=null;
+    if(f.id){
+      const r=await fetch(splitUrl('doc_vouchers',`?id=eq.${encodeURIComponent(f.id)}`),{method:'PATCH',headers:sbHeaders({'Prefer':'return=representation'}),body:JSON.stringify(data)});
+      if(!r.ok)throw new Error(await r.text());saved=(await r.json())[0];
+      const before=vc.rows.find(x=>x.id===f.id);writeAuditLog('voucher_update','doc_voucher',f.id,before||null,data,saved);
+      vc.rows=vc.rows.map(x=>x.id===f.id?saved:x);
+    }else{
+      for(let i=0;i<3&&!saved;i++){
+        const doc_no=await vcNextNo(f.kind,f.company_id,data.doc_date);
+        const r=await fetch(splitUrl('doc_vouchers'),{method:'POST',headers:sbHeaders({'Prefer':'return=representation'}),body:JSON.stringify({...data,doc_no,created_by:by})});
+        if(r.ok){saved=(await r.json())[0];break;}
+        const txt=await r.text();if(/doc_vouchers_no_uq|duplicate key|23505/.test(txt))continue;throw new Error(txt);
+      }
+      if(!saved)throw new Error('ออกเลขที่ไม่สำเร็จ ลองใหม่อีกครั้ง');
+      writeAuditLog('voucher_create','doc_voucher',saved.id,null,saved,saved);
+      vc.rows=[saved,...vc.rows];
+    }
+    // จำผู้เซ็นเป็นค่าตั้งต้นของบริษัท (ถ้าเปลี่ยน)
+    const co=f.company_id,sg=data.signers;
+    if(tpSigOf(co,'vc_prep')!==sg.prep||tpSigOf(co,'vc_appr')!==sg.appr){tpSig.map={...(tpSig.map||{}),[co]:{...((tpSig.map||{})[co]||{}),vc_prep:sg.prep,vc_appr:sg.appr}};tpSigSave();}
+    vc.co=co;vc.ym=data.doc_date.slice(0,7);
+    closeM('m-voucher');renderVouchers();
+    setTimeout(()=>{if(confirm(`บันทึก${VC_KIND[saved.kind].t} ${saved.doc_no} แล้ว\n\nพิมพ์เลยไหม?`))vcPrint(saved.id);},50);
+  }catch(e){alert('บันทึกไม่สำเร็จ: '+e.message);}
+  finally{btn.disabled=false;btn.textContent='บันทึก';}
+}
+async function vcCancel(){
+  if(!guardEdit()||!vcF||!vcF.id)return;
+  const why=prompt(`ยกเลิก ${vcF.doc_no}?\nใบจะยังอยู่ในรายการ (ขีดฆ่า) และไม่นับยอด · เลขที่นี้จะไม่ถูกใช้ซ้ำ\n\nเหตุผล:`,'');if(why===null)return;
+  try{const at=new Date().toISOString(),by=getActorName(),patch={status:'cancelled',cancel_reason:why.trim(),updated_at:at,updated_by:by};
+    const r=await fetch(splitUrl('doc_vouchers',`?id=eq.${encodeURIComponent(vcF.id)}`),{method:'PATCH',headers:sbHeaders({'Prefer':'return=representation'}),body:JSON.stringify(patch)});
+    if(!r.ok)throw new Error(await r.text());const saved=(await r.json())[0];
+    writeAuditLog('voucher_cancel','doc_voucher',vcF.id,vc.rows.find(x=>x.id===vcF.id)||null,patch,saved);
+    vc.rows=vc.rows.map(x=>x.id===vcF.id?saved:x);closeM('m-voucher');renderVouchers();
+  }catch(e){alert('ยกเลิกไม่สำเร็จ: '+e.message);}
+}
+// ----- พิมพ์ -----
+function vcDocOf(id){if(id){const r=vc.rows.find(x=>x.id===id);return r?{...r,_draft:false}:null;}if(!vcF)return null;const t=vcTotals(vcF);return {...vcF,lines:(vcF.lines||[]).filter(l=>l.desc||Number(l.amount)),subtotal:t.sub,wht_rate:t.rate,wht_amount:t.wht,net:t.net,_draft:!vcF.id};}
+function vcPrint(id){
+  const r=vcDocOf(id);if(!r)return;
+  const K=VC_KIND[r.kind]||VC_KIND.pay,co=salesProfileFind(r.company_id)||tpPayerProfile(r.company_id),sg=r.signers||{},cx=r.status==='cancelled';
+  const ck=on=>on?'☑':'☐';
+  const payerName=r.kind==='pay'?'':r.party_name,payeeName=r.kind==='pay'?r.party_name:'';
+  const body=`<div class="sheet vc-doc" style="--vc:${K.col}">${r._draft?'<div class="draft">ร่าง · ยังไม่บันทึก</div>':cx?'<div class="draft">ยกเลิก</div>':''}
+  <div class="hd">${tpCoHead(co)}<div class="title" style="color:${K.col}">${K.t}<small>${K.en}</small></div></div>
+  <div class="meta"><div><b>${K.party}</b>${esc(r.party_name)}</div><div><b>เลขที่</b>${esc(r.doc_no||'(ยังไม่ออกเลข)')}</div>
+    <div><b>เลขผู้เสียภาษี</b>${esc(r.party_tax_id||'-')}</div><div><b>วันที่</b>${vcThaiLong(String(r.doc_date).slice(0,10))}</div>
+    ${r.party_address?`<div style="grid-column:1/-1"><b>ที่อยู่</b>${esc(r.party_address)}</div>`:''}${r.pr_ref?`<div style="grid-column:1/-1"><b>อ้างอิงงาน</b>${esc(r.pr_ref)}</div>`:''}</div>
+  <table class="it"><thead><tr><th style="width:12mm">#</th><th>รายการ</th><th style="width:38mm">หมวด</th><th style="width:32mm">จำนวนเงิน</th></tr></thead><tbody>
+  ${(r.lines||[]).map((l,i)=>`<tr><td class="c">${i+1}</td><td>${esc(l.desc||'')}</td><td>${esc(l.cat||'')}</td><td class="r">${money(l.amount)}</td></tr>`).join('')}</tbody></table>
+  <table class="tot"><tr><td>รวม</td><td class="r">${money(r.subtotal)}</td></tr>${Number(r.wht_amount)?`<tr><td>${K.wht} ${Number(r.wht_rate)}%</td><td class="r">${money(r.wht_amount)}</td></tr>`:''}<tr class="g"><td>${K.net}</td><td class="r">${money(r.net)}</td></tr></table>
+  <div class="words">(${esc(thaiBahtText(r.net))})</div>
+  <div class="box">${r.kind==='pay'?'จ่ายโดย':'รับโดย'} &nbsp;${ck(r.method==='cash')} เงินสด &nbsp; ${ck(r.method==='transfer')} โอน ${r.method==='transfer'&&r.bank_ref?esc(r.bank_ref):'..............................'} &nbsp; ${ck(r.method==='cheque')} เช็ค เลขที่ ${r.method==='cheque'&&r.cheque_no?esc(r.cheque_no):'..............'} ลงวันที่ ${r.method==='cheque'&&r.cheque_date?tpThaiDate(String(r.cheque_date).slice(0,10)):'..............'}${r.method!=='transfer'&&r.bank_ref?`<br>อ้างอิง ${esc(r.bank_ref)}`:''}</div>
+  ${r.note?`<div class="box">หมายเหตุ: ${esc(r.note)}</div>`:''}
+  <div class="sig sig4">${tpSigCell('ผู้จัดทำ',sg.prep||'')}${tpSigCell('ผู้อนุมัติ',sg.appr||'')}${tpSigCell('ผู้จ่ายเงิน','',payerName?`(${esc(payerName)})`:'')}${tpSigCell('ผู้รับเงิน','',payeeName?`(${esc(payeeName)})`:'')}</div></div>`;
+  generateDocWindow(tpDocShell(`${K.t} ${r.doc_no||'ร่าง'}`,body));
+}
+function vcPrint50(){
+  const r=vcDocOf(null);if(!r||r.kind!=='pay'||!(Number(r.wht_amount)>0))return;
+  const payer=salesProfileFind(r.company_id)||tpPayerProfile(r.company_id),sg=r.signers||{};
+  tpPrint50Tawi(null,null,{draft:!!r._draft,p:{doc_no:r.doc_no||'',paid_at:String(r.doc_date).slice(0,10),gross:r.subtotal,wht_rate:r.wht_rate,wht_amount:r.wht_amount,net:r.net,team:r.party_name,payer_company:r.company_id},
+    payee:{name:r.party_name,tax:r.party_tax_id,address:r.party_address},payer,sig50:sg.appr||sg.prep||''});
 }
 
 
