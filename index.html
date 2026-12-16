@@ -1497,6 +1497,12 @@ body[data-theme="dark"] .cal-dh.today b{background:var(--accent);color:#fff;}
 .sl-tabs{background:var(--surface);box-shadow:var(--shadow-1);}
 .sl-tabs button b{font-weight:600;font-size:11px;opacity:.7;margin-left:2px;}
 .sl-dates{display:inline-flex;align-items:center;gap:6px;}
+.sigcl-two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.sigcl-lb{font-size:12px;color:var(--text2);margin-bottom:4px;font-weight:600}
+.sigcl-src{width:100%;max-height:260px;object-fit:contain;border:1px solid var(--border);border-radius:8px;background:#f8fafc}
+.sigcl-out{min-height:90px;display:flex;align-items:center;justify-content:center;border:1px solid var(--border);border-radius:8px;padding:8px;background:repeating-conic-gradient(#e5e7eb 0% 25%,#fff 0% 50%) 50%/16px 16px}.sigcl-out img{max-width:100%;max-height:150px}
+.sigcl-doc{background:#fff;border:1px solid var(--border);border-radius:8px;padding:10px 16px 8px;text-align:center;color:#111}.sigcl-doc img{max-height:48px;max-width:170px}.sigcl-doc>div:first-child{min-height:48px;display:flex;align-items:flex-end;justify-content:center}.sigcl-line{border-top:1px dotted #6b7280;margin:2px auto 0;width:180px;font-size:11px;padding-top:3px;color:#4b5563}
+.sigcl-ctl{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:12px;font-size:13px}.sigcl-ctl label{display:flex;gap:6px;align-items:center}.sigcl-ctl select{width:auto}
+@media(max-width:640px){.sigcl-two{grid-template-columns:1fr}}
 .sl-no{font-weight:600;font-size:13.5px;color:var(--text);white-space:nowrap;}
 tr.sl-void td{background:color-mix(in srgb,#dc2626 5%,transparent)}tr.sl-void .sl-strike{text-decoration:line-through;color:var(--text3)}
 .sl-voidpill{display:inline-block;background:#dc2626;color:#fff;font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
@@ -2954,13 +2960,13 @@ body.pfpv-lock{overflow:hidden;}
                 <div class="form-group"><label>ผู้ออกบิล / ผู้เสนอราคา</label>
                   <div style="display:flex;gap:6px;align-items:center;"><select id="sale-seller-select" style="flex:1;" onchange="onSalesSignerSelect('seller',this.value)"></select><button class="btn btn-ghost btn-xs" type="button" onclick="deleteSalesSigner('seller')" title="ลบผู้เซ็นนี้ออกจากระบบ">🗑</button></div>
                   <input type="hidden" id="sale-seller-name"><input type="hidden" id="sale-seller-signature">
-                  <label style="margin-top:6px;font-size:11px;color:var(--text2);">อัปโหลด/เปลี่ยนลายเซ็นของผู้ที่เลือก</label>
+                  <label style="margin-top:6px;font-size:11px;color:var(--text2);">อัปโหลด/เปลี่ยนลายเซ็นของผู้ที่เลือก — ถ่ายรูปลายเซ็นบนกระดาษได้ (ระบบลบพื้นหลังให้)</label>
                   <input type="file" accept="image/*" onchange="loadSalesSignatureFile(this,'seller')"><div id="sale-seller-sig-preview" style="margin-top:6px;"></div>
                 </div>
                 <div class="form-group"><label>ผู้อนุมัติ / ลูกค้า</label>
                   <div style="display:flex;gap:6px;align-items:center;"><select id="sale-customer-signer-select" style="flex:1;" onchange="onSalesSignerSelect('customer',this.value)"></select><button class="btn btn-ghost btn-xs" type="button" onclick="deleteSalesSigner('customer')" title="ลบผู้เซ็นนี้ออกจากระบบ">🗑</button></div>
                   <input type="hidden" id="sale-customer-signer-name"><input type="hidden" id="sale-customer-signature">
-                  <label style="margin-top:6px;font-size:11px;color:var(--text2);">อัปโหลด/เปลี่ยนลายเซ็นของผู้ที่เลือก</label>
+                  <label style="margin-top:6px;font-size:11px;color:var(--text2);">อัปโหลด/เปลี่ยนลายเซ็นของผู้ที่เลือก — ถ่ายรูปลายเซ็นบนกระดาษได้ (ระบบลบพื้นหลังให้)</label>
                   <input type="file" accept="image/*" onchange="loadSalesSignatureFile(this,'customer')"><div id="sale-customer-sig-preview" style="margin-top:6px;"></div>
                 </div>
               </div>
@@ -9184,13 +9190,100 @@ function applySalesSignerByName(which,name){
   if(hit&&sigEl)sigEl.value=hit.signature||'';
   updateSalesSignaturePreview(which);
 }
+// ===== ลายเซ็นจากรูปถ่ายกระดาษ (ต่อ 52) — ลบพื้นหลัง/เงา → PNG พื้นใส ตัดขอบอัตโนมัติ (ทำในเครื่อง ไม่ส่งรูปออกไปไหน) =====
+// วิธี: ภาพเทา → ประมาณ "สีกระดาษ" ด้วย box blur ใหญ่ → หารให้แสงเท่ากันทั้งภาพ (แก้เงา/แสงไม่เท่ากัน)
+//       → ค่าที่มืดกว่ากระดาษชัดเจน = หมึก (ขอบนุ่ม) → ลบก้อนที่แตะขอบภาพ (ขอบกระดาษ/โต๊ะ) → ตัดกรอบ → ย่อ ≤ 700px
+let sigCl=null;
+function sigBoxBlur(src,w,h,r){ // integral image
+  const W=w+1,I=new Float64Array(W*(h+1));
+  for(let y=0;y<h;y++){let row=0;for(let x=0;x<w;x++){row+=src[y*w+x];I[(y+1)*W+x+1]=I[y*W+x+1]+row;}}
+  const out=new Float32Array(w*h);
+  for(let y=0;y<h;y++){const y0=Math.max(0,y-r),y1=Math.min(h,y+r+1);
+    for(let x=0;x<w;x++){const x0=Math.max(0,x-r),x1=Math.min(w,x+r+1);
+      out[y*w+x]=(I[y1*W+x1]-I[y0*W+x1]-I[y1*W+x0]+I[y0*W+x0])/((y1-y0)*(x1-x0));}}
+  return out;
+}
+function sigPrep(img,rot){ // ย่อ ≤1400px + หมุน → {w,h,data}
+  const s=Math.min(1,1400/Math.max(img.naturalWidth,img.naturalHeight));
+  let w=Math.round(img.naturalWidth*s),h=Math.round(img.naturalHeight*s);
+  const sw=rot%180?h:w,sh=rot%180?w:h;
+  const c=document.createElement('canvas');c.width=sw;c.height=sh;const g=c.getContext('2d');
+  g.fillStyle='#fff';g.fillRect(0,0,sw,sh);g.translate(sw/2,sh/2);g.rotate(rot*Math.PI/180);g.drawImage(img,-w/2,-h/2,w,h);
+  return {w:sw,h:sh,data:g.getImageData(0,0,sw,sh).data};
+}
+function sigProcess(P,strength,ink){
+  const {w,h,data}=P,n=w*h,gray=new Float32Array(n);
+  for(let i=0;i<n;i++)gray[i]=0.299*data[i*4]+0.587*data[i*4+1]+0.114*data[i*4+2];
+  // พื้นหลัง: blur ใหญ่ 2 รอบ (รอบ 2 ใช้ค่าที่สว่างกว่า กันหมึกดึงพื้นให้มืด)
+  const r=Math.max(8,Math.round(Math.max(w,h)/28));
+  const b1=sigBoxBlur(gray,w,h,r),lift=new Float32Array(n);for(let i=0;i<n;i++)lift[i]=Math.max(gray[i],b1[i]);
+  const bg=sigBoxBlur(lift,w,h,r);
+  // strength 0..100 → เกณฑ์ (ยิ่งมาก = เก็บเส้นจางได้มาก)
+  const T=0.70+strength/100*0.24,soft=0.16;
+  const a=new Float32Array(n);
+  for(let i=0;i<n;i++){const v=gray[i]/Math.max(1,bg[i]);a[i]=v>=T?0:v<=T-soft?1:(T-v)/soft;}
+  // ลบก้อนที่แตะขอบภาพ (ขอบกระดาษ/เงาโต๊ะ)
+  const seen=new Uint8Array(n),q=new Int32Array(n);let qh=0,qt=0;
+  const push=i=>{if(!seen[i]&&a[i]>0.15){seen[i]=1;q[qt++]=i;}};
+  for(let x=0;x<w;x++){push(x);push((h-1)*w+x);}for(let y=0;y<h;y++){push(y*w);push(y*w+w-1);}
+  while(qh<qt){const i=q[qh++],x=i%w,y=(i-x)/w;a[i]=0;if(x>0)push(i-1);if(x<w-1)push(i+1);if(y>0)push(i-w);if(y<h-1)push(i+w);}
+  // เก็บเฉพาะก้อนเส้นหมึกจริง: ก้อน (a>0.5) ที่เล็กมากเทียบกับก้อนใหญ่สุด = จุดฝุ่น/เส้นประ/ขอบเงา → ทิ้ง · พิกเซลจาง ๆ ที่ไม่ติดเส้นจริง → ทิ้ง
+  const lab=new Int32Array(n),areas=[0];let L=0;
+  for(let s0=0;s0<n;s0++){if(lab[s0]||a[s0]<=0.5)continue;L++;let ar=0;qh=qt=0;q[qt++]=s0;lab[s0]=L;
+    while(qh<qt){const i=q[qh++],x=i%w,y=(i-x)/w;ar++;
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=w||yy>=h)continue;const k=yy*w+xx;if(!lab[k]&&a[k]>0.5){lab[k]=L;q[qt++]=k;}}}
+    areas.push(ar);}
+  const big=Math.max(0,...areas),minA=Math.max(25,big*0.01),keep=new Uint8Array(n);
+  for(let i=0;i<n;i++)if(lab[i]&&areas[lab[i]]>=minA)keep[i]=1;
+  const near=sigBoxBlur(keep,w,h,3);for(let i=0;i<n;i++)if(near[i]<=0)a[i]=0;
+  // สีหมึก: auto = เฉลี่ยสีจุดที่เข้มชัด แล้วทำให้เข้มขึ้น
+  let col=ink==='black'?[17,24,39]:ink==='blue'?[29,60,156]:null;
+  if(!col){let R=0,G=0,B=0,c=0;for(let i=0;i<n;i++)if(a[i]>0.9){R+=data[i*4];G+=data[i*4+1];B+=data[i*4+2];c++;}
+    if(c){R/=c;G/=c;B/=c;const m=Math.max(R,G,B)||1,k=Math.min(1,90/m);col=[R*k,G*k,B*k].map(Math.round);}else col=[17,24,39];}
+  // ตัดกรอบ: ตัดแถว/คอลัมน์ขอบที่มีหมึกน้อยมาก (จุดฝุ่น)
+  const rs=new Float32Array(h),cs=new Float32Array(w);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const v=a[y*w+x];if(v>0.5){rs[y]+=v;cs[x]+=v;}}
+  const lim=arr=>{const mx=Math.max(...arr);const t=Math.max(0.5,mx*0.01);let s=0,e=arr.length-1;while(s<e&&arr[s]<t)s++;while(e>s&&arr[e]<t)e--;return [s,e];};
+  let [y0,y1]=lim(rs),[x0,x1]=lim(cs);
+  if(!rs.some(v=>v>0.5))return null;
+  const pad=Math.round(Math.max(x1-x0,y1-y0)*0.04)+4;
+  x0=Math.max(0,x0-pad);y0=Math.max(0,y0-pad);x1=Math.min(w-1,x1+pad);y1=Math.min(h-1,y1+pad);
+  const cw=x1-x0+1,ch=y1-y0+1,c=document.createElement('canvas');c.width=cw;c.height=ch;const g=c.getContext('2d'),o=g.createImageData(cw,ch);
+  for(let y=0;y<ch;y++)for(let x=0;x<cw;x++){const i=(y+y0)*w+x+x0,j=(y*cw+x)*4;o.data[j]=col[0];o.data[j+1]=col[1];o.data[j+2]=col[2];o.data[j+3]=Math.round(a[i]*255);}
+  g.putImageData(o,0,0);
+  const sc=Math.min(1,700/cw,260/ch);if(sc>=1)return c.toDataURL('image/png');
+  const d=document.createElement('canvas');d.width=Math.round(cw*sc);d.height=Math.round(ch*sc);const dg=d.getContext('2d');dg.imageSmoothingQuality='high';dg.drawImage(c,0,0,d.width,d.height);
+  return d.toDataURL('image/png');
+}
+function openSigCleaner(file,onDone){
+  if(!file||!String(file.type||'').startsWith('image/')){alert('กรุณาเลือกไฟล์รูปลายเซ็น');return;}
+  let m=document.getElementById('m-sigcl');
+  if(!m){document.body.insertAdjacentHTML('beforeend',`<div class="modal-overlay" id="m-sigcl"><div class="modal" style="max-width:720px;"><div class="modal-header"><div><div class="modal-title">ลายเซ็นจากรูปถ่าย</div><div class="tm" style="font-size:11.5px;margin-top:2px">ระบบลบพื้นกระดาษ/เงาให้เป็นพื้นใส และตัดขอบอัตโนมัติ — ทำในเครื่องนี้ ไม่ส่งรูปออกไปไหน</div></div><button class="btn btn-ghost btn-sm" onclick="closeM('m-sigcl')">✕</button></div>
+      <div class="modal-body"><div class="sigcl-two"><div><div class="sigcl-lb">รูปที่ถ่าย</div><img id="sigcl-src" class="sigcl-src" alt=""></div><div><div class="sigcl-lb">ผลลัพธ์ (พื้นใส)</div><div class="sigcl-out" id="sigcl-out"></div><div class="sigcl-lb" style="margin-top:10px">บนเอกสาร</div><div class="sigcl-doc"><div id="sigcl-doc"></div><div class="sigcl-line">ผู้ออกบิล</div></div></div></div>
+      <div class="sigcl-ctl"><label>ความเข้มเส้น <input type="range" id="sigcl-str" min="0" max="100" value="50" oninput="sigClRun()"></label>
+        <label>สีหมึก <select id="sigcl-ink" onchange="sigClRun()"><option value="auto">ตามรูป</option><option value="blue">น้ำเงิน</option><option value="black">ดำ</option></select></label>
+        <button class="btn btn-ghost btn-sm" type="button" onclick="sigCl.rot=(sigCl.rot+90)%360;sigCl.P=null;sigClRun()">↻ หมุน</button></div>
+      <div class="tm" style="font-size:11.5px;line-height:1.6;margin-top:8px">ถ่ายให้ดี: เซ็นปากกาเข้มบนกระดาษขาว · ถ่ายตรง ๆ ในที่สว่าง ไม่มีเงามือทับ · ให้ลายเซ็นเต็มกรอบ ไม่ติดขอบภาพ · เส้นขาด → เลื่อนความเข้มไปทางขวา · มีจุดเทาเลอะ → เลื่อนไปทางซ้าย</div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn btn-ghost" type="button" onclick="sigClUse(true)">ใช้รูปเดิม (ไม่ปรับ)</button><button class="btn btn-primary" type="button" id="sigcl-ok" onclick="sigClUse(false)">ใช้ลายเซ็นนี้</button></div></div></div></div>`);
+    m=document.getElementById('m-sigcl');}
+  const rd=new FileReader();
+  rd.onload=()=>{const img=new Image();img.onload=()=>{sigCl={img,raw:rd.result,rot:0,P:null,out:'',onDone};document.getElementById('sigcl-src').src=rd.result;openM('m-sigcl');setTimeout(sigClRun,30);};
+    img.onerror=()=>alert('เปิดรูปไม่ได้ (ไฟล์ HEIC ให้ถ่ายใหม่เป็น JPG หรือแคปหน้าจอแทน)');img.src=rd.result;};
+  rd.onerror=()=>alert('อ่านไฟล์ลายเซ็นไม่สำเร็จ');rd.readAsDataURL(file);
+}
+function sigClRun(){
+  if(!sigCl)return;if(!sigCl.P)sigCl.P=sigPrep(sigCl.img,sigCl.rot);
+  const out=sigProcess(sigCl.P,+document.getElementById('sigcl-str').value,document.getElementById('sigcl-ink').value);
+  sigCl.out=out||'';
+  const html=out?`<img src="${out}" alt="">`:'<span class="tm" style="font-size:12px">หาเส้นลายเซ็นไม่เจอ — ลองเลื่อนความเข้มไปทางขวา หรือถ่ายใหม่ให้ลายเซ็นไม่ติดขอบภาพ</span>';
+  document.getElementById('sigcl-out').innerHTML=html;document.getElementById('sigcl-doc').innerHTML=out?`<img src="${out}" alt="">`:'';
+  document.getElementById('sigcl-ok').disabled=!out;
+}
+function sigClUse(raw){if(!sigCl)return;const v=raw?sigCl.raw:sigCl.out;if(!v)return;const cb=sigCl.onDone;closeM('m-sigcl');sigCl=null;cb&&cb(v);}
+
 function loadSalesSignatureFile(input,which){
-  const file=input?.files?.[0];if(!file)return;
-  if(!file.type.startsWith('image/')){alert('กรุณาเลือกไฟล์รูปลายเซ็น');input.value='';return;}
-  const reader=new FileReader();
-  reader.onload=()=>{const el=document.getElementById(salesSignerSigId(which));if(el)el.value=reader.result||'';updateSalesSignaturePreview(which);rememberSalesSigner(which);input.value='';};
-  reader.onerror=()=>alert('อ่านไฟล์ลายเซ็นไม่สำเร็จ');
-  reader.readAsDataURL(file);
+  const file=input?.files?.[0];if(!file)return;input.value='';
+  openSigCleaner(file,v=>{const el=document.getElementById(salesSignerSigId(which));if(el)el.value=v||'';updateSalesSignaturePreview(which);rememberSalesSigner(which);});
 }
 function rememberSalesSigner(which){
   const name=(document.getElementById(salesSignerNameId(which))?.value||'').trim();
@@ -11619,7 +11712,7 @@ function tpWht(gross){const rate=Number(techPay.settings.wht_rate??3);return tpR
 function tpTeamDraft(team,periodKey){
   const jobs=tpUnpaidJobs(periodKey).filter(j=>j.team===team).sort((a,b)=>tpDoneDate(a).localeCompare(tpDoneDate(b)));
   const picked=jobs.filter(j=>!tpState.excluded.has(tpKey(j.id)));
-  const gross=tpRound(picked.reduce((s,j)=>s+finOf(j).pt,0));
+  const gross=tpRound(picked.reduce((s,j)=>s+tpLabor(j),0));
   const adj=tpRound(tpState.adjust[team]||0),wht=tpWht(gross);
   return {team,jobs,picked,gross,wht,adjust:adj,adjustNote:tpState.adjustNote[team]||'',net:tpRound(gross-wht+adj)};
 }
@@ -11692,7 +11785,10 @@ function tpPayState(j,paid){
   return finOf(j).pt>0?'ready':'miss';
 }
 function tpCanPay(j,s){return s!=='paid'&&finOf(j).pt>0;}
-function tpTechTotal(j){return tpRound(finOf(j).pt+(j.tpPartOwn?finOf(j).partC:0));}
+// 2026-12-16 (ต่อ 51): ค่าเดินทางช่าง (j.tpTravel) = ส่วนหนึ่งของค่าจ้าง → รวมในฐานหัก ณ ที่จ่าย 3% และ 50 ทวิ (แบบ ก ที่ผู้ใช้เลือก)
+function tpTravelOf(j){return tpRound(Number(j&&j.tpTravel||0));}
+function tpLabor(j){return tpRound(finOf(j).pt+tpTravelOf(j));} // ค่าจ้างช่าง = ค่าแรง + ค่าเดินทางช่าง
+function tpTechTotal(j){return tpRound(tpLabor(j)+(j.tpPartOwn?finOf(j).partC:0));}
 function tpOweJobs(){const paid=tpPaidMap();return liveJobs().filter(j=>tpHasTeam(j)&&tpPayState(j,paid)==='ready');}
 function tpMonthLabel(ym,half){const m=+String(ym).slice(5,7),y=+String(ym).slice(0,4);const last=new Date(y,m,0).getDate();return `${TP_TH_MONTH[m-1]} ${y+543}${half?(half===1?' (1–15)':` (16–${last})`):''}`;}
 function tpViewJobsAllCo(){const ym=tpState.ym,h=tpState.half;return liveJobs().filter(j=>{if(!tpHasTeam(j))return false;const d=tpJobDate(j);if(d.slice(0,7)!==ym)return false;if(h&&((+d.slice(8,10)<=15)!==(h===1)))return false;return true;});}
@@ -11780,7 +11876,7 @@ function renderTP(){
   const chips=yms.filter(x=>x.slice(0,4)===yr).map(k=>{const js=byYm.get(k)||[],wait=js.filter(j=>['ready','miss'].includes(tpPayState(j,paid))).length;
     return `<button type="button" class="tp-mchip${k===ym?' on':''}" data-ym="${k}" onclick="tpState.ym=this.dataset.ym;tpState.sel.clear();renderTP()"><b>${TP_TH_MONTH[+k.slice(5)-1]} ${(+k.slice(0,4)+543)%100}${wait?'<i class="tp-dot" title="มีงานรอจ่าย / ยังไม่กรอกค่าแรง"></i>':''}</b><small>${js.length} งาน${wait?` · ค้าง ${wait}`:''}</small></button>`;}).join('');
   const js=tpViewJobs(),st=new Map(js.map(j=>[j.id,tpPayState(j,paid)])),S=(arr,f)=>tpRound(arr.reduce((s,j)=>s+f(j),0));
-  const inc=S(js,j=>jobIncome(j)),cost=S(js,j=>finOf(j).pt+finOf(j).partC);
+  const inc=S(js,j=>jobIncome(j)),cost=S(js,j=>finOf(j).pt+finOf(j).partC+tpTravelOf(j));
   const ready=js.filter(j=>st.get(j.id)==='ready'),miss=js.filter(j=>st.get(j.id)==='miss'),paidJ=js.filter(j=>st.get(j.id)==='paid');
   // ทีม (เรียงตามลำดับในตั้งค่าทีม)
   const order=(teams||[]).map(t=>t.name);
@@ -11943,7 +12039,7 @@ function tpMarkReviewed(){
   if(ask&&!confirm(`ยังมีใบเสนอราคา ${ask} ใบที่ยังไม่ได้เลือกว่านับหรือไม่\nยืนยันว่าตรวจแล้ว?`))return;
   const v=k=>{const el=document.getElementById('tpd-'+k);return el?(parseFloat(el.value)||0):Number(j[k]||0);};
   const patch={pc:v('pc'),partR:v('partR'),fuel:v('fuel'),tpReviewed:{at:new Date().toISOString(),by:getActorName()}};
-  if(tpPayState(j)!=='paid'){patch.pt=v('pt');patch.partC=v('partC');patch.tpPartOwn=!!document.getElementById('tpd-own')?.checked;}
+  if(tpPayState(j)!=='paid'){patch.pt=v('pt');patch.partC=v('partC');patch.tpPartOwn=!!document.getElementById('tpd-own')?.checked;{const te=document.getElementById('tpd-travel');if(te){const tv=Math.max(0,tpRound(parseFloat(te.value)||0));if(tv||j.tpTravel)patch.tpTravel=tv;}}}
   {const ne=document.getElementById('tpd-note');const nf=ne?finNoteFields(j,ne.value):null;if(nf)Object.assign(patch,nf);}
   const ids=tpVisibleIds(),nx=ids[ids.indexOf(id)+1];
   if(!tpSaveJob(id,patch))return;
@@ -12017,7 +12113,7 @@ function tpTeamPanelHtml(team,tjs,st,paid){
       <td><span class="mono ta fw7">${esc(j.id)}</span>${finNoteText(j)?`<span class="tp-fnote" title="${esc(finNoteText(j))}">💰 โน้ต</span>`:''}${pl&&pl.length?`<span class="tp-clip${pn&&s!=='paid'?' new':''}" title="บิลซื้อที่ระบุ PR นี้">📎 บิลซื้อ ${pl.length}${pn&&s!=='paid'?' · ยังไม่ดึง':''}</span>`:''}<div class="tm" style="font-size:12px">${esc(j.branch||'-')}</div>${tpDocChips(j,s)}</td>
       <td style="font-size:12.5px">${esc(j.type||'-')}</td>
       <td onclick="event.stopPropagation()">${finJobStatusSel(j)}${claimPill(j)}</td>
-      <td class="mono" style="text-align:right">${finOf(j).pt?money(finOf(j).pt):`<span class="${s==='miss'?'tr fw7':'tm'}">${s==='miss'?'+ กรอก':'—'}</span>`}${src&&finOf(j).pt?`<div class="tp-src">${esc(src)}</div>`:''}${ask?`<div class="tp-src w">ขาด ${ask} ใบ</div>`:''}</td>
+      <td class="mono" style="text-align:right">${finOf(j).pt?money(finOf(j).pt):`<span class="${s==='miss'?'tr fw7':'tm'}">${s==='miss'?'+ กรอก':'—'}</span>`}${src&&finOf(j).pt?`<div class="tp-src">${esc(src)}</div>`:''}${tpTravelOf(j)?`<div class="tm" style="font-size:11px">+ เดินทาง ${money(tpTravelOf(j))}</div>`:''}${ask?`<div class="tp-src w">ขาด ${ask} ใบ</div>`:''}</td>
       <td class="mono" style="text-align:right">${finOf(j).partC?money(finOf(j).partC)+(j.tpPartOwn?'<div class="tm" style="font-size:11px">ช่างออกเงิน</div>':''):'<span class="tm">—</span>'}</td>
       <td>${need&&s==='ready'?'<span class="tp-pill warn">รอตรวจ</span>':`<span class="tp-pill ${P[1]}">${P[0]}</span>`}${po?`<div class="tm" style="font-size:11px">${esc(po.doc_no||'')}</div>`:''}</td></tr>`;};
   const fl=[['all','ทั้งหมด'],['chk','⚠ ต้องตรวจเอกสาร'],['miss','ยังไม่กรอกค่าแรง'],['ready','รอจ่าย'],['paid','จ่ายแล้ว'],['open','ยังไม่เสร็จ / ก่อนเริ่มระบบ']];
@@ -12027,7 +12123,7 @@ function tpTeamPanelHtml(team,tjs,st,paid){
     ${chkJ.length?`<div class="tp-chkbar"><span class="ic">⚠️</span><span style="flex:1;min-width:180px">มี <b>${chkJ.length} งาน</b> ที่ต้องตรวจเอกสารก่อนจ่าย เช่น ใบเสนอราคาบางใบยังไม่ถูกนับค่าแรง / ไม่มีใบเสนอราคา</span>${f!=='chk'?`<button type="button" class="btn btn-sm tp-chkbtn" onclick="tpState.f='chk';renderTP()">ดูเฉพาะงานเหล่านี้</button>`:''}</div>`:''}
     <div class="tp-fchips">${fl.map(([k,l])=>`<button type="button" class="tp-fchip${f===k?' on':''}${k==='chk'?' warn':''}" onclick="tpState.f='${k}';renderTP()">${l}<i>${cnt(k)}</i></button>`).join('')}</div>
     <div class="table-scroll"><table class="tp-jt"><thead><tr><th style="width:${unk?78:32}px">${unk?'บริษัท':payIds.length?`<input type="checkbox" title="เลือกทุกงานที่จ่ายได้ในรายการนี้" ${allSel?'checked':''} onchange="tpSelAll(this.checked)">`:''}</th><th>วันที่เข้า</th><th>PR / สาขา</th><th>ประเภท</th><th>สถานะงาน</th><th style="text-align:right">ค่าแรงช่าง</th><th style="text-align:right">ค่าของ</th><th>จ่ายช่าง</th></tr></thead><tbody>
-    ${grp.map(([h,g])=>!g.length?'':`<tr class="tp-gh"><td colspan="8">งวด ${h===1?'1–15':'16–'+last} ${TP_TH_MONTH[m-1]} · ${g.length} งาน · ค่าแรงรวม ฿${money(g.reduce((s,j)=>s+finOf(j).pt,0))}</td></tr>`+g.map(row).join('')).join('')||'<tr><td colspan="8" class="tm" style="text-align:center;padding:26px">ไม่มีงานในตัวกรองนี้</td></tr>'}
+    ${grp.map(([h,g])=>!g.length?'':`<tr class="tp-gh"><td colspan="8">งวด ${h===1?'1–15':'16–'+last} ${TP_TH_MONTH[m-1]} · ${g.length} งาน · ค่าจ้างรวม ฿${money(g.reduce((s,j)=>s+tpLabor(j),0))}</td></tr>`+g.map(row).join('')).join('')||'<tr><td colspan="8" class="tm" style="text-align:center;padding:26px">ไม่มีงานในตัวกรองนี้</td></tr>'}
     </tbody></table></div>`;
   // เอกสารจ่ายที่มีงานของเดือนนี้
   const pays=[...new Set(all.map(j=>paid.get(tpKey(j.id))).filter(Boolean))];
@@ -12072,7 +12168,7 @@ function tpSelReady(on){const paid=tpPaidMap();tpViewJobs().filter(j=>j.team===t
 function tpSelDraft(team){
   const paid=tpPaidMap();
   const picked=liveJobs().filter(j=>j.team===team&&tpCoOk(j)&&tpPayCo()&&tpState.sel.has(tpKey(j.id))&&tpCanPay(j,tpPayState(j,paid))).sort((a,b)=>tpDoneDate(a).localeCompare(tpDoneDate(b)));
-  const gross=tpRound(picked.reduce((s,j)=>s+finOf(j).pt,0)),own=tpRound(picked.reduce((s,j)=>s+(j.tpPartOwn?finOf(j).partC:0),0));
+  const gross=tpRound(picked.reduce((s,j)=>s+tpLabor(j),0)),own=tpRound(picked.reduce((s,j)=>s+(j.tpPartOwn?finOf(j).partC:0),0));
   const adj=tpRound(tpState.adjust[team]||0),wht=tpWht(gross);
   const last=picked.length?tpDoneDate(picked[picked.length-1])||todayISO():todayISO();
   const periodKey=tpState.half?`${tpState.ym}-${tpState.half}`:tpPeriodOf(last);
@@ -12093,7 +12189,7 @@ function tpDrawer(id,keepFocus){
   tpState.open=id;document.querySelectorAll('.tp-jr').forEach(r=>r.classList.toggle('sel',r.dataset.id===id));
   const paid=tpPaidMap(),s=tpPayState(j,paid),P=TP_PS[s],po=paid.get(tpKey(j.id)),lock=s==='paid';
   const n=v=>Number(v||0)?Number(v):'',d=tpJobDate(j),I=esc(j.id);
-  const gpv=jobIncome(j)-finOf(j).pt-finOf(j).partC;
+  const gpv=jobIncome(j)-finOf(j).pt-finOf(j).partC-tpTravelOf(j);
   const pl=tpPurLines(j),ql=finReady()?jobQtList(j):[],rv=j.tpReviewed;
   let pur;
   if(pl===null)pur='<div class="tm" style="font-size:12px">กำลังโหลดบิลซื้อ...</div>';
@@ -12122,13 +12218,14 @@ function tpDrawer(id,keepFocus){
       ${ql.length>1?`<div class="tp-qsum">${ql.map(x=>`<div class="${x.st==='on'?'':'x'}"><span>${esc(tpQtNo(x.q))}${x.st==='on'?'':' <small>(ไม่นับ)</small>'}</span><span class="mono">฿${money(tpQtCost(x.q).lab)}</span></div>`).join('')}<div class="t"><span>รวมตามใบเสนอราคา</span><span class="mono">฿${money(ql.filter(x=>x.st==='on').reduce((a,x)=>a+tpQtCost(x.q).lab,0))}</span></div></div>`:''}
       <div class="tp-fld"><label>ค่าแรงช่าง${finReady()&&tpPtSrcShort(j)?` <span class="tm" style="font-size:11.5px">(${esc(tpPtSrcShort(j))})</span>`:''}</label><input id="tpd-pt" type="number" step="0.01" value="${n(finOf(j).pt)}" placeholder="0" ${lock?'disabled':''}></div>
       <div class="tp-fld"><label>ค่าของ / อะไหล่ (ต้นทุน)</label><input id="tpd-partC" type="number" step="0.01" value="${n(finOf(j).partC)}" placeholder="0" ${lock?'disabled':''}></div>
+      <div class="tp-fld"><label>ค่าเดินทางช่าง <span class="tm" style="font-size:11.5px">(น้ำมัน/ทางด่วน/ที่จอด · รวมหัก ณ ที่จ่าย)</span></label><input id="tpd-travel" type="number" step="0.01" min="0" value="${n(j.tpTravel)}" placeholder="0" ${lock?'disabled':''}></div>
       <label class="tp-chk"><input type="checkbox" id="tpd-own" ${j.tpPartOwn?'checked':''} ${lock?'disabled':''}><span>ช่างสำรองจ่ายค่าของเอง → คืนเงินพร้อมค่าแรงในรอบจ่าย</span></label>
-      <div class="tp-tot"><span>รวมจ่ายช่างงานนี้</span><span class="mono">฿${money(tpTechTotal(j))}</span></div></div>
+      <div class="tp-tot"><span>รวมจ่ายช่างงานนี้</span><span class="mono">฿${money(tpTechTotal(j))}</span></div>${tpTravelOf(j)||j.tpPartOwn?`<div class="tm" style="font-size:11.5px;margin-top:4px">= ค่าแรง ${money(finOf(j).pt)}${tpTravelOf(j)?` + ค่าเดินทาง ${money(tpTravelOf(j))}`:''}${j.tpPartOwn&&finOf(j).partC?` + คืนค่าของ ${money(finOf(j).partC)}`:''}</div>`:''}</div>
     <div class="tp-grp"><h4>📎 บิลซื้อที่ระบุ PR ${I}${pl&&pl.length?` (${pl.length} รายการ)`:''}</h4>${pur}</div>
     <div class="tp-grp"><h4>💰 รายรับจากลูกค้า</h4>
       <div class="tp-fld"><label>ค่าแรง (เก็บลูกค้า)</label><input id="tpd-pc" type="number" step="0.01" value="${n(finOf(j).pc)}" placeholder="0"></div>
       <div class="tp-fld"><label>ค่าอะไหล่ (เก็บลูกค้า)</label><input id="tpd-partR" type="number" step="0.01" value="${n(finOf(j).partR)}" placeholder="0"></div>
-      <div class="tp-fld"><label>ค่าเดินทาง</label><input id="tpd-fuel" type="number" step="0.01" value="${n(finOf(j).fuel)}" placeholder="0"></div>
+      <div class="tp-fld"><label>ค่าเดินทาง (เก็บลูกค้า)</label><input id="tpd-fuel" type="number" step="0.01" value="${n(finOf(j).fuel)}" placeholder="0"></div>
       <div class="tp-tot"><span>กำไรงานนี้</span><span class="mono ${gpv>=0?'tg':'tr'}">฿${money(gpv)}</span></div>
       <div class="tm" style="font-size:11.5px;margin-top:8px;line-height:1.6">${finStateBadge(j)} ยอดคำนวณจากใบเสนอราคา/บิลซื้อ/ราคาทีม อัตโนมัติ · แก้ตัวเลขในช่อง = ✎ แก้เอง · <a href="#" onclick="openFinanceEdit('${I}');return false">ดูที่มาของยอด</a></div></div>
     <div class="tp-grp"><h4>💰 โน้ตการเงิน</h4><textarea id="tpd-note" rows="3" style="width:100%;box-sizing:border-box" placeholder="เช่น ลูกค้าขอแยกบิล / รอโอนงวด 2 / ค่าของช่างสำรองจ่าย…">${esc(finNoteText(j))}</textarea><div class="tm" style="font-size:11.5px;margin-top:4px;line-height:1.6">ขึ้นในรายละเอียดงานของคิวช่าง + Admin Tracker ด้วย · ช่างไม่เห็น${finNoteMeta(j)?` · แก้ล่าสุด ${esc(finNoteMeta(j))}`:''}</div></div>
@@ -12144,7 +12241,7 @@ function tpSaveDrawer(next){
   const id=tpState.open,j=jobs.find(x=>x.id===id&&!isDeletedRecord(x));if(!j)return;
   const v=k=>{const el=document.getElementById('tpd-'+k);return el?(parseFloat(el.value)||0):Number(j[k]||0);};
   const patch={pc:v('pc'),partR:v('partR'),fuel:v('fuel')};
-  if(tpPayState(j)!=='paid'){patch.pt=v('pt');patch.partC=v('partC');patch.tpPartOwn=!!document.getElementById('tpd-own')?.checked;}
+  if(tpPayState(j)!=='paid'){patch.pt=v('pt');patch.partC=v('partC');patch.tpPartOwn=!!document.getElementById('tpd-own')?.checked;{const te=document.getElementById('tpd-travel');if(te){const tv=Math.max(0,tpRound(parseFloat(te.value)||0));if(tv||j.tpTravel)patch.tpTravel=tv;}}}
   {const ne=document.getElementById('tpd-note');const nf=ne?finNoteFields(j,ne.value):null;if(nf)Object.assign(patch,nf);}
   const ids=tpVisibleIds(),nx=ids[ids.indexOf(id)+1];
   if(!tpSaveJob(id,patch))return;
@@ -12275,7 +12372,7 @@ async function tpConfirmPay(){
       const payout={id,period_key:pk,period_start:r.start,period_end:r.end,team,payee_name:pe.payee_name||team,payee_tax_id:pe.tax_id||'',payee_address:pe.address||'',payee_bank:pe.bank||'',
         payer_company:tpPayCo()||techPay.settings.payer_company||'profix',gross:d.gross,wht_rate:Number(techPay.settings.wht_rate??3),wht_amount:d.wht,adjust_amount:tpRound(d.adjust-adv),adjust_note:[d.adjustNote,advNote].filter(Boolean).join(' · '),net:tpRound(d.net-adv),
         paid_at:paidAt,transfer_ref:document.getElementById('tpm-ref').value.trim(),slip_url:slipUrl,note:document.getElementById('tpm-note').value.trim(),doc_no:docNo,created_by:getActorName()};
-      const items=d.picked.map(j=>({id:newAccountingId('TPI'),job_id:String(j.id).trim(),amount:tpRound(finOf(j).pt),job_branch:j.branch||'',job_type:j.type||'',job_done_date:tpDoneDate(j)||null,job_status:j.status||''}));
+      const items=d.picked.map(j=>({id:newAccountingId('TPI'),job_id:String(j.id).trim(),amount:tpLabor(j),job_branch:j.branch||'',job_type:j.type||'',job_done_date:tpDoneDate(j)||null,job_status:j.status||''}));
       const res=await fetch(`${SUPABASE_URL}/rest/v1/rpc/tech_pay_create`,{method:'POST',headers:sbHeaders(),body:JSON.stringify({p_payout:payout,p_items:items})});
       if(res.ok){
         writeAuditLog('tech_payout_create','tech_payout',id,null,payout,{...payout,items:items.map(i=>i.job_id)});
@@ -12328,7 +12425,7 @@ function finSnapBuild(){
       return !CLR_SKIP_ST.has(st)&&isJobAfterSubmit(j.status)&&d&&d.slice(0,7)>=cut&&!isClaimJob(j)&&!clrBilled(j,ix)&&!clrPreBilled(j)&&!clrIsDone('unbilled',String(j.id));})
     .map(j=>({pr:String(j.id),cust:j.client||'',branch:j.branch||'',co:jobCompanyId(j)||'',amt:tpRound(finIncome(j)),done:tpDoneDate(j)||''}))
     .sort((a,b)=>a.done.localeCompare(b.done)||a.pr.localeCompare(b.pr));
-  const owe=tpOweJobs().map(j=>({pr:String(j.id),team:j.team||'',co:jobCompanyId(j)||'',amt:tpRound(finOf(j).pt),done:tpDoneDate(j)||''}))
+  const owe=tpOweJobs().map(j=>({pr:String(j.id),team:j.team||'',co:jobCompanyId(j)||'',amt:tpLabor(j),done:tpDoneDate(j)||''}))
     .sort((a,b)=>a.team.localeCompare(b.team)||a.done.localeCompare(b.done));
   return {unbilled,owe,cutoff:cut,tp_start:String((techPay.settings||{}).start_date||'').slice(0,10),tp_payer:techPay.settings.payer_company||'profix'};
 }
@@ -12515,9 +12612,9 @@ function clrCompute(ym,ix){
   // 2 จ่ายช่าง
   const tpOk=!!techPay.loaded;
   const owe=tpOk?tpOweJobs().filter(j=>clrIn(tpDoneDate(j),ym)):[];
-  const byTeam={};owe.forEach(j=>{const t=byTeam[j.team]||(byTeam[j.team]={n:0,amt:0});t.n++;t.amt+=finOf(j).pt;});
+  const byTeam={};owe.forEach(j=>{const t=byTeam[j.team]||(byTeam[j.team]={n:0,amt:0});t.n++;t.amt+=tpLabor(j);});
   rows.push({g:2,k:'owe',t:'งานรอจ่ายช่าง',s:tpOk?'ยอดค่าแรงพร้อมจ่าย · จ่ายแล้วระบบออกใบสำคัญรับเงิน + 50 ทวิ':'ยังโหลดข้อมูลจ่ายช่างไม่ได้',warn:true,
-    n:owe.length,unit:'งาน',amt:owe.reduce((s,j)=>s+finOf(j).pt,0),go:['ไปจ่ายช่าง →',`goTo('tech-pay')`],
+    n:owe.length,unit:'งาน',amt:owe.reduce((s,j)=>s+tpLabor(j),0),go:['ไปจ่ายช่าง →',`goTo('tech-pay')`],
     items:Object.entries(byTeam).sort((a,b)=>b[1].amt-a[1].amt).map(([t,v])=>({k:t,cols:[t,v.n+' งาน','฿'+money(v.amt),'หัก '+(techPay.settings.wht_rate??3)+'% ≈ ฿'+money(tpWht(v.amt))]})),
     head:['ทีม','งาน','ยอดจ่าย','หัก ณ ที่จ่าย']});
   const legacy=clrSplit('legacy',finLegacyJobs().filter(j=>clrIn(tpDoneDate(j),ym)),j=>j.id,jL,hid);
@@ -12673,7 +12770,7 @@ function tpDocData(payoutId,team){
   }
   const d=tpSelDraft(team),pe=tpPayee(team);
   const p={id:'',doc_no:'',team,payer_company:tpPayCo(),gross:d.gross,wht_rate:Number(techPay.settings.wht_rate??3),wht_amount:d.wht,adjust_amount:d.adjust,adjust_note:d.adjustNote,net:d.net,paid_at:todayISO(),transfer_ref:''};
-  return {draft:true,p,rows:d.picked.map(j=>({id:j.id,branch:j.branch,type:j.type,done:tpDoneDate(j),amount:finOf(j).pt})),payee:{name:pe.payee_name||team,tax:pe.tax_id,address:pe.address,bank:pe.bank},period:tpPeriodRange(d.periodKey),payer:tpPayerProfile()};
+  return {draft:true,p,rows:d.picked.map(j=>({id:j.id,branch:j.branch,type:j.type,done:tpDoneDate(j),amount:tpLabor(j),travel:tpTravelOf(j)})),payee:{name:pe.payee_name||team,tax:pe.tax_id,address:pe.address,bank:pe.bank},period:tpPeriodRange(d.periodKey),payer:tpPayerProfile()};
 }
 const TP_DOC_CSS=`@page{size:A4 portrait;margin:0}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-family:Arial,'Noto Sans Thai',sans-serif}body{margin:0;background:#edf2f7;color:#111827;font-size:12.5px}
 .toolbar{position:fixed;top:0;left:0;right:0;background:#0b1220;color:#fff;padding:8px 14px;display:flex;justify-content:space-between;align-items:center;z-index:2}.toolbar button{padding:6px 14px;border:0;border-radius:6px;cursor:pointer;font-family:inherit}.btn-print{background:#175fff;color:#fff}.btn-ghost{background:#374151;color:#fff;margin-right:6px}
@@ -12699,7 +12796,7 @@ function tpPrintVoucher(payoutId,team){
   <div class="meta"><div><b>เลขที่</b>${esc(p.doc_no||'(ร่าง)')}</div><div><b>วันที่จ่าย</b>${tpThaiDate(p.paid_at)}</div><div><b>ทีมช่าง</b>${esc(p.team)}</div></div>
   <div class="box">ข้าพเจ้า <b>${esc(payee.name)}</b> เลขประจำตัวผู้เสียภาษี <b>${esc(payee.tax||'................................')}</b><br>ที่อยู่ ${esc(payee.address||'.................................................................................................')}<br>ได้รับเงินจาก <b>${esc(payer.name||'')}</b> เป็นค่าจ้างทำของ/ค่าบริการงานซ่อมตามรายการดังต่อไปนี้</div>
   <table class="it"><thead><tr><th style="width:10mm">#</th><th style="width:30mm">PR</th><th>สาขา</th><th style="width:30mm">ประเภทงาน</th><th style="width:26mm">วันที่เสร็จ</th><th style="width:28mm">จำนวนเงิน</th></tr></thead><tbody>${rows.map((x,i)=>`<tr><td class="c">${i+1}</td><td>${esc(x.id)}</td><td>${esc(x.branch||'-')}</td><td>${esc(x.type||'-')}</td><td class="c">${tpThaiDate(x.done)}</td><td class="r">${money(x.amount)}</td></tr>`).join('')}</tbody></table>
-  <table class="tot"><tr><td>รวมค่าแรง</td><td class="r">${money(p.gross)}</td></tr><tr><td>หัก ภาษี ณ ที่จ่าย ${Number(p.wht_rate)}%</td><td class="r">−${money(p.wht_amount)}</td></tr>${Number(p.adjust_amount)?`<tr><td>ปรับยอด${p.adjust_note?' ('+esc(p.adjust_note)+')':''}</td><td class="r">${Number(p.adjust_amount)>0?'+':'−'}${money(Math.abs(p.adjust_amount))}</td></tr>`:''}<tr class="g"><td>รับเงินสุทธิ</td><td class="r">${money(p.net)}</td></tr></table>
+  <table class="tot"><tr><td>รวมค่าจ้าง${rows.some(r=>r.travel)?' (ค่าแรง + ค่าเดินทาง)':''}</td><td class="r">${money(p.gross)}</td></tr><tr><td>หัก ภาษี ณ ที่จ่าย ${Number(p.wht_rate)}%</td><td class="r">−${money(p.wht_amount)}</td></tr>${Number(p.adjust_amount)?`<tr><td>ปรับยอด${p.adjust_note?' ('+esc(p.adjust_note)+')':''}</td><td class="r">${Number(p.adjust_amount)>0?'+':'−'}${money(Math.abs(p.adjust_amount))}</td></tr>`:''}<tr class="g"><td>รับเงินสุทธิ</td><td class="r">${money(p.net)}</td></tr></table>
   <div class="words">(${esc(thaiBahtText(p.net))})</div>
   <div class="box">ชำระโดย ☒ โอนเงิน ${payee.bank?'เข้าบัญชี '+esc(payee.bank):''}${p.transfer_ref?' · อ้างอิง '+esc(p.transfer_ref):''} &nbsp;&nbsp; ☐ เงินสด</div>
   <div class="sig"><div>ผู้รับเงิน<br>(${esc(payee.name)})</div>${tpSigCell('ผู้จ่ายเงิน',tpSigOf(p.payer_company||payer.id,'payer'))}${tpSigCell('ผู้อนุมัติ',tpSigOf(p.payer_company||payer.id,'approver'))}</div></div>`;
@@ -12805,7 +12902,7 @@ function tpViewSummary(){
   const paid=tpPaidMap(),js=tpViewJobs();
   const payouts=[...new Set(js.map(j=>paid.get(tpKey(j.id))).filter(Boolean))];
   const teams=[...new Set(js.filter(j=>tpPayState(j,paid)==='ready').map(j=>j.team))];
-  const drafts=teams.map(t=>{const picked=js.filter(j=>j.team===t&&tpPayState(j,paid)==='ready');const gross=tpRound(picked.reduce((s,j)=>s+finOf(j).pt,0)),own=tpRound(picked.reduce((s,j)=>s+(j.tpPartOwn?finOf(j).partC:0),0)),wht=tpWht(gross);return {team:t,picked,gross,wht,adjust:own,net:tpRound(gross-wht+own)};});
+  const drafts=teams.map(t=>{const picked=js.filter(j=>j.team===t&&tpPayState(j,paid)==='ready');const gross=tpRound(picked.reduce((s,j)=>s+tpLabor(j),0)),own=tpRound(picked.reduce((s,j)=>s+(j.tpPartOwn?finOf(j).partC:0),0)),wht=tpWht(gross);return {team:t,picked,gross,wht,adjust:own,net:tpRound(gross-wht+own)};});
   const ym=tpState.ym,y=+ym.slice(0,4),m=+ym.slice(5,7),last=new Date(y,m,0).getDate(),h=tpState.half;
   const r={key:ym+(h?'-'+h:''),start:`${ym}-${h===2?'16':'01'}`,end:`${ym}-${h===1?'15':String(last).padStart(2,'0')}`,label:tpMonthLabel(ym,h)};
   return {r,payouts,drafts};
@@ -12820,7 +12917,7 @@ function tpPrintPeriodSummary(){
   const body=`<div class="sheet"><div class="hd">${tpCoHead(co)}<div class="title">สรุปจ่ายช่าง<small>${esc(r.label)}</small></div></div>
   <div class="meta"><div><b>ช่วงงาน</b>${tpThaiDate(r.start)} – ${tpThaiDate(r.end)}</div><div><b>พิมพ์เมื่อ</b>${tpThaiDate(todayISO())} โดย ${esc(getActorName())}</div></div>
   <table class="it"><thead><tr><th>ทีม / ผู้รับเงิน</th><th style="width:14mm">งาน</th><th style="width:24mm">ค่าแรง</th><th style="width:22mm">หัก ณ ที่จ่าย</th><th style="width:20mm">ปรับยอด</th><th style="width:26mm">โอนสุทธิ</th><th style="width:40mm">สถานะ</th></tr></thead><tbody>${rows.map(x=>`<tr><td><b>${esc(x.team)}</b>${x.payee&&x.payee!==x.team?'<br><span style="color:#6b7280">'+esc(x.payee)+'</span>':''}${x.no?'<br><span style="color:#6b7280">'+esc(x.no)+'</span>':''}</td><td class="c">${x.n}</td><td class="r">${money(x.gross)}</td><td class="r">${money(x.wht)}</td><td class="r">${x.adj?money(x.adj):'-'}</td><td class="r"><b>${money(x.net)}</b></td><td>${esc(x.st)}</td></tr>`).join('')||'<tr><td colspan="7" class="c">ไม่มีรายการ</td></tr>'}</tbody></table>
-  <table class="tot"><tr><td>รวมค่าแรง</td><td class="r">${money(S('gross'))}</td></tr><tr><td>รวมหัก ณ ที่จ่าย</td><td class="r">${money(S('wht'))}</td></tr><tr><td>รวมปรับยอด</td><td class="r">${money(S('adj'))}</td></tr><tr class="g"><td>รวมโอนสุทธิ</td><td class="r">${money(S('net'))}</td></tr></table>
+  <table class="tot"><tr><td>รวมค่าจ้าง</td><td class="r">${money(S('gross'))}</td></tr><tr><td>รวมหัก ณ ที่จ่าย</td><td class="r">${money(S('wht'))}</td></tr><tr><td>รวมปรับยอด</td><td class="r">${money(S('adj'))}</td></tr><tr class="g"><td>รวมโอนสุทธิ</td><td class="r">${money(S('net'))}</td></tr></table>
   <div class="sig">${tpSigCell('ผู้จัดทำ',tpSigOf(tpPayCo(),'payer'))}<div>ผู้ตรวจสอบ</div>${tpSigCell('ผู้อนุมัติ',tpSigOf(tpPayCo(),'approver'))}</div></div>`;
   generateDocWindow(tpDocShell('สรุปจ่ายช่าง '+tpCoLabel(tpPayCo())+' '+r.label,body));
 }
@@ -12844,7 +12941,7 @@ function tpExportPeriodXlsx(){
     ...drafts.map(d=>{const pe=tpPayee(d.team);return [d.team,pe.payee_name||'',pe.tax_id||'',pe.bank||'',d.picked.length,d.gross,d.wht,d.adjust,d.net,'ยังไม่โอน','','',''];})];
   const det=[['ทีม','PR','สาขา','ประเภทงาน','วันที่เสร็จ','ค่าแรง','สถานะจ่าย','เลขที่เอกสาร'],
     ...payouts.flatMap(p=>tpItemsOf(p.id).map(it=>[p.team,it.job_id,it.job_branch||'',it.job_type||'',it.job_done_date||'',+it.amount,'โอนแล้ว',p.doc_no||''])),
-    ...drafts.flatMap(d=>d.picked.map(j=>[d.team,j.id,j.branch||'',j.type||'',tpDoneDate(j),finOf(j).pt,'ยังไม่โอน','']))];
+    ...drafts.flatMap(d=>d.picked.map(j=>[d.team,j.id,j.branch||'',j.type||'',tpDoneDate(j),tpLabor(j),'ยังไม่โอน','']))];
   const wb=XLSX.utils.book_new();
   const ws1=XLSX.utils.aoa_to_sheet(sum);ws1['!cols']=sum[0].map((_,i)=>({wch:i<4?20:13}));
   const ws2=XLSX.utils.aoa_to_sheet(det);ws2['!cols']=det[0].map((_,i)=>({wch:i===2?32:14}));
@@ -13960,13 +14057,8 @@ function removeQuoteLine(i){
   renderQuoteModalRows();
 }
 function loadQuoteSignatureFile(input,targetId){
-  const file=input?.files?.[0];
-  if(!file)return;
-  if(!file.type.startsWith('image/')){alert('กรุณาเลือกไฟล์รูปภาพลายเซ็น');input.value='';return;}
-  const reader=new FileReader();
-  reader.onload=()=>{const el=document.getElementById(targetId);if(el)el.value=reader.result||'';input.value='';};
-  reader.onerror=()=>alert('อ่านไฟล์ลายเซ็นไม่สำเร็จ');
-  reader.readAsDataURL(file);
+  const file=input?.files?.[0];if(!file)return;input.value='';
+  openSigCleaner(file,v=>{const el=document.getElementById(targetId);if(el)el.value=v||'';});
 }
 function saveQuoteDoc(printAfter=false){
   const d=docs.qt.find(x=>x.no===quoteEditNo);if(!d)return;
