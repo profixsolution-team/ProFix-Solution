@@ -1498,6 +1498,12 @@ body[data-theme="dark"] .cal-dh.today b{background:var(--accent);color:#fff;}
 .sl-tabs button b{font-weight:600;font-size:11px;opacity:.7;margin-left:2px;}
 .sl-dates{display:inline-flex;align-items:center;gap:6px;}
 .sl-no{font-weight:600;font-size:13.5px;color:var(--text);white-space:nowrap;}
+tr.sl-void td{background:color-mix(in srgb,#dc2626 5%,transparent)}tr.sl-void .sl-strike{text-decoration:line-through;color:var(--text3)}
+.sl-voidpill{display:inline-block;background:#dc2626;color:#fff;font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.void-why{font-size:11px;color:var(--text2);margin-top:3px;line-height:1.45}
+.void-warn{background:color-mix(in srgb,#f59e0b 16%,transparent);color:var(--text);border-radius:8px;padding:9px 11px;margin:10px 0;font-size:12.5px;line-height:1.55}
+.void-info{background:color-mix(in srgb,#175fff 10%,transparent);border-radius:8px;padding:9px 11px;margin:10px 0;font-size:12.5px;line-height:1.55}
+.void-chk{display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:13px;cursor:pointer}
 .sl-type{display:inline-block;margin-top:3px;font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;background:color-mix(in srgb,var(--c,#64748b) 12%,var(--surface));color:color-mix(in srgb,var(--c,#64748b) 75%,var(--text));}
 .sl-quotation{--c:#175fff;}.sl-invoice{--c:#d97706;}.sl-tax_invoice{--c:#16a34a;}.sl-receipt{--c:#9333ea;}
 .sl-date{white-space:nowrap;color:var(--text2);}
@@ -2223,7 +2229,7 @@ body.pfpv-lock{overflow:hidden;}
     <div class="filter-bar" id="sale-fbar" style="margin-bottom:16px;border-radius:8px;border:1px solid var(--border);"></div>
     <div id="sale-merge-bar" style="display:none;background:var(--accent-dim);border:1px solid var(--accent);border-radius:8px;padding:10px 14px;margin-bottom:10px;font-size:12px;"></div>
         <div class="table-wrap mobile-list">
-      <div class="table-header"><div class="table-title" id="sale-tbl-title">เอกสารขาย</div><div class="jq-tags" id="sale-tags"></div><span class="mono tm" id="sale-table-count" style="font-size:11px;display:none"></span></div>
+      <div class="table-header"><div class="table-title" id="sale-tbl-title">เอกสารขาย</div><div class="jq-tags" id="sale-tags"></div><span class="mono tm" id="sale-table-count" style="font-size:11px;display:none"></span><button class="btn btn-ghost btn-sm" id="sale-void-tg" style="display:none;margin-left:auto" onclick="toggleSalesVoided()"></button></div>
       <table><thead><tr><th style="width:34px;"><input type="checkbox" id="sale-check-all" onclick="event.stopPropagation()" onchange="toggleAllSalesDocs(this.checked)"></th><th>เลขที่เอกสาร</th><th>PR</th><th>ลูกค้า / สาขา</th><th>วันที่</th><th style="text-align:right">ยอดรวม</th><th>รับเงิน</th><th>แก้ล่าสุด</th><th></th></tr></thead><tbody id="sales-tbody"></tbody></table>
     </div>
   </div>
@@ -2965,7 +2971,7 @@ body.pfpv-lock{overflow:hidden;}
             <div id="sales-items-editor"></div>
           </div>
           <div class="form-group" style="margin-top:16px;"><label>หมายเหตุ</label><textarea id="sale-note"></textarea></div>
-          <input id="sale-sub" type="hidden"><input id="sale-vat-input" type="hidden"><input id="sale-total-input" type="hidden"><input id="sale-summary-flag" type="hidden"><input id="sale-qt-extra" type="hidden">
+          <input id="sale-sub" type="hidden"><input id="sale-vat-input" type="hidden"><input id="sale-total-input" type="hidden"><input id="sale-summary-flag" type="hidden"><input id="sale-qt-extra" type="hidden"><input id="sale-replaces" type="hidden">
         </div>
         <aside class="accounting-panel accounting-summary">
           <div class="accounting-panel-title">สรุปบิลขาย</div>
@@ -3064,6 +3070,7 @@ body.pfpv-lock{overflow:hidden;}
 </div>
 
 <!-- DOCUMENT PREVIEW MODAL -->
+<div class="modal-overlay" id="m-void"><div class="modal" style="max-width:560px;"><div class="modal-header"><div class="modal-title" id="void-title">ยกเลิกเอกสาร</div><button class="btn btn-ghost btn-sm" onclick="closeM('m-void')">✕</button></div><div class="modal-body" id="void-body"></div></div></div>
 <div class="modal-overlay" id="m-doc-preview">
   <div class="modal" style="max-width:1040px;">
     <div class="modal-header"><div><div class="modal-title" id="doc-preview-title">พรีวิวเอกสาร</div><div class="tm" style="font-size:11px;margin-top:2px;" id="doc-preview-sub"></div></div><div style="display:flex;align-items:center;gap:10px;align-self:flex-start;"><span id="dp-zoom-slot"></span><button class="close-btn" onclick="closeM('m-doc-preview')">×</button></div></div>
@@ -3130,6 +3137,8 @@ let financeSearch='', financeDateFilter='', lastDataUpdatedAt='', adminSortDir='
 let selectedDocs={qt:new Set(),iv:new Set(),tx:new Set()};
 let editJobId=null, editAdminId=null, pendingJobFromAdminId=null, editJobRefOrig=null;
 let purchaseInvoices=[], purchaseItems=[], technicianUsedParts=[], jobCostItems=[], salesInvoices=[], salesInvoiceItems=[], purchaseDraftItems=[], salesDraftItems=[];
+// 2026-12-16 (ต่อ 50): เอกสารขายที่ "ยกเลิกแล้ว" (status='voided') แยกเก็บ — ไม่อยู่ใน salesInvoices จึงไม่นับยอด/ไม่ผูกงาน/ไม่เข้าใบรวม แต่เลขที่ถูกจอง ไม่ใช้ซ้ำ
+let salesVoided=[], salesVoidedItems=[];let salesShowVoided=localStorage.getItem('svc_sales_show_void')==='1';
 let masterPriceItems=[];
 let salesConvertSourceId='';
 const MASTER_PRICE_CATEGORIES=['ค่าบริการ','ค่าแรง','ค่าเดินทาง','งานซ่อม','งานติดตั้ง','อะไหล่','อื่น ๆ'];
@@ -4175,7 +4184,7 @@ function rowHashMap(rows,idOf){
 }
 function splitUrl(table,query=''){return `${SUPABASE_URL}/rest/v1/${table}${query}`;}
 // คอลัมน์ที่เพิ่มใน migration phase 3 — ถ้ายังไม่ได้รัน migration จะถูกตัดออกอัตโนมัติเพื่อไม่ให้บันทึกพัง
-const PHASE3_OPTIONAL_KEYS=['bill_discount','bill_discount_rate','doc_type','doc_no','source_doc_id','discount_total','doc_status','item_code','category','discount','source_type','source_ref_id','line_no','seller_name','customer_signer_name','overhead_rate','overhead_amount','travel_km','travel_rate','travel_amount','sla_status','sla_fee_label','sla_fee_amount','overhead_enabled','doc_template','branch_province','customer_province','labor_price','parts_price','labor_cost','parts_cost','due_date','payment_terms','customer_branch_no','po'];
+const PHASE3_OPTIONAL_KEYS=['replaces_id','replaces_no','bill_discount','bill_discount_rate','doc_type','doc_no','source_doc_id','discount_total','doc_status','item_code','category','discount','source_type','source_ref_id','line_no','seller_name','customer_signer_name','overhead_rate','overhead_amount','travel_km','travel_rate','travel_amount','sla_status','sla_fee_label','sla_fee_amount','overhead_enabled','doc_template','branch_province','customer_province','labor_price','parts_price','labor_cost','parts_cost','due_date','payment_terms','customer_branch_no','po'];
 function stripKeys(payload,keys){const drop=o=>{const c={...o};keys.forEach(k=>delete c[k]);return c;};return Array.isArray(payload)?payload.map(drop):drop(payload);}
 // POST แบบทนทาน: ถ้า PostgREST แจ้งว่าไม่มีคอลัมน์ (ยังไม่ได้รัน migration) จะลองใหม่โดยตัด "เฉพาะ" คอลัมน์ที่ error ระบุชื่อ
 // (เดิมตัดทั้ง PHASE3_OPTIONAL_KEYS ยกชุด → คอลัมน์ที่ DB มีอยู่จริง เช่น หมวด/รหัส/ลำดับ ถูกตัดทิ้งตามไปด้วย → หายตอนแก้ไขเอกสาร)
@@ -7566,8 +7575,10 @@ async function ensureAccountingLoaded(force=false){
       sbFetchAll('job_cost_items','?select=*&status=eq.active&order=created_at.desc'),
       fetchSalesInvoicesSlim(),
       sbFetchAll('sales_invoice_items','?select=*&status=eq.active&order=created_at.desc').catch(e=>{console.warn('Sales item table not ready',e);return [];}),
-      sbFetchAllOptional('master_price_items','?select=*&is_active=eq.true&order=category.asc,item_name.asc')
-    ]);
+      sbFetchAllOptional('master_price_items','?select=*&is_active=eq.true&order=category.asc,item_name.asc'),
+      sbFetchAll('sales_invoices','?select=*&status=eq.voided&order=invoice_date.desc').catch(()=>[]),
+      sbFetchAll('sales_invoice_items','?select=*&status=eq.voided').catch(()=>[])
+    ]).then(r=>{salesVoided=r[7]||[];salesVoidedItems=r[8]||[];return r;});
     purchaseInvoices=purRows||[];
     purchaseItems=itemRows||[];
     technicianUsedParts=techRows||[];
@@ -8009,21 +8020,146 @@ function renderSalesTax(){
   document.getElementById('sale-table-count').textContent=list.length+' รายการ'; renderSalesMergeBar();
   if(!accountingLoaded){tb.innerHTML='<tr><td colspan="9"><div class="empty"><div class="empty-icon">...</div><div>กำลังโหลดบิลขาย</div></div></td></tr>';return;}
   if(accountingLoadError&&!salesInvoices.length){tb.innerHTML=accountingLoadErrorHtml(9,'renderSalesTax');return;}
-  if(!list.length){tb.innerHTML=`<tr><td colspan="9"><div class="empty"><div class="empty-icon">🧾</div><div>${salesInvoices.length?'ไม่พบบิลขายตามตัวกรอง':'ยังไม่มีบิลขาย'}</div></div></td></tr>`;return;}
-  tb.innerHTML=list.map(inv=>{
+  const vtg=document.getElementById('sale-void-tg');
+  if(vtg){vtg.style.display=(salesVoided||[]).length?'':'none';vtg.textContent=`🚫 ใบที่ยกเลิก ${(salesVoided||[]).length} · ${salesShowVoided?'ซ่อน':'แสดง'}`;}
+  const rowsList=salesShowVoided&&(salesVoided||[]).length?filterAccountingList(list.concat(salesVoided),'sale'):list;
+  if(!rowsList.length){tb.innerHTML=`<tr><td colspan="9"><div class="empty"><div class="empty-icon">🧾</div><div>${salesInvoices.length?'ไม่พบบิลขายตามตัวกรอง':'ยังไม่มีบิลขาย'}</div></div></td></tr>`;return;}
+  tb.innerHTML=rowsList.map(inv=>{
+    if(inv.status==='voided')return salesVoidRowHtml(inv);
     const prBtns=salesInvoiceJobs(inv).map(p=>`<span style="display:inline-flex;align-items:center;flex-wrap:wrap;gap:2px;margin:1px 0;"><span class="pr-chip" onclick="event.stopPropagation();openDet('${esc(p)}')">${esc(p)}</span>${salesJobStatusBadge(p)}</span>`).join('')||'<span class="tm" style="font-size:11.5px" title="เอกสารเดี่ยว ไม่ได้ผูกกับงานในคิวช่าง">ไม่ผูกงาน</span>';
     const dt=inv.doc_type||'tax_invoice';const dmeta=SALES_DOC_META[dt]||SALES_DOC_META.tax_invoice;
     const nextType=SALES_DOC_NEXT[dt];const nextMeta=nextType&&nextType!==dt?SALES_DOC_META[nextType]:null;
     const card=docMobileCard({no:inv.doc_no||inv.sales_invoice_no,type:dmeta.title,total:inv.total_amount,pay:docPayBadge(inv,'sale'),party:salesInvoiceBranchText(inv)||inv.customer_name||'-',
       sub:inv.customer_name&&salesInvoiceBranchText(inv)!==inv.customer_name?esc(inv.customer_name):'',chips:`<div class="pr-chips" onclick="event.stopPropagation()">${prBtns}</div>`,editor:docEditorHtml(inv),date:inv.invoice_date,
       actions:`<button class="btn btn-ghost btn-sm" onclick="openSalesInNewTab('${esc(inv.id)}')">✏️ แก้ไข</button><button class="btn btn-ghost btn-sm" onclick="printSalesDoc('${esc(inv.id)}')">🖨️ พิมพ์</button><label class="btn btn-ghost btn-sm dc-pick"><input type="checkbox" ${salesPicked.has(inv.id)?'checked':''} onchange="toggleSalesDocPick('${esc(inv.id)}',this.checked);renderSalesTax();"> เลือก</label><button class="btn btn-ghost btn-sm" onclick="toggleMenu('sale-${esc(inv.id)}',event)">⋯</button>`});
-    return `<tr style="cursor:pointer;" onclick="openSalesDocPreview('${esc(inv.id)}')"><td class="m-card-cell">${card}</td><td onclick="event.stopPropagation()"><input type="checkbox" class="sale-pick" value="${esc(inv.id)}" ${salesPicked.has(inv.id)?'checked':''} onchange="toggleSalesDocPick('${esc(inv.id)}',this.checked)"></td><td><div class="sl-no">${esc(inv.doc_no||inv.sales_invoice_no)}</div><span class="sl-type sl-${esc(dt)}">${esc(dmeta.title)}</span></td><td onclick="event.stopPropagation()"><div class="pr-chips">${prBtns}</div></td><td><div class="jq-two"><b>${esc(salesInvoiceBranchText(inv)||inv.customer_name||'-')}</b>${inv.customer_name&&salesInvoiceBranchText(inv)!==inv.customer_name?`<small>${esc(inv.customer_name)}</small>`:''}</div></td><td><span class="sl-date">${esc(inv.invoice_date?jqThDate(inv.invoice_date):'-')}</span></td><td class="sl-amt">฿${money(saleDocTotal(inv))}</td><td>${docPayBadge(inv,'sale')}</td><td>${docEditorHtml(inv)}</td><td class="action-cell" onclick="event.stopPropagation()"><button class="icon-btn" onclick="toggleMenu('sale-${esc(inv.id)}',event)">...</button><div class="action-menu" id="sale-${esc(inv.id)}"><button onclick="openSalesInNewTab('${esc(inv.id)}')">แก้ไขเอกสาร</button><button onclick="printSalesDoc('${esc(inv.id)}')">พิมพ์ / Save PDF</button>${dt==='quotation'?`<button onclick="openSalesDupInNewTab('${esc(inv.id)}')">➕ ทำสำเนาเป็นใบเสนอราคาเพิ่มของงานนี้</button>`:''}${nextMeta?`<button onclick="convertSalesDoc('${esc(inv.id)}','${nextType}')">แปลงเป็น${esc(nextMeta.title)}</button>`:''}${inv.file_url?`<button onclick="window.open('${esc(inv.file_url)}','_blank')">เปิดไฟล์แนบ</button>`:''}<button onclick="deleteSalesInvoice('${esc(inv.id)}')" style="color:var(--red);">ลบเอกสาร</button></div></td></tr>`;
+    return `<tr style="cursor:pointer;" onclick="openSalesDocPreview('${esc(inv.id)}')"><td class="m-card-cell">${card}</td><td onclick="event.stopPropagation()"><input type="checkbox" class="sale-pick" value="${esc(inv.id)}" ${salesPicked.has(inv.id)?'checked':''} onchange="toggleSalesDocPick('${esc(inv.id)}',this.checked)"></td><td><div class="sl-no">${esc(inv.doc_no||inv.sales_invoice_no)}</div><span class="sl-type sl-${esc(dt)}">${esc(dmeta.title)}</span></td><td onclick="event.stopPropagation()"><div class="pr-chips">${prBtns}</div></td><td><div class="jq-two"><b>${esc(salesInvoiceBranchText(inv)||inv.customer_name||'-')}</b>${inv.customer_name&&salesInvoiceBranchText(inv)!==inv.customer_name?`<small>${esc(inv.customer_name)}</small>`:''}</div></td><td><span class="sl-date">${esc(inv.invoice_date?jqThDate(inv.invoice_date):'-')}</span></td><td class="sl-amt">฿${money(saleDocTotal(inv))}</td><td>${docPayBadge(inv,'sale')}</td><td>${docEditorHtml(inv)}</td><td class="action-cell" onclick="event.stopPropagation()"><button class="icon-btn" onclick="toggleMenu('sale-${esc(inv.id)}',event)">...</button><div class="action-menu" id="sale-${esc(inv.id)}"><button onclick="openSalesInNewTab('${esc(inv.id)}')">แก้ไขเอกสาร</button><button onclick="printSalesDoc('${esc(inv.id)}')">พิมพ์ / Save PDF</button>${dt==='quotation'?`<button onclick="openSalesDupInNewTab('${esc(inv.id)}')">➕ ทำสำเนาเป็นใบเสนอราคาเพิ่มของงานนี้</button>`:''}${nextMeta?`<button onclick="convertSalesDoc('${esc(inv.id)}','${nextType}')">แปลงเป็น${esc(nextMeta.title)}</button>`:''}${inv.file_url?`<button onclick="window.open('${esc(inv.file_url)}','_blank')">เปิดไฟล์แนบ</button>`:''}<button onclick="openVoidSalesDoc('${esc(inv.id)}')" style="color:var(--red);">🚫 ยกเลิกเอกสาร (คงเลขที่)</button><button onclick="deleteSalesInvoice('${esc(inv.id)}')" style="color:var(--red);">ลบเอกสาร (เลขว่างใช้ใหม่ได้)</button></div></td></tr>`;
   }).join('');
+}
+// ===== ยกเลิกเอกสารขาย (ต่อ 50) — คงเอกสาร+เลขที่ไว้ มีตรา "ยกเลิกแล้ว" ไม่นับยอด · SQL: console_sales_void.sql =====
+function toggleSalesVoided(){salesShowVoided=!salesShowVoided;localStorage.setItem('svc_sales_show_void',salesShowVoided?'1':'0');renderSalesTax();}
+function salesVoidRowHtml(inv){
+  const dt=inv.doc_type||'tax_invoice',dmeta=SALES_DOC_META[dt]||SALES_DOC_META.tax_invoice,by=salesVoidReplacement(inv),no=inv.doc_no||inv.sales_invoice_no||'';
+  const why=`ยกเลิก ${inv.voided_at?esc(jqThDate(String(inv.voided_at).slice(0,10))):''}${inv.voided_by?' โดย '+esc(inv.voided_by):''}${inv.void_reason?' — '+esc(inv.void_reason):''}${by?' · แทนด้วย '+esc(by.doc_no||by.sales_invoice_no||''):''}`;
+  const prs=salesInvoiceJobs(inv).map(p=>`<span class="pr-chip" onclick="event.stopPropagation();openDet('${esc(p)}')">${esc(p)}</span>`).join('');
+  const party=esc(salesInvoiceBranchText(inv)||inv.customer_name||'-');
+  return `<tr class="sl-void" style="cursor:pointer;" onclick="openSalesDocPreview('${esc(inv.id)}')"><td class="m-card-cell"><div class="dc"><div style="display:flex;justify-content:space-between;gap:8px"><b class="sl-strike">${esc(no)}</b><span class="sl-voidpill">ยกเลิกแล้ว</span></div><div class="sl-strike" style="font-size:12.5px">${esc(dmeta.title)} · ${party} · ฿${money(inv.total_amount)}</div><div class="void-why">${why}</div></div></td>`
+    +`<td></td><td><div class="sl-no sl-strike">${esc(no)}</div><span class="sl-type sl-${esc(dt)}">${esc(dmeta.title)}</span></td><td><div class="pr-chips">${prs}</div></td>`
+    +`<td><div class="jq-two"><b class="sl-strike">${party}</b><div class="void-why">${why}</div></div></td><td><span class="sl-date sl-strike">${esc(inv.invoice_date?jqThDate(inv.invoice_date):'-')}</span></td>`
+    +`<td class="sl-amt sl-strike">฿${money(inv.total_amount)}</td><td><span class="sl-voidpill">ยกเลิกแล้ว</span></td><td>${docEditorHtml(inv)}</td>`
+    +`<td class="action-cell" onclick="event.stopPropagation()"><button class="icon-btn" onclick="toggleMenu('sale-${esc(inv.id)}',event)">...</button><div class="action-menu" id="sale-${esc(inv.id)}"><button onclick="printSalesDoc('${esc(inv.id)}')">พิมพ์ (มีตรายกเลิก)</button>${by?'':`<button onclick="openSalesReplaceInNewTab('${esc(inv.id)}')">📄 ออกใบใหม่แทน</button><button onclick="restoreSalesDoc('${esc(inv.id)}')">↩ กู้คืน</button>`}</div></td></tr>`;
+}
+// เอกสารอื่นที่ยังใช้งานอยู่และมีบรรทัดอ้างใบนี้ (ใบแจ้งหนี้รวมใบกำกับ / ใบกำกับแบบสรุปจากใบเสนอราคา)
+function salesVoidLinks(id){
+  const out=[];
+  (salesInvoices||[]).forEach(d=>{if(d.id===id)return;const its=(salesInvoiceItems||[]).filter(it=>it.sales_invoice_id===d.id&&it.status!=='cancelled');
+    const hit=its.filter(it=>String(it.source_doc_id||'')===String(id));if(hit.length)out.push({doc:d,hit,all:its});});
+  return out;
+}
+let voidCtx=null;
+function openVoidSalesDoc(id){
+  if(!guardEdit())return;
+  const inv=(salesInvoices||[]).find(x=>x.id===id);if(!inv){alert('ไม่พบเอกสาร (อาจถูกยกเลิก/ลบไปแล้ว)');return;}
+  closeMenus&&closeMenus();
+  const dt=inv.doc_type||'tax_invoice',meta=SALES_DOC_META[dt]||SALES_DOC_META.tax_invoice,no=inv.doc_no||inv.sales_invoice_no||'';
+  const links=salesVoidLinks(id);voidCtx={id,links};
+  document.getElementById('void-title').textContent=`ยกเลิก${meta.title} ${no} ?`;
+  const lk=links.map((l,i)=>{const d=l.doc,dn=d.doc_no||d.sales_invoice_no||'',dm=(SALES_DOC_META[d.doc_type||'tax_invoice']||{}).title||'เอกสาร';
+    const canRemove=(d.doc_type==='invoice')&&l.all.length>l.hit.length;
+    return `<div>• <a href="#" onclick="event.preventDefault();openSalesDocPreview('${esc(d.id)}')">${esc(dm)} ${esc(dn)}</a> มี ${l.hit.length} บรรทัดอ้างใบนี้`
+      +(canRemove?`<label class="void-chk" style="margin:4px 0 0 14px"><input type="checkbox" class="void-rm" data-i="${i}" checked><span>เอาบรรทัดนี้ออกจาก ${esc(dn)} แล้วคำนวณยอดใหม่</span></label>`
+        :`<div style="margin-left:14px;color:var(--text2)">${d.doc_type==='invoice'?'(เป็นบรรทัดเดียวของใบนี้ — ควรยกเลิกใบ '+esc(dn)+' ด้วย)':'(ต้องแก้ใบนี้เอง)'}</div>`)+`</div>`;}).join('');
+  document.getElementById('void-body').innerHTML=
+    `<div class="tm" style="font-size:12px">${esc(salesInvoiceBranchText(inv)||inv.customer_name||'-')} · ฿${money(saleDocTotal(inv))}${salesInvoiceJobs(inv).length?' · '+esc(salesInvoiceJobs(inv).join(', ')):''}</div>`
+    +`<div style="margin-top:12px;font-weight:600">เหตุผล *</div><input class="form-control" id="void-reason" placeholder="เช่น ออกผิดสาขา / ยอดผิด / ลูกค้าขอเปลี่ยนชื่อ" style="margin-top:4px">`
+    +(links.length?`<div class="void-warn">⚠ ใบนี้ถูกอ้างอยู่ใน:${lk}</div>`:'')
+    +`<label class="void-chk"><input type="checkbox" id="void-replace" checked><span>เปิดฟอร์ม <b>ออกใบใหม่แทน</b> (คัดลอกรายการเดิม ได้เลขใหม่) อ้างอิงว่า "ออกแทนใบ ${esc(no)}"</span></label>`
+    +`<div class="void-info">เอกสารไม่ถูกลบ · เลขที่ ${esc(no)} จะไม่ถูกใช้ซ้ำ · ไม่นับยอดในรายงาน/การเงิน งานกลับเป็นยังไม่มีเอกสารนี้ · พรีวิว/พิมพ์ใบนี้มีตรา "ยกเลิกแล้ว" · บันทึกใน log · กู้คืนได้ถ้ายังไม่ได้ออกใบแทน</div>`
+    +`<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px"><button class="btn btn-ghost" onclick="closeM('m-void')">ปิด</button><button class="btn" id="void-go" style="background:#dc2626;color:#fff;border:0" onclick="confirmVoidSalesDoc()">ยืนยันยกเลิก</button></div>`;
+  openM('m-void');setTimeout(()=>document.getElementById('void-reason')?.focus(),50);
+}
+async function confirmVoidSalesDoc(){
+  if(!voidCtx)return;const {id,links}=voidCtx;
+  const inv=(salesInvoices||[]).find(x=>x.id===id);if(!inv)return;
+  const reason=(document.getElementById('void-reason')?.value||'').trim();
+  if(!reason){alert('ใส่เหตุผลที่ยกเลิกก่อน');document.getElementById('void-reason')?.focus();return;}
+  const wantReplace=!!document.getElementById('void-replace')?.checked;
+  const rmIdx=[...document.querySelectorAll('#void-body .void-rm:checked')].map(x=>+x.dataset.i);
+  const btn=document.getElementById('void-go');if(btn){btn.disabled=true;btn.textContent='กำลังยกเลิก…';}
+  const tab=wantReplace?window.open('about:blank','_blank'):null; // เปิดแท็บไว้ก่อน (กันเบราว์เซอร์บล็อกป๊อปอัป)
+  const at=new Date().toISOString(),by=getActorName();
+  const patch={status:'voided',void_reason:reason,voided_at:at,voided_by:by,updated_by:by,updated_at:at};
+  try{
+    const r=await fetch(splitUrl('sales_invoices',`?id=eq.${encodeURIComponent(id)}&status=eq.active`),{method:'PATCH',headers:sbHeaders({'Prefer':'return=representation'}),body:JSON.stringify(patch)});
+    if(!r.ok){const t=await r.text();if(/void_reason|voided_at|voided_by|PGRST204|check constraint|23514/i.test(t))throw new Error('ยังไม่ได้รันไฟล์ console_sales_void.sql ใน Supabase SQL Editor\n\n'+t);throw new Error(t);}
+    const saved=(await r.json())[0];if(!saved)throw new Error('เอกสารนี้ถูกแก้/ยกเลิกจากเครื่องอื่นไปแล้ว — รีเฟรชแล้วลองใหม่');
+    const ri=await fetch(splitUrl('sales_invoice_items',`?sales_invoice_id=eq.${encodeURIComponent(id)}&status=eq.active`),{method:'PATCH',headers:sbHeaders(),body:JSON.stringify({status:'voided',updated_by:by})});
+    if(!ri.ok)console.warn('ยกเลิกรายการในเอกสารไม่สำเร็จ',await ri.text());
+    writeAuditLog('void_sales_invoice','sales_invoice',id,inv,patch,{...inv,...patch});
+    // เอาบรรทัดที่อ้างใบนี้ออกจากใบแจ้งหนี้ที่เลือก แล้วคำนวณยอดใหม่ (แบบเดียวกับซิงก์ใบแจ้งหนี้)
+    for(const i of rmIdx){const l=links[i];if(!l)continue;const bill=l.doc;
+      try{const mode=inferVatMode(bill,l.all.reduce((s,it)=>s+Number(it.subtotal||0),0));
+        for(const it of l.hit){const x=await fetch(splitUrl('sales_invoice_items',`?id=eq.${encodeURIComponent(it.id)}`),{method:'PATCH',headers:sbHeaders(),body:JSON.stringify({status:'cancelled',updated_by:by})});if(!x.ok)throw new Error(await x.text());}
+        const rest=l.all.filter(it=>!l.hit.includes(it));const lineSum=Math.round(rest.reduce((s,it)=>s+Number(it.subtotal||0),0)*100)/100;
+        const {subtotal:bs,vat,total}=computeVatTotals(Math.max(0,lineSum-invBillDiscount(bill,lineSum)),mode);
+        const before=clonePlain(bill);const y=await fetch(splitUrl('sales_invoices',`?id=eq.${encodeURIComponent(bill.id)}`),{method:'PATCH',headers:sbHeaders(),body:JSON.stringify({subtotal:bs,vat_amount:vat,total_amount:total,updated_by:by})});if(!y.ok)throw new Error(await y.text());
+        writeAuditLog('remove_voided_line','sales_invoice',bill.id,before,{subtotal:bs,vat_amount:vat,total_amount:total,removed_source:id},{...before,subtotal:bs,vat_amount:vat,total_amount:total});
+      }catch(e){console.warn('เอาบรรทัดออกจากใบแจ้งหนี้ไม่สำเร็จ',bill.id,e);alert(`ยกเลิกแล้ว แต่เอาบรรทัดออกจาก ${bill.doc_no||bill.sales_invoice_no} ไม่สำเร็จ — แก้ใบนั้นเอง\n${e.message||e}`);}
+    }
+    // งานที่จำเลขบิลใบนี้ไว้ → ชี้ไปเอกสารอื่นที่ยังใช้งาน หรือล้าง
+    const no=String(inv.sales_invoice_no||'');let jobTouched=false;
+    for(const pr of salesInvoiceJobs(inv)){const j=jobs.find(x=>sameJob(x.id,pr)&&!isDeletedRecord(x));if(!j||String(j.salesInvoiceNo||'')!==no)continue;
+      const other=(salesInvoices||[]).filter(d=>d.id!==id&&d.status!=='cancelled'&&d.doc_type!=='quotation'&&salesInvoiceMatchesJob(d,pr)).sort((a,b)=>String(b.invoice_date||'').localeCompare(String(a.invoice_date||'')))[0];
+      const fields=other?{salesInvoiceNo:other.sales_invoice_no,salesInvoiceTotal:other.total_amount,accountingStatus:other.payment_status==='paid'?'payment_received':'sales_invoice_issued'}:{salesInvoiceNo:'',salesInvoiceTotal:0,accountingStatus:''};
+      const before=clonePlain(j);try{await patchJobFieldsOnServer(j.id,fields);}catch(e){console.warn('อัปเดตงานหลังยกเลิกเอกสารไม่สำเร็จ',j.id,e);Object.assign(j,fields);}
+      writeAuditLog('update_job_sales_invoice','job',j.id,before,fields,clonePlain(j));jobTouched=true;}
+    closeM('m-void');closeM('m-doc-preview');voidCtx=null;
+    accountingLoaded=false;await ensureAccountingLoaded(true);renderSalesTax();
+    if(jobTouched){renderFin();renderDash();saveState();broadcastDataChanged('jobs');}
+    broadcastDataChanged('accounting');
+    if(tab)tab.location.href=location.pathname+'?sales=new&replace='+encodeURIComponent(id);
+    else alert(`ยกเลิก ${inv.doc_no||no} แล้ว`);
+  }catch(e){if(tab)tab.close();if(btn){btn.disabled=false;btn.textContent='ยืนยันยกเลิก';}alert('ยกเลิกเอกสารไม่สำเร็จ: '+(e.message||e));}
+}
+async function restoreSalesDoc(id){
+  if(!guardEdit())return;
+  const inv=(salesVoided||[]).find(x=>x.id===id);if(!inv)return;
+  const by0=salesVoidReplacement(inv);if(by0){alert(`กู้คืนไม่ได้ — ออกใบ ${by0.doc_no||by0.sales_invoice_no} แทนไปแล้ว`);return;}
+  const no=String(inv.sales_invoice_no||''),co=String(inv.company_name||'').trim();
+  if((salesInvoices||[]).some(x=>String(x.sales_invoice_no||'')===no&&String(x.company_name||'').trim()===co)){alert(`กู้คืนไม่ได้ — เลขที่ ${no} มีเอกสารอื่นใช้อยู่`);return;}
+  if(!confirm(`กู้คืน ${inv.doc_no||no} ให้กลับมาใช้งาน?\n(เอกสารจะนับยอดตามเดิม · บรรทัดที่เคยเอาออกจากใบแจ้งหนี้ต้องใส่กลับเอง)`))return;
+  const at=new Date().toISOString(),by=getActorName();
+  const patch={status:'active',void_reason:null,voided_at:null,voided_by:null,updated_by:by,updated_at:at};
+  try{
+    const r=await fetch(splitUrl('sales_invoices',`?id=eq.${encodeURIComponent(id)}&status=eq.voided`),{method:'PATCH',headers:sbHeaders(),body:JSON.stringify(patch)});if(!r.ok)throw new Error(await r.text());
+    const ri=await fetch(splitUrl('sales_invoice_items',`?sales_invoice_id=eq.${encodeURIComponent(id)}&status=eq.voided`),{method:'PATCH',headers:sbHeaders(),body:JSON.stringify({status:'active',updated_by:by})});if(!ri.ok)console.warn(await ri.text());
+    writeAuditLog('restore_sales_invoice','sales_invoice',id,inv,patch,{...inv,...patch});
+    closeM('m-doc-preview');accountingLoaded=false;await ensureAccountingLoaded(true);renderSalesTax();broadcastDataChanged('accounting');
+  }catch(e){alert('กู้คืนไม่สำเร็จ: '+(e.message||e));}
+}
+function openSalesReplaceInNewTab(id){const p=new URLSearchParams();p.set('sales','new');p.set('replace',id);window.open(location.pathname+'?'+p.toString(),'_blank');}
+// ออกใบใหม่แทนใบที่ยกเลิก: เปิดฟอร์มจากใบเดิม (ลูกค้า/รายการ/วันที่เหมือนเดิม) แต่เป็นใบใหม่ เลขใหม่ + จำว่า "ออกแทนใบ …"
+function openSalesReplaceModal(srcId){
+  const d=salesDocById(srcId);if(!d){alert('ไม่พบเอกสารต้นฉบับ');return;}
+  const src=d.inv,srcNo=src.doc_no||src.sales_invoice_no||'';
+  const tmpInv=!(salesInvoices||[]).includes(src),tmpItems=d.items.filter(x=>!(salesInvoiceItems||[]).includes(x));
+  if(tmpInv)salesInvoices.push(src);salesInvoiceItems.push(...tmpItems);
+  try{openSalesModal(srcId);}finally{if(tmpInv)salesInvoices=salesInvoices.filter(x=>x!==src);salesInvoiceItems=salesInvoiceItems.filter(x=>!tmpItems.includes(x));}
+  document.getElementById('sale-id').value='';
+  salesOrigJobs=[];
+  const noEl=document.getElementById('sale-no');noEl.dataset.orig='';
+  salesDraftItems=salesDraftItems.map(x=>{const y={...x};delete y.id;delete y.sales_invoice_id;delete y.created_at;delete y.updated_at;y.status='active';return y;});
+  try{refreshSalesDocNo();}catch(e){}
+  const dt=src.doc_type||'tax_invoice';
+  if(!noEl.value||noEl.value===srcNo)noEl.value=nextSalesDocNo(dt,document.getElementById('sale-payment-date')?.value||document.getElementById('sale-date')?.value||todayISO(),document.getElementById('sale-company-name').value);
+  document.getElementById('sale-replaces').value=src.id+'|'+srcNo;
+  document.getElementById('sales-modal-title').textContent=`ออกใหม่แทน ${srcNo} (ยกเลิกแล้ว)`;
+  renderSalesJobChips();renderSalesItemEditor();
+  setAccountingStatus('sales',`ใบใหม่แทน ${srcNo} — ลูกค้า/รายการ/วันที่คัดลอกจากใบเดิม แก้ส่วนที่ผิดแล้วกดบันทึก (เอกสารจะมีบรรทัด "ออกแทนใบ ${srcNo}")`,'warn');
 }
 // ลบ (ยกเลิก) บิลขาย — soft cancel ทั้งเอกสารและรายการ
 async function deleteSalesInvoice(id){
   const inv=salesInvoices.find(x=>x.id===id);if(!inv)return;
-  if(!confirm(`ลบเอกสาร ${inv.doc_no||inv.sales_invoice_no||id}?\nรายการนี้จะถูกยกเลิก (ไม่แสดงในรายงาน)`))return;
+  if(!confirm(`ลบเอกสาร ${inv.doc_no||inv.sales_invoice_no||id}?\nเอกสารจะหายจากระบบ และเลขที่นี้จะถูกนำกลับมาใช้ใหม่\n\nถ้าส่งเอกสารให้ลูกค้าไปแล้ว (โดยเฉพาะใบกำกับภาษี) ให้กด "ยกเลิก" → แล้วใช้ "🚫 ยกเลิกเอกสาร" แทน`))return;
   try{
     const r=await fetch(splitUrl('sales_invoices',`?id=eq.${encodeURIComponent(id)}`),{method:'PATCH',headers:sbHeaders(),body:JSON.stringify({status:'cancelled',updated_by:getActorName()})});
     if(!r.ok)throw new Error(await r.text());
@@ -8075,6 +8211,11 @@ async function maybeAutoOpenSalesFromUrl(){
     await SALES_BUILD_MODES[mode]();
     loadDeferredDocModeReports();return;
   }
+  const repId=sp.get('replace')||'';
+  if(sid==='new'&&repId){
+    if(!salesDocById(repId)){try{await ensureAccountingLoaded(true);}catch(e){}}
+    openSalesReplaceModal(repId);loadDeferredDocModeReports();return;
+  }
   const dupId=sp.get('dup')||'';
   if(sid==='new'&&dupId){
     if(!(salesInvoices||[]).some(x=>x.id===dupId)){try{await ensureAccountingLoaded(true);}catch(e){}}
@@ -8125,16 +8266,37 @@ function convertSalesDoc(id,toType){
 }
 // พิมพ์ / บันทึก PDF เอกสารขายตามชนิด
 // ===== พรีวิวเอกสารใน modal (คลิกที่ list บิลซื้อ/ขาย) =====
-function salesDocHtmlFor(inv,items){
+function salesDocHtmlFor(inv,items){return salesVoidWrap(salesDocHtmlFor0(inv,items),inv);}
+// ตรา "ยกเลิกแล้ว" (ใบที่ยกเลิก) / บรรทัด "ออกแทนใบ …" (ใบที่ออกแทน) ติดทุกหน้า/ทุกสำเนา — พรีวิว พิมพ์ ดาวน์โหลด ใช้ทางเดียวกัน
+function salesVoidWrap(html,inv){
+  if(!inv||typeof html!=='string')return html;
+  const voided=inv.status==='voided',rep=String(inv.replaces_no||'').trim();
+  if(!voided&&!rep)return html;
+  const thd=d=>{if(!d)return '';const x=new Date(d);return isNaN(x)?'':x.toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'});};
+  const by=voided?salesVoidReplacement(inv):null;
+  const css=`<style>.sheet{position:relative}.void-wm{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) rotate(-22deg);border:7px solid rgba(220,38,38,.5);color:rgba(220,38,38,.5);font-size:88px;font-weight:900;padding:4px 36px;border-radius:18px;white-space:nowrap;letter-spacing:3px;pointer-events:none;z-index:5;font-family:'Noto Sans Thai',Arial,sans-serif}
+.void-bar{position:absolute;top:3mm;left:12mm;right:12mm;background:#dc2626;color:#fff;border-radius:5px;padding:4px 10px;font-size:11px;line-height:1.4;z-index:6;font-family:'Noto Sans Thai',Arial,sans-serif}.void-bar b{font-size:12px}
+.rep-note{position:absolute;top:4mm;right:12mm;font-size:10.5px;color:#64748b;z-index:6;font-family:'Noto Sans Thai',Arial,sans-serif}
+@media print{.void-wm,.void-bar{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style>`;
+  const add=voided?`<div class="void-bar"><b>ยกเลิกแล้ว — เอกสารนี้ไม่มีผล</b> · ยกเลิก ${esc(thd(inv.voided_at))}${inv.voided_by?' โดย '+esc(inv.voided_by):''}${inv.void_reason?' · เหตุผล: '+esc(inv.void_reason):''}${by?' · แทนด้วยใบ '+esc(by.doc_no||by.sales_invoice_no||''):''}</div><div class="void-wm">ยกเลิกแล้ว</div>`
+    :`<div class="rep-note">ออกแทนใบ ${esc(rep)} (ยกเลิก)</div>`;
+  let out=html.replace('</head>',css+'</head>');
+  out=out.replace(/(<(?:div|section)\b[^>]*\bclass="sheet\b[^"]*"[^>]*>)/g,'$1'+add);
+  return out;
+}
+function salesVoidReplacement(v){return (salesInvoices||[]).find(x=>String(x.replaces_id||'')===String(v.id))||null;}
+function salesDocById(id){const a=(salesInvoices||[]).find(x=>x.id===id);if(a)return {inv:a,items:(salesInvoiceItems||[]).filter(x=>x.sales_invoice_id===id&&x.status!=='cancelled')};
+  const v=(salesVoided||[]).find(x=>x.id===id);return v?{inv:v,items:(salesVoidedItems||[]).filter(x=>x.sales_invoice_id===id)}:null;}
+function salesDocHtmlFor0(inv,items){
   // ใบกำกับภาษีทุกแบบ (สรุป/แจกแจง) พิมพ์ด้วยฟอร์มเดียวกัน — แบบแจกแจงใช้ยอดตามที่บันทึกไว้ (ดู storedAmt ใน salesTaxSummaryHtml)
   if(inv.doc_type==='tax_invoice'||(inv.doc_type==='invoice'&&inv.doc_template==='summary'))return salesTaxSummaryHtml(inv,items);
   const useBoq=inv.doc_type==='quotation'&&(inv.doc_template||'boq')!=='modern';
   return useBoq?boqQuoteDocHtml(inv,items):salesDocHtml(inv,items);
 }
 function openSalesDocPreview(id){
-  const inv=salesInvoices.find(x=>x.id===id);if(!inv)return;
+  const _d=salesDocById(id);if(!_d)return;const inv=_d.inv,isVoid=inv.status==='voided';
   window.__lastPreviewSalesId=id; // จำไว้เพื่อรีเฟรชพรีวิวอัตโนมัติเมื่อมีการแก้จากแท็บ/เครื่องอื่น
-  const items=salesInvoiceItems.filter(x=>x.sales_invoice_id===id&&x.status!=='cancelled').sort((a,b)=>Number(a.line_no||0)-Number(b.line_no||0));
+  const items=_d.items.sort((a,b)=>Number(a.line_no||0)-Number(b.line_no||0));
   const meta=SALES_DOC_META[inv.doc_type||'tax_invoice']||SALES_DOC_META.tax_invoice;
   const firstPr=salesInvoiceJobs(inv)[0]||'';
   document.getElementById('doc-preview-title').textContent=meta.title+' · '+esc(inv.doc_no||inv.sales_invoice_no||'');
@@ -8148,8 +8310,14 @@ function openSalesDocPreview(id){
     +`<div class="dp-item dp-total"><span class="dp-label">รวมทั้งสิ้น</span><span class="dp-val">฿${money(_pv.total)}</span></div>`
     +`<div class="dp-item"><span class="dp-label">แก้ล่าสุด</span><span class="dp-val">${esc(inv.updated_by||inv.created_by||'-')} · ${esc(editedAtText(inv.updated_at))}</span></div>`
     +`</div>`;
+  if(isVoid){const by=salesVoidReplacement(inv);
+    document.getElementById('doc-preview-actions').innerHTML=`<span class="sl-voidpill">ยกเลิกแล้ว</span><span class="tm" style="font-size:12px;align-self:center">${esc(inv.void_reason||'')}${by?' · แทนด้วย '+esc(by.doc_no||by.sales_invoice_no||''):''}</span>`
+      +(by?'':`<button class="btn btn-ghost btn-sm" onclick="closeM('m-doc-preview');openSalesReplaceInNewTab('${esc(id)}')">📄 ออกใบใหม่แทน</button><button class="btn btn-ghost btn-sm" onclick="restoreSalesDoc('${esc(id)}')">↩ กู้คืน</button>`)
+      +`<button class="btn btn-success btn-sm" style="margin-left:auto;" onclick="printSalesDoc('${esc(id)}')">🖨️ พิมพ์ / Save PDF</button>`;
+    document.getElementById('doc-preview-frame').srcdoc=salesDocHtmlFor(inv,items);openM('m-doc-preview');return;}
   document.getElementById('doc-preview-actions').innerHTML=
     `<button class="btn btn-primary btn-sm" onclick="closeM('m-doc-preview');openSalesInNewTab('${esc(id)}')">✏️ แก้ไขเอกสาร</button>`
+    +`<button class="btn btn-ghost btn-sm" style="color:var(--red)" onclick="openVoidSalesDoc('${esc(id)}')">🚫 ยกเลิกเอกสาร</button>`
     +(firstPr?`<button class="btn btn-ghost btn-sm" onclick="openFinanceEdit('${esc(firstPr)}')" title="ยอดการเงินคำนวณจากเอกสารอัตโนมัติ">💰 การเงินของงาน</button>`:'')
     +`<button class="btn btn-success btn-sm" style="margin-left:auto;" onclick="printSalesDoc('${esc(id)}')">🖨️ พิมพ์ / Save PDF</button>`
     +(firstPr?`<button class="btn btn-sm" style="background:var(--orange);color:#fff;border:0;" onclick="closeM('m-doc-preview');openDocBundle('${esc(firstPr)}')">📑 ดาวน์โหลดชุดเอกสาร</button>`:'');
@@ -8201,8 +8369,8 @@ ${inv.note?`<div style="margin-top:12px;"><b>หมายเหตุ:</b> ${esc
 </div></body></html>`;
 }
 function printSalesDoc(id){
-  const inv=salesInvoices.find(x=>x.id===id);if(!inv)return;
-  const items=salesInvoiceItems.filter(x=>x.sales_invoice_id===id&&x.status!=='cancelled').sort((a,b)=>Number(a.line_no||0)-Number(b.line_no||0));
+  const _d=salesDocById(id);if(!_d)return;const inv=_d.inv;
+  const items=_d.items.sort((a,b)=>Number(a.line_no||0)-Number(b.line_no||0));
   // เทมเพลตเดียวกับพรีวิว/ชุดเอกสาร/ดาวน์โหลดหลายใบ (salesDocHtmlFor) — พิมพ์จากที่ไหนก็ได้หน้าตาเดียวกัน
   generateDocWindow(salesDocHtmlFor(inv,items));
 }
@@ -9275,7 +9443,7 @@ function nextTaxInvoiceNo(refDate,list,companyName){
   const targetMonth=taxInvoiceCanonMonth(prefix);          // เดือนตามปฏิทินสำหรับรวมลำดับข้ามรูปแบบปี
   const cname=String(companyName||'').trim();
   const used=new Set();
-  (list||salesInvoices||[]).forEach(x=>{
+  (list||salesInvoices||[]).concat(salesVoided||[]).forEach(x=>{ // ใบที่ยกเลิก (voided) = เลขถูกจอง ไม่ใช้ซ้ำ
     if(x.status==='cancelled')return; // ลบแล้ว = เลขว่าง นำกลับมาใช้ได้
     if((x.doc_type||'tax_invoice')!=='tax_invoice')return;
     if(String(x.company_name||'').trim()!==cname)return; // แยกนับตามบริษัท
@@ -9291,7 +9459,7 @@ async function serverNextTaxInvoiceNo(prefix,companyName){
     const cname=String(companyName||'').trim();
     const targetMonth=taxInvoiceCanonMonth(prefix);
     // ดึงใบ active ของบริษัทนี้ทั้งหมด แล้วกรองเฉพาะใบกำกับเดือนเดียวกัน (parseTaxInvoiceNo คัดเฉพาะรูปแบบเลขใบกำกับอยู่แล้ว)
-    const q=`?status=eq.active&company_name=eq.${encodeURIComponent(cname)}&select=sales_invoice_no`;
+    const q=`?status=in.(active,voided)&company_name=eq.${encodeURIComponent(cname)}&select=sales_invoice_no`;
     const r=await fetch(splitUrl('sales_invoices',q),{headers:sbHeaders()});
     if(!r.ok)return null;
     const rows=await r.json();
@@ -9307,7 +9475,7 @@ function nextSalesDocNo(docType,refDate,companyName){
   const prefix=`${meta.prefix}-${new Date().getFullYear()}-`;
   const cname=String(companyName||'').trim();
   let max=0;
-  (salesInvoices||[]).forEach(x=>{
+  (salesInvoices||[]).concat(salesVoided||[]).forEach(x=>{
     if(String(x.company_name||'').trim()!==cname)return; // แยกนับตามบริษัท
     const no=String(x.doc_no||x.sales_invoice_no||'');
     if(no.startsWith(prefix)){const n=parseInt(no.slice(prefix.length),10);if(Number.isFinite(n)&&n>max)max=n;}
@@ -9505,7 +9673,7 @@ function salesRemoveJobDetailLines(pr){
   });
   if(salesDraftItems.length!==before){if(!salesDraftItems.length)salesDraftItems=[blankSalesItem()];renderSalesItemEditor();updateSalesSummary&&updateSalesSummary();}
 }
-function openSalesModal(id='',prefJobId='',docType=''){salesPickedShopName='';
+function openSalesModal(id='',prefJobId='',docType=''){salesPickedShopName='';{const _rp=document.getElementById('sale-replaces');if(_rp)_rp.value='';}
   const inv=id?salesInvoices.find(x=>x.id===id):null;
   const dt=inv?.doc_type||docType||'tax_invoice';
   const meta=SALES_DOC_META[dt]||SALES_DOC_META.tax_invoice;
@@ -10469,6 +10637,7 @@ async function saveSalesInvoice(){if(!guardEdit())return;
     updated_by:getActorName(),
     updated_at:new Date().toISOString()
     };
+    {const rp=String(document.getElementById('sale-replaces')?.value||'');if(rp){const [rid,...rno]=rp.split('|');inv.replaces_id=rid;inv.replaces_no=rno.join('|');}}
     // บันทึกเอกสาร — ถ้าเลขที่เอกสารชน (unique sales_invoice_no) ให้ถามเลขสูงสุดจริงจาก server แล้วข้ามไปเลขว่างถัดไป
     let bumpOnEdit=false;
     for(let attempt=0;attempt<10;attempt++){
