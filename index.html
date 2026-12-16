@@ -11643,7 +11643,8 @@ function renderTP(){
   ${tnames.length?`<div class="tp-grid"><div class="tp-teams">${teamCards}<div class="tm" style="font-size:11.5px;line-height:1.8;padding:2px 4px"><span style="color:var(--green)">■</span> จ่ายแล้ว <span style="color:#f59e0b">■</span> รอจ่าย <span style="color:var(--red)">■</span> ยังไม่กรอก <span style="color:var(--border2)">■</span> ยังไม่เสร็จ/ก่อนเริ่มระบบ</div></div>
     <div>${tpTeamPanelHtml(tpState.team,js.filter(j=>j.team===tpState.team),st,paid)}</div></div>`
   :`<div class="empty"><div class="empty-icon">📭</div><div>ไม่มีงานที่ระบุทีมช่างในเดือน ${esc(lab)}</div></div>`}`;
-  const on=c.querySelector('.tp-mchip.on');if(on&&on.scrollIntoView)on.scrollIntoView({inline:'center',block:'nearest'});
+  // 2026-12-16 (ต่อ 47): เลื่อนเฉพาะแถบเดือนแนวนอน — เดิม scrollIntoView ดึงทั้งหน้าขึ้นบนทุกครั้งที่ติ๊กเลือก
+  const on=c.querySelector('.tp-mchip.on'),bar=on&&on.parentElement;if(bar&&bar.scrollWidth>bar.clientWidth)bar.scrollLeft=on.offsetLeft-bar.offsetLeft-(bar.clientWidth-on.offsetWidth)/2;
   if(tpState.open&&document.getElementById('tp-dw')?.classList.contains('on'))tpDrawer(tpState.open,true);
 }
 // ===== ตรวจเอกสารก่อนจ่าย (2026-11-30 · mockups/techpay-qt-review-v3.html) =====
