@@ -159,6 +159,7 @@ tr.sub td{background:#fafbfd;font-size:12.5px}tr.tot td{font-weight:700;backgrou
         <button class="btn" onclick="openAccEdit()">ตั้งค่าบัญชี</button>
         <div class="chk" id="impInfo"></div>
       </div>
+      <div id="dupBar"></div>
       <div class="tabs" id="tabs"></div>
       <div style="padding:6px 4px 4px;overflow-x:auto">
         <table>
@@ -808,6 +809,27 @@ function matchText(v){
   const parts=v.allocs.filter(a=>a.target_label||a.category||a.target_type).map(a=>`${a.target_label?'<b>'+esc(a.target_label)+'</b>':esc(TARGETS[a.target_type]||a.target_type)}${v.allocs.length>1?' ฿'+fmt(a.amount):''}${a.wht_amount?` <span class="desc">(หัก ณ ที่จ่าย ฿${fmt(a.wht_amount)})</span>`:''}${a.company_id&&S.companies.length>1&&a.target_type!=='pair'?` <span class="desc">· ${esc(coName(a.company_id))}</span>`:''}`);
   return parts.join('<br>')+(v.why?`<div class="desc">${esc(v.why)}</div>`:'');
 }
+// 2026-12-16 (ต่อ 49): รายการซ้ำ = วัน เวลา ทิศทาง ยอด และ "ยอดคงเหลือ" ตรงกัน แต่คำอธิบายต่าง (นำเข้าซ้ำจาก 2 ไฟล์/2 แบบ)
+//   fingerprint เดิมรวมคำอธิบาย → กันซ้ำไม่ได้ · ยอดคงเหลือเดียวกันหลังรายการเดียวกัน = รายการเดียวกันแน่นอน
+const dupKey=(t,acc)=>t.bank_balance===null||t.bank_balance===undefined?null:[acc||t.account_id,t.txn_date,t.txn_time||'',t.direction,(+t.amount).toFixed(2),(+t.bank_balance).toFixed(2)].join('|');
+function dupScore(t){const al=S.allocs.some(a=>a.txn_id===t.id),d=String(t.description||'');
+  return (t.status!=='new'||al?1000:0)+(/โอน|รับ|ฝาก|ถอน|ค่าธรรมเนียม|enet|bcms|atm|x\d{3,}|promptpay|พร้อมเพย์/i.test(d)?100:0)+Math.min(d.length,99);}
+function dupPlan(accId){
+  const g={};S.txns.forEach(t=>{if(t.account_id!==accId||t.status==='void')return;const k=dupKey(t);if(k)(g[k]=g[k]||[]).push(t);});
+  const drop=[],keepOf={};let manual=0;
+  Object.values(g).forEach(L=>{if(L.length<2)return;L.sort((a,b)=>dupScore(b)-dupScore(a));const keep=L[0];
+    L.slice(1).forEach(t=>{if(t.status==='new'&&!S.allocs.some(a=>a.txn_id===t.id)){drop.push(t);keepOf[t.id]=keep;}else manual++;});});
+  return {drop,keepOf,manual};
+}
+async function voidDups(){
+  const acc=accOf(S.cur);if(!acc)return;const P=dupPlan(acc.id);if(!P.drop.length)return;
+  if(!confirm(`กลับรายการซ้ำ ${P.drop.length} บรรทัด ในบัญชี ${acc.name}?\n\n• เก็บบรรทัดที่ไล่แล้ว / มีคำอธิบายจากธนาคาร (โอนไป…/รับโอนจาก…) ไว้\n• บรรทัดที่กลับรายการยังดูได้ในแท็บ "ทั้งหมด" (ขีดฆ่า) และมีบันทึกใน log`))return;
+  let ok=0,fail=0;toast('กำลังกลับรายการซ้ำ…');
+  for(const t of P.drop){const k=P.keepOf[t.id];
+    const {error}=await sb.rpc('fin_void_txn',{p_txn_id:t.id,p_reason:`นำเข้าซ้ำ — ซ้ำกับ ${k.txn_date} ${k.txn_time||''} "${String(k.description||'').slice(0,60)}"`,p_actor:ACTOR});
+    if(error){fail++;console.warn('fin_void_txn',t.id,error);}else ok++;}
+  toast(`กลับรายการซ้ำแล้ว ${ok} บรรทัด`+(fail?` · ไม่สำเร็จ ${fail}`:''));await loadAll();
+}
 let VIEW=[];
 function renderMain(){
   renderTop();
@@ -815,8 +837,10 @@ function renderMain(){
   if(!acc){$('rows').innerHTML='<tr><td colspan="8" class="empty">ยังไม่มีบัญชี</td></tr>';return;}
   const imps=S.txns.filter(t=>t.account_id===acc.id);
   $('impInfo').innerHTML=`<b>${esc(acc.name)}</b> ${acc.last4?'xxx'+esc(acc.last4):''} · ${imps.length} บรรทัด`+(acc.opening_date?` · ยอดยกมา ${acc.opening_date} ฿${fmt(acc.opening_balance)}`:'');
+  const DP=dupPlan(acc.id);S.dupIds=new Set(DP.drop.map(t=>t.id));
+  $('dupBar').innerHTML=DP.drop.length||DP.manual?`<div class="msg bad" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 12px"><span style="flex:1;min-width:240px">พบ <b>รายการซ้ำ ${DP.drop.length+DP.manual} บรรทัด</b> ในบัญชีนี้ — วัน เวลา ยอด และยอดคงเหลือตรงกับอีกบรรทัด แต่คำอธิบายต่าง (น่าจะนำเข้า statement ช่วงเดียวกันซ้ำ 2 ไฟล์) · มีป้าย <span class="chip c-bad">ซ้ำ</span>${DP.manual?` · ${DP.manual} บรรทัดไล่ไปแล้วทั้งคู่ ต้องกลับรายการเอง`:''}</span>${DP.drop.length?`<button class="btn sm" onclick="voidDups()">กลับรายการซ้ำ ${DP.drop.length} บรรทัด</button>`:''}</div>`:'';
   let L=S.txns.filter(t=>t.account_id===acc.id&&(S.month==='all'||t.txn_date.startsWith(S.month)));
-  VIEW=L.map(t=>({t,v:rowView(t)}));
+  VIEW=L.map(t=>{const v=rowView(t);if(S.dupIds.has(t.id)&&v.conf==='hi')v.conf='mid';return {t,v};});
   const cnt=k=>VIEW.filter(x=>tabOk(x,k)).length;
   const T=[['todo','ยังไม่ได้ไล่'],['hi','มั่นใจสูง'],['pending','รอตรวจ'],['confirmed','ยืนยันแล้ว'],['personal','ส่วนตัว'],['all','ทั้งหมด']];
   $('tabs').innerHTML=T.map(([k,l])=>`<button class="${S.tab===k?'on':''}" onclick="S.tab='${k}';renderMain()">${l}<span class="c">${cnt(k)}</span></button>`).join('')+`<input placeholder="ค้นหาคำอธิบาย / ยอด" value="${esc(S.q)}" oninput="S.q=this.value;renderRows()">`;
@@ -833,7 +857,7 @@ function renderRows(){
     <td class="tr mono ${t.direction==='in'?'in':''}">${t.direction==='in'?'+':'−'}${fmt(t.amount)}</td>
     <td class="tr mono desc">${t.bank_balance===null?'':fmt(t.bank_balance)}</td>
     <td><span class="chip ${T[0]}">${T[1]}</span>${v.conf?`<div class="conf ${v.conf}">${{hi:'มั่นใจสูง',mid:'ควรดูก่อน',lo:'เดาไม่ได้'}[v.conf]}</div>`:''}</td>
-    <td>${matchText(v)}</td><td class="st s-${t.status}">${STL[t.status]||t.status}</td>
+    <td>${matchText(v)}</td><td class="st s-${t.status}">${STL[t.status]||t.status}${S.dupIds&&S.dupIds.has(t.id)?' <span class="chip c-bad" title="ซ้ำกับอีกบรรทัด (วัน เวลา ยอด ยอดคงเหลือตรงกัน)">ซ้ำ</span>':''}</td>
     <td>${t.status==='new'&&v.conf==='hi'?`<button class="btn ok sm" onclick="event.stopPropagation();quickConfirm('${t.id}')">ยืนยัน</button>`:''}</td></tr>`;}).join('')
     :`<tr><td colspan="8" class="empty">${S.txns.some(t=>t.account_id===S.cur)?'ไม่มีรายการในแท็บนี้':'ยังไม่มีรายการ — กด "นำเข้า statement"'}</td></tr>`;
   const hi=VIEW.filter(x=>x.t.status==='new'&&x.v.conf==='hi').length;
@@ -1050,6 +1074,8 @@ function drawImp(){
   IMP.built=B;
   const fpExist=new Set(S.txns.filter(t=>t.account_id===acc.id).map(t=>t.fingerprint));
   const dup=B.lines.filter(l=>fpExist.has(l.fingerprint)).length;
+  const keyExist=new Set(S.txns.filter(t=>t.account_id===acc.id&&t.status!=='void').map(t=>dupKey(t)).filter(Boolean));
+  IMP.skip=new Set(B.lines.filter(l=>!fpExist.has(l.fingerprint)&&keyExist.has(dupKey(l,acc.id))).map(l=>l.fingerprint));
   let check='';
   if(!B.lines.length)check='<div class="msg bad">อ่านรายการไม่ได้เลย — ตรวจคอลัมน์วันที่/ยอดเงิน</div>';
   else if(B.balanceOk===true)check=`<div class="msg ok">✓ ยอดต้น ฿${fmt(B.open)} + เข้า ฿${fmt(B.totalIn)} − ออก ฿${fmt(B.totalOut)} = ฿${fmt(B.close)} ตรงกับยอดคงเหลือในไฟล์ทุกบรรทัด</div>`;
@@ -1063,7 +1089,7 @@ function drawImp(){
    <div class="sub" style="margin-top:10px">ไฟล์ <b>${esc(IMP.name)}</b> · ${rows.length} แถว · แถวหัวตาราง: <select class="inp" style="width:auto;display:inline-block" onchange="IMP.headerRow=+this.value;drawImp()">${rows.slice(0,40).map((r,i)=>`<option value="${i}" ${i===headerRow?'selected':''}>แถว ${i+1}: ${esc(r.slice(0,4).join(' | ').slice(0,50))}</option>`).join('')}</select></div>
    <div class="maprow">${F.map(([k,l])=>`<div><label>${l}</label><select class="inp" onchange="IMP.map.${k}=+this.value;drawImp()">${opts(map[k])}</select></div>`).join('')}</div>
    ${check}
-   <div class="sub">${B.lines.length} รายการ · ${B.dateFrom||'-'} ถึง ${B.dateTo||'-'} · เงินเข้า ฿${fmt(B.totalIn)} · เงินออก ฿${fmt(B.totalOut)} · <b>${dup?`ซ้ำกับที่นำเข้าแล้ว ${dup} บรรทัด (จะข้าม)`:'ไม่มีบรรทัดซ้ำ'}</b></div>
+   <div class="sub">${B.lines.length} รายการ · ${B.dateFrom||'-'} ถึง ${B.dateTo||'-'} · เงินเข้า ฿${fmt(B.totalIn)} · เงินออก ฿${fmt(B.totalOut)} · <b>${dup?`ซ้ำกับที่นำเข้าแล้ว ${dup} บรรทัด (จะข้าม)`:'ไม่มีบรรทัดซ้ำ'}${IMP.skip.size?` · ตรงกับรายการเดิม ${IMP.skip.size} บรรทัด (วัน เวลา ยอด ยอดคงเหลือเท่ากัน แต่คำอธิบายต่าง — จะข้าม)`:''}</b></div>
    <div class="prev"><table><thead><tr><th>วันที่</th><th>เวลา</th><th>คำอธิบาย</th><th class="tr">เข้า</th><th class="tr">ออก</th><th class="tr">คงเหลือ</th></tr></thead><tbody>
    ${B.lines.slice(0,12).map(l=>`<tr><td>${l.txn_date}</td><td>${l.txn_time}</td><td>${esc(l.description)}</td><td class="tr in">${l.direction==='in'?fmt(l.amount):''}</td><td class="tr">${l.direction==='out'?fmt(l.amount):''}</td><td class="tr">${l.bank_balance===null?'':fmt(l.bank_balance)}</td></tr>`).join('')}
    ${B.lines.length>12?`<tr><td colspan="6" class="desc">… อีก ${B.lines.length-12} รายการ</td></tr>`:''}</tbody></table></div>
@@ -1074,7 +1100,7 @@ async function doImport(){
   const acc=accOf(S.cur),B=IMP.built;
   if(B.balanceOk===false&&!confirm('ยอดคงเหลือในไฟล์ไม่ต่อเนื่อง — นำเข้าต่อไหม?'))return;
   try{
-    const {data,error}=await sb.rpc('fin_import_lines',{p_import:{account_id:acc.id,file_name:IMP.name,date_from:B.dateFrom,date_to:B.dateTo,bank_open:B.open,bank_close:B.close,balance_ok:B.balanceOk},p_lines:B.lines,p_actor:ACTOR});
+    const {data,error}=await sb.rpc('fin_import_lines',{p_import:{account_id:acc.id,file_name:IMP.name,date_from:B.dateFrom,date_to:B.dateTo,bank_open:B.open,bank_close:B.close,balance_ok:B.balanceOk},p_lines:B.lines.filter(l=>!(IMP.skip&&IMP.skip.has(l.fingerprint))),p_actor:ACTOR});
     if(error)throw error;
     const im={...(acc.import_map||{})};const byKind={...(im.byKind||{})};
     if(im.cols&&!im.byKind)byKind[im.kind||'csv']={cols:im.cols,headerRow:im.headerRow};
@@ -1082,7 +1108,7 @@ async function doImport(){
     const patch={import_map:{byKind},updated_at:new Date().toISOString(),updated_by:ACTOR};
     if($('impSetOpen')&&$('impSetOpen').checked){patch.opening_date=B.dateFrom;patch.opening_balance=B.open;}
     const r2=await sb.from('fin_accounts').update(patch).eq('id',acc.id);if(r2.error)throw r2.error;
-    closeM('mImp');toast(`นำเข้าแล้ว ${data.new} บรรทัด · ข้ามที่ซ้ำ ${data.dup}`);S.month=null;S.tab='todo';await loadAll();
+    closeM('mImp');toast(`นำเข้าแล้ว ${data.new} บรรทัด · ข้ามที่ซ้ำ ${data.dup+(IMP.skip?IMP.skip.size:0)}`);S.month=null;S.tab='todo';await loadAll();
   }catch(e){alert('นำเข้าไม่สำเร็จ: '+(e.message||e));}
 }
 // ---------- เฟส 2: หน้า "ยอดค้าง" ----------
