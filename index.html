@@ -9117,12 +9117,19 @@ function vendorBranchesOf(clientName){
 // → ตัวเลือกใช้ค่า b:<ลำดับสาขา> ไม่ใช่เลขสาขา (เดิมเลือกร้านที่ 2 แล้วเด้งกลับไปร้านแรก + ได้ที่อยู่ร้านแรก)
 const sbrNo=b=>String(b&&b.taxBranchNo||'').trim();
 // "สาขา :" บนเอกสาร = ปกติใช้ชื่อสาขาของงาน · ถ้าเลขสาขาลูกค้าใช้ร่วมหลายร้าน → ใช้ชื่อร้านที่เลือก (จับจากเลขสาขา + ที่อยู่ที่บันทึกในเอกสาร)
+// 2026-12-16 (ต่อ 46): ชื่อสาขาในงานตรงกับร้านหนึ่งในกลุ่มเลขสาขาเดียวกัน → ใช้ชื่อตามงาน (แอดมินแก้ชื่อสาขาในงานทีหลัง ต้องเปลี่ยนตาม)
+//   ที่อยู่ตรงหลายร้าน (ร้านในห้างเดียวกัน) = เดาไม่ได้ → ใช้ชื่อตามงาน · เลือกร้านในเอกสารแล้วไม่ตรงงาน → ตอนบันทึกถามเปลี่ยนชื่อสาขาของงาน
+const nkShop=x=>String(x||'').replace(/\s+/g,' ').trim().toLowerCase();
+function shopNameMatch(a,b){a=nkShop(a);b=nkShop(b);return !!a&&!!b&&(a===b||a.includes(b)||b.includes(a));}
+let salesPickedShopName='';
 function salesDocPickedShop(inv){
   const no=String(inv&&inv.customer_branch_no||'').trim();if(!no)return '';
   const list=vendorBranchesOf(inv.customer_name||'').filter(b=>sbrNo(b)===no);if(list.length<2)return '';
+  const jb=salesInvoiceJobs(inv).map(pr=>(jobs||[]).find(j=>sameJob(j.id,pr)&&!isDeletedRecord(j))?.branch).filter(Boolean);
+  if(jb.length&&jb.every(n=>list.some(b=>shopNameMatch(b.name,n))))return '';
   const nz=x=>String(x||'').replace(/\s+/g,' ').trim(),addr=nz(inv.customer_address);
-  const m=addr&&list.find(b=>nz(b.addr)===addr);
-  return m?String(m.name||'').trim():'';
+  const ms=addr?list.filter(b=>nz(b.addr)===addr):[];
+  return ms.length===1?String(ms[0].name||'').trim():'';
 }
 function refreshSalesCustomerBranchOptions(clientName){
   const sel=document.getElementById('sale-customer-branch-pick');if(!sel)return;
@@ -9151,8 +9158,9 @@ function onSalesBranchSelect(val){
   if(val==='__custom__'){input.value='';input.focus();return;}
   if(String(val||'').startsWith('b:')){
     const b=vendorBranchesOf(document.getElementById('sale-customer')?.value||'')[+String(val).slice(2)];
-    if(b){input.value=sbrNo(b);const addr=document.getElementById('sale-customer-address');if(addr&&b.addr)addr.value=b.addr;return;}
+    if(b){input.value=sbrNo(b);const addr=document.getElementById('sale-customer-address');if(addr&&b.addr)addr.value=b.addr;salesPickedShopName=String(b.name||'').trim();return;}
   }
+  salesPickedShopName='';
   input.value=val||'';
   onSalesCustomerBranchPick(val);
 }
@@ -9497,7 +9505,7 @@ function salesRemoveJobDetailLines(pr){
   });
   if(salesDraftItems.length!==before){if(!salesDraftItems.length)salesDraftItems=[blankSalesItem()];renderSalesItemEditor();updateSalesSummary&&updateSalesSummary();}
 }
-function openSalesModal(id='',prefJobId='',docType=''){
+function openSalesModal(id='',prefJobId='',docType=''){salesPickedShopName='';
   const inv=id?salesInvoices.find(x=>x.id===id):null;
   const dt=inv?.doc_type||docType||'tax_invoice';
   const meta=SALES_DOC_META[dt]||SALES_DOC_META.tax_invoice;
@@ -10536,6 +10544,13 @@ async function saveSalesInvoice(){if(!guardEdit())return;
       try{await patchJobFieldsOnServer(j.id,fields);}catch(e){console.warn('บันทึกข้อมูลบิลลงงานไม่สำเร็จ',j.id,e);Object.assign(j,fields);}
       jobTouched=true;
       writeAuditLog('update_job_sales_invoice','job',pr,before,patchFromDiff(before,j),clonePlain(j));
+    }
+    if(salesPickedShopName){ // เลือกร้านในเอกสาร ≠ ชื่อสาขาในงาน → ถามเปลี่ยนชื่อสาขาของงาน (งาน = ที่มาของ "สาขา :" บนเอกสารทุกใบ)
+      const nm=salesPickedShopName;salesPickedShopName='';
+      const diff=jobList.map(pr=>jobs.find(j=>sameJob(j.id,pr)&&!isDeletedRecord(j))).filter(j=>j&&!shopNameMatch(j.branch,nm));
+      if(diff.length&&confirm(`เลือกร้าน "${nm}" ในเอกสารนี้ แต่ชื่อสาขาในงานเป็น\n${diff.map(j=>`• ${j.id}: ${j.branch||'-'}`).join('\n')}\n\nเปลี่ยนชื่อสาขาของงานเป็น "${nm}" ด้วยไหม?\n(แนะนำ — เอกสารทุกใบของงานนี้จะขึ้นชื่อสาขาตามงาน)`)){
+        for(const j of diff){const before=clonePlain(j);try{await patchJobFieldsOnServer(j.id,{branch:nm});}catch(e){console.warn('เปลี่ยนชื่อสาขางานไม่สำเร็จ',j.id,e);Object.assign(j,{branch:nm});}writeAuditLog('update_job_branch_from_doc','job',j.id,before,{branch:nm},clonePlain(j));jobTouched=true;}
+      }
     }
     if(jobTouched){renderFin();renderDash();saveState();broadcastDataChanged('jobs');}
     closeM('m-sales');
