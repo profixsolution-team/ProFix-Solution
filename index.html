@@ -1497,6 +1497,13 @@ body[data-theme="dark"] .cal-dh.today b{background:var(--accent);color:#fff;}
 .sl-tabs{background:var(--surface);box-shadow:var(--shadow-1);}
 .sl-tabs button b{font-weight:600;font-size:11px;opacity:.7;margin-left:2px;}
 .sl-dates{display:inline-flex;align-items:center;gap:6px;}
+.pmb-job{display:flex;gap:10px;align-items:center;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:7px 12px;margin-bottom:8px;font-size:13px}
+.pmb-opt{display:flex;gap:6px;align-items:center;font-size:13px;margin:6px 0 8px}.pmb-opt input{width:auto}
+.pmb-tw{overflow-x:auto}.pmb-t{width:100%;border-collapse:collapse;font-size:13px}.pmb-t th{text-align:left;color:var(--text3);font-weight:600;font-size:12px;padding:6px;border-bottom:1px solid var(--border)}
+.pmb-t td{padding:7px 6px;border-bottom:1px solid var(--border);vertical-align:top}.pmb-t .r{text-align:right;white-space:nowrap}.pmb-t tr.off td{opacity:.55}.pmb-t input[type=checkbox]{width:auto}
+.pmb-det{font-size:11.5px;color:var(--text3);line-height:1.5;max-width:260px}.pmb-sel{width:100%;min-width:220px}.pmb-sel.warn{border-color:var(--yellow)}
+.pmb-ok{color:var(--green);font-size:11.5px;margin-top:2px}.pmb-warn{color:#b45309;font-size:11.5px;margin-top:2px}
+.pmb-sum{display:flex;justify-content:flex-end;gap:16px;align-items:center;padding-top:10px}
 .sigcl-two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.sigcl-lb{font-size:12px;color:var(--text2);margin-bottom:4px;font-weight:600}
 .sigcl-src{width:100%;max-height:260px;object-fit:contain;border:1px solid var(--border);border-radius:8px;background:#f8fafc}
 .sigcl-out{min-height:90px;display:flex;align-items:center;justify-content:center;border:1px solid var(--border);border-radius:8px;padding:8px;background:repeating-conic-gradient(#e5e7eb 0% 25%,#fff 0% 50%) 50%/16px 16px}.sigcl-out img{max-width:100%;max-height:150px}
@@ -2973,7 +2980,7 @@ body.pfpv-lock{overflow:hidden;}
             </div>
           </div>
           <div class="accounting-panel">
-            <div class="table-header" style="padding:0 0 10px;border:0;flex-wrap:wrap;gap:8px;"><div class="table-title">รายการในบิลขาย</div><div style="position:relative;display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-ghost btn-sm" type="button" onclick="openItemPicker('master',event)">＋ ราคากลาง</button><button class="btn btn-ghost btn-sm" type="button" onclick="openItemPicker('stock',event)">＋ อะไหล่/สต็อก</button><button class="btn btn-ghost btn-sm" type="button" onclick="addSalesItemRow()">＋ พิมพ์เอง</button><div id="sales-item-picker" class="job-picker" style="display:none;"></div></div></div>
+            <div class="table-header" style="padding:0 0 10px;border:0;flex-wrap:wrap;gap:8px;"><div class="table-title">รายการในบิลขาย</div><div style="position:relative;display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-ghost btn-sm" type="button" onclick="openItemPicker('master',event)">＋ ราคากลาง</button><button class="btn btn-ghost btn-sm" type="button" onclick="openItemPicker('stock',event)">＋ อะไหล่/สต็อก</button><button class="btn btn-ghost btn-sm" type="button" onclick="addSalesItemRow()">＋ พิมพ์เอง</button><button class="btn btn-ghost btn-sm" type="button" id="sale-pm-pull" style="display:none;border-color:var(--accent);color:var(--accent);font-weight:700" onclick="openPmBoqPull()" title="ดึงรายการแอร์/ตู้แช่ที่ช่างบันทึกในงาน PM แล้วจับคู่ราคากลาง [PM]">❄️ ดึงเครื่องจากงาน PM</button><div id="sales-item-picker" class="job-picker" style="display:none;"></div></div></div>
             <div id="sales-items-editor"></div>
           </div>
           <div class="form-group" style="margin-top:16px;"><label>หมายเหตุ</label><textarea id="sale-note"></textarea></div>
@@ -9903,6 +9910,7 @@ function renderSalesJobChips(){
     else note.innerHTML=anyDup?`⚠ มีบางงานที่ออก${esc(curTypeLabel)}ไปแล้ว — ตรวจสอบก่อนบันทึกซ้ำ`:'';
   }
   document.getElementById('sale-job').value=salesDraftJobs.join(',');
+  try{pmbRefreshBtn();}catch(e){}
 }
 // ใบเสนอราคาเพิ่มของงานเดียวกัน (ลูกค้าให้แยกใบ) — ไม่ใช่ใบแก้ไขแทนใบเดิม → ใบกำกับภาษี/การเงินนับรวมทุกใบ
 var salesOrigJobs=[];
@@ -10616,6 +10624,134 @@ function pickItemRow(ref){
   Object.assign(target,{item_code:row.code||'',description:row.name,category:row.category||'',unit:row.unit||'',unit_price:row.price||0,quantity:Number(target.quantity)||1,source_type:row.src,source_ref_id:row.ref},masterSplitPrices(row.ref,row.src)||{labor_price:0,parts_price:0,labor_cost:0,parts_cost:0});
   if(target!==last)salesDraftItems.push(target);
   renderSalesItemEditor();
+}
+// ===== BOQ: ดึงเครื่องจากงาน PM (ต่อ 53 · mockups/boq-pm-pull-v1.png) =====
+// อ่านเครื่องที่ช่างบันทึก (technicianReport.pm.items / slots.units) ของ PR ที่เลือกในฟอร์ม → รวมตามประเภท
+// → จับคู่ราคากลางที่ชื่อขึ้นต้น [PM] (ประเภท + ช่วง BTU ในชื่อถ้ามี) · แอดมินเลือกเอง = จำคู่ไว้ (console_ui_settings key pm_boq_map, สำรอง localStorage)
+const PMB_KINDS=[
+  {k:'แอร์ผนัง',re:/ผนัง|wall/i,unit:'เครื่อง',air:1},
+  {k:'แอร์แขวน',re:/แขวน|ใต้ฝ้า|ceiling/i,unit:'เครื่อง',air:1},
+  {k:'แอร์ 4 ทิศทาง',re:/4\s*ทิศ|สี่ทิศ|cassette|คาสเซ็ท/i,unit:'เครื่อง',air:1},
+  {k:'แอร์',re:/แอร์|air/i,unit:'เครื่อง',air:1,gen:1},
+  {k:'ตู้แช่',re:/ตู้แช่|ตู้เย็น|freezer|chiller|showcase/i,unit:'ตู้'},
+  {k:'ไส้กรองน้ำ',re:/กรอง|filter/i,unit:'ไส้'}
+];
+let PMB=null, pmbMap=null;
+function pmbKind(type){const t=String(type||'').trim();return PMB_KINDS.find(x=>x.k===t)||PMB_KINDS.find(x=>!x.gen&&x.re.test(t))||(/แอร์/.test(t)?PMB_KINDS.find(x=>x.gen):null);}
+function pmbIsPM(name){return /^\s*\[\s*pm\s*\]/i.test(String(name||''));}
+function pmbCatalog(){
+  const fromParts=(parts||[]).filter(p=>p&&pmbIsPM(p.name)).map(p=>({ref:p.part_key||p._id||p.code||p.name,src:'manual',code:p.code||'',name:p.name,price:partSellPrice(p),unit:p.unit||'',category:p.cat||p.category||''}));
+  const fromMaster=(typeof masterPriceItems!=='undefined'?masterPriceItems:[]).filter(m=>m&&m.is_active!==false&&pmbIsPM(m.item_name)).map(m=>({ref:m.id,src:'master_price',code:m.item_code||'',name:m.item_name,price:Number(m.standard_price||0),unit:m.default_unit||'',category:m.category||''}));
+  const seen=new Set();return [...fromParts,...fromMaster].filter(x=>{const k=String(x.name).trim().toLowerCase();if(seen.has(k))return false;seen.add(k);return true;});
+}
+function pmbBtuRange(name){const m=String(name||'').replace(/,/g,'').match(/(\d{4,6})\s*(?:-|–|~|ถึง)\s*(\d{4,6})/);return m?[+m[1],+m[2]]:null;}
+function pmbCap(v){const n=parseInt(String(v||'').replace(/[,\s]/g,''),10);return n>=1000?n:0;}
+// คะแนนจับคู่: ประเภทตรง +10 · แอร์ทั่วไป ↔ ชื่อมีคำว่าแอร์ +4 · BTU อยู่ในช่วงในชื่อ +5 / นอกช่วง = ไม่เอา
+function pmbScore(c,kind,cap){
+  const nm=String(c.name).replace(/^\s*\[\s*pm\s*\]/i,'');let s=0;
+  if(kind.gen){if(/แอร์|air/i.test(nm))s+=PMB_KINDS.some(o=>o.air&&!o.gen&&o.re.test(nm))?1:4;}
+  else if(kind.re.test(nm)){s+=10;if(kind.air&&PMB_KINDS.some(o=>o!==kind&&o.air&&!o.gen&&o.re.test(nm)))s-=6;}
+  else if(kind.air&&/แอร์|air/i.test(nm)&&!PMB_KINDS.some(o=>o.air&&!o.gen&&o.re.test(nm)))s+=3;
+  if(!s)return 0;
+  const r=pmbBtuRange(nm);if(r){if(!cap)return s-1;if(cap<r[0]||cap>r[1])return -1;s+=kind.gen?1:5;}
+  return s;
+}
+function pmbPick(cat,kind,cap){
+  const mem=pmbMap&&pmbMap[kind.k],hit=mem&&cat.find(c=>c.name===mem.name||String(c.ref)===String(mem.ref));
+  if(hit){const r=pmbBtuRange(hit.name);if(!r||!cap||(cap>=r[0]&&cap<=r[1]))return {c:hit,how:'mem'};}
+  let best=null,bs=0;cat.forEach(c=>{const s=pmbScore(c,kind,cap);if(s>bs){bs=s;best=c;}});
+  return best?{c:best,how:'auto'}:{c:null,how:''};
+}
+// เครื่องของงาน: [{type,kind,cap,qty,det}]
+function pmbMachines(j){
+  const r=j&&j.technicianReport||{},p=r.pm,out=[];
+  if(p&&Array.isArray(p.items)&&p.items.length){
+    p.items.forEach(it=>{const kind=pmbKind(it.asset_type);const cap=pmbCap(it.capacity);
+      const qty=kind&&kind.k==='ไส้กรองน้ำ'?(parseFloat(it.readings&&it.readings.cartridges)||1):1;
+      out.push({type:String(it.asset_type||'อื่น ๆ'),kind,cap,qty,det:[it.brand,cap?money0(cap):'',it.location].filter(Boolean).join(' ')});});
+    return {list:out,summary:Array.isArray(p.summary)?p.summary:[],round:p.round_no||''};
+  }
+  const S=r.slots;
+  if(S&&Array.isArray(S.units)&&S.units.length){
+    S.units.forEach(u=>{const tp=/fridge/.test(u.tpl)?'ตู้แช่':/filter/.test(u.tpl)?'ไส้กรองน้ำ':/air/.test(u.tpl)?(u.kind||'แอร์'):'';if(!tp)return;
+      out.push({type:tp,kind:pmbKind(tp),cap:0,qty:1,det:String(u.loc||'')});});
+    return {list:out,summary:[],round:''};
+  }
+  return {list:out,summary:[],round:''};
+}
+function money0(n){return Number(n||0).toLocaleString('en-US');}
+function pmbJobs(){return (salesDraftJobs||[]).map(id=>jobs.find(x=>sameJob(x.id,id)&&!isDeletedRecord(x))).filter(j=>j&&pmbMachines(j).list.length);}
+function pmbRefreshBtn(){const b=document.getElementById('sale-pm-pull');if(b)b.style.display=pmbJobs().length?'':'none';}
+async function pmbLoadMap(){
+  if(pmbMap)return pmbMap;
+  let m=null;try{const r=await sbFetchAllOptional('console_ui_settings','?select=value&key=eq.pm_boq_map');m=r&&r[0]&&r[0].value&&r[0].value.map;}catch(e){}
+  if(!m){try{m=JSON.parse(localStorage.getItem('svc_pm_boq_map')||'null');}catch(e){}}
+  pmbMap=m&&typeof m==='object'?m:{};return pmbMap;
+}
+async function pmbSaveMap(){
+  try{localStorage.setItem('svc_pm_boq_map',JSON.stringify(pmbMap||{}));}catch(e){}
+  try{await fetch(splitUrl('console_ui_settings','?on_conflict=key'),{method:'POST',headers:sbHeaders({'Prefer':'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify({key:'pm_boq_map',value:{map:pmbMap||{}},updated_at:new Date().toISOString(),updated_by:getActorName()})});}catch(e){}
+}
+function pmbBuild(){
+  const cat=pmbCatalog(),rows=new Map(),js=pmbJobs(),multi=js.length>1;
+  js.forEach(j=>{const M=pmbMachines(j);
+    M.list.forEach(m=>{const kind=m.kind||{k:m.type,re:/$^/,unit:'เครื่อง'};const pk=m.kind?pmbPick(cat,kind,m.cap):{c:null,how:''};
+      const key=kind.k+'|'+(pk.c?pk.c.name:'');
+      if(!rows.has(key))rows.set(key,{key,kind,type:kind.k,unit:kind.unit||'เครื่อง',qty:0,c:pk.c,how:pk.how,on:!!pk.c,dets:[],caps:new Set(),jobs:new Set()});
+      const R=rows.get(key);R.qty+=m.qty;if(m.cap)R.caps.add(m.cap);R.jobs.add(j.id);if(m.det||multi)R.dets.push((multi?j.branch+(m.det?': ':''):'')+(m.det||''));});
+    // จำนวนที่ช่างแก้เองในหน้าสรุป (pm.summary) — ใช้เมื่อประเภทนั้นมีแถวเดียว
+    if(!multi)M.summary.forEach(s=>{const k=(pmbKind(s.type)||{k:s.type}).k,mine=[...rows.values()].filter(R=>R.type===k);if(mine.length===1&&+s.qty>0)mine[0].qty=+s.qty;});
+  });
+  PMB={cat,rows:[...rows.values()],js,det:PMB&&PMB.det!=null?PMB.det:true};
+}
+function pmbDetLine(R){const cnt=new Map();R.dets.forEach(d=>cnt.set(d,(cnt.get(d)||0)+1));return [...cnt].map(([d,n])=>n>1?`${d} ×${n}`:d).join(' · ');}
+function pmbLineName(R){
+  const caps=[...R.caps].sort((a,b)=>a-b);
+  return R.type+(caps.length?' '+(caps.length===1?money0(caps[0]):money0(caps[0])+'–'+money0(caps[caps.length-1]))+' BTU':'');
+}
+async function openPmBoqPull(){
+  if(!pmbJobs().length){alert('PR ที่เลือกยังไม่มีรายการเครื่องจากรายงานช่าง PM');return;}
+  await pmbLoadMap();pmbBuild();
+  if(!PMB.cat.length)alert('ยังไม่มีราคากลางที่ชื่อขึ้นต้นด้วย [PM] — เพิ่มในหน้าราคากลางก่อน หรือเลือกเพิ่มทีหลังได้');
+  let m=document.getElementById('m-pmb');
+  if(!m){m=document.createElement('div');m.className='modal-overlay';m.id='m-pmb';document.body.appendChild(m);}
+  pmbRender();openM('m-pmb');
+}
+function pmbRender(){
+  const m=document.getElementById('m-pmb');if(!m||!PMB)return;
+  const opts=sel=>`<option value="">— เลือกราคากลาง [PM] —</option>`+PMB.cat.map((c,i)=>`<option value="${i}"${sel===c?' selected':''}>${esc(c.name)} · ฿${money(c.price)}</option>`).join('');
+  const on=PMB.rows.filter(R=>R.on&&R.c),tot=on.reduce((a,R)=>a+R.qty*Number(R.c.price||0),0),nM=on.reduce((a,R)=>a+R.qty,0);
+  const jobsHtml=PMB.js.map(j=>{const M=pmbMachines(j);return `<div class="pmb-job"><b>${esc(j.id)}</b><span class="tm">${esc(j.branch||'')}${M.round?` · PM รอบที่ ${esc(M.round)}`:''}</span><span style="flex:1"></span><span class="tm">${M.list.length} เครื่อง</span></div>`;}).join('');
+  m.innerHTML=`<div class="modal" style="max-width:780px"><div class="modal-header"><div><div class="modal-title">❄️ ดึงเครื่องจากงาน PM → รายการ</div><div class="tm" style="font-size:11.5px;margin-top:2px">จากรายงานช่าง · จับคู่กับราคากลางที่ชื่อขึ้นต้น [PM]</div></div><button class="btn btn-ghost btn-sm" onclick="closeM('m-pmb')">✕</button></div>
+    <div class="modal-body">${jobsHtml}
+      <label class="pmb-opt"><input type="checkbox" ${PMB.det?'checked':''} onchange="PMB.det=this.checked"> ใส่รายละเอียดเครื่องใต้ชื่อรายการ (ยี่ห้อ / BTU / ตำแหน่ง)</label>
+      <div class="pmb-tw"><table class="pmb-t"><thead><tr><th></th><th>เครื่องที่ช่างบันทึก</th><th class="r">จำนวน</th><th>ราคากลาง [PM]</th><th class="r">ราคา</th></tr></thead><tbody>
+      ${PMB.rows.map((R,i)=>`<tr class="${R.on?'':'off'}"><td><input type="checkbox" ${R.on?'checked':''} onchange="PMB.rows[${i}].on=this.checked;pmbRender()"></td>
+        <td><b>${esc(pmbLineName(R))}</b><div class="pmb-det">${esc(pmbDetLine(R))}</div></td>
+        <td class="r"><input type="number" min="0" step="1" value="${esc(R.qty)}" style="width:58px;text-align:right" onchange="PMB.rows[${i}].qty=Math.max(0,parseFloat(this.value)||0);pmbRender()"> <span class="tm">${esc(R.unit)}</span></td>
+        <td><select class="pmb-sel${R.c?'':' warn'}" onchange="pmbSetItem(${i},this.value)">${opts(R.c)}</select><div class="${R.c?'pmb-ok':'pmb-warn'}">${R.c?(R.how==='mem'?'✓ จำไว้จากครั้งก่อน':R.how==='set'?'✓ เลือกเอง — จะจำไว้ใช้ครั้งหน้า':'✓ จับคู่อัตโนมัติ'):'⚠ ยังไม่เจอรายการที่ตรง — เลือกเอง ระบบจะจำไว้'}</div></td>
+        <td class="r">${R.c?'฿'+money(R.c.price):'—'}</td></tr>`).join('')}
+      </tbody></table></div>
+      <div class="pmb-sum"><span class="tm">เลือก ${on.length} รายการ · ${money0(nM)} เครื่อง</span><b>รวม ฿${money(tot)}</b></div>
+    </div>
+    <div class="modal-footer" style="display:flex;gap:8px;justify-content:flex-end"><button class="btn btn-ghost" onclick="closeM('m-pmb')">ยกเลิก</button><button class="btn btn-primary" ${on.length?'':'disabled'} onclick="pmbApply()">เพิ่ม ${on.length} รายการ</button></div></div>`;
+}
+function pmbSetItem(i,v){
+  const R=PMB.rows[i];if(!R)return;const c=v===''?null:PMB.cat[+v];R.c=c;R.how=c?'set':'';R.on=!!c;
+  if(c&&R.kind&&!pmbBtuRange(c.name)){pmbMap=pmbMap||{};pmbMap[R.type]={ref:c.ref,name:c.name};pmbSaveMap();}
+  pmbRender();
+}
+function pmbApply(){
+  const on=PMB.rows.filter(R=>R.on&&R.c&&R.qty>0);if(!on.length)return;
+  // แถวว่างแถวสุดท้าย (ยังไม่กรอก) → ลบทิ้งก่อนเพิ่ม
+  const last=salesDraftItems[salesDraftItems.length-1];
+  if(last&&!String(last.description||'').trim()&&!Number(last.unit_price||0))salesDraftItems.pop();
+  on.forEach(R=>{const c=R.c,det=PMB.det?pmbDetLine(R):'';
+    const it=blankSalesItem(c.name+(det?'\n'+det:''),R.qty,c.unit||R.unit,Number(c.price||0),{item_code:c.code||'',category:c.category||'',source_type:c.src,source_ref_id:c.ref});
+    Object.assign(it,masterSplitPrices(c.ref,c.src)||{labor_price:0,parts_price:0,labor_cost:0,parts_cost:0});
+    salesDraftItems.push(it);});
+  closeM('m-pmb');renderSalesItemEditor();
+  try{writeAuditLog('sales_pm_pull','job',PMB.js.map(j=>j.id).join(','),null,{rows:on.map(R=>({type:R.type,qty:R.qty,item:R.c.name}))},null);}catch(e){}
 }
 document.addEventListener('click',e=>{
   const box=document.getElementById('sales-item-picker');
