@@ -1905,6 +1905,10 @@ body.pfpv-lock{overflow:hidden;}
 .vc-sum{display:flex;gap:22px;justify-content:flex-end;flex-wrap:wrap;padding:12px 4px;font-size:13.5px;align-items:center}
 .vc-line{display:grid;grid-template-columns:1fr 150px 120px 32px;gap:6px;margin-top:6px}
 .vc-chips{display:flex;gap:6px;flex-wrap:wrap}.vc-chip{border:1px solid var(--border2);background:var(--surface);color:var(--text);border-radius:999px;padding:5px 12px;font-size:12.5px;cursor:pointer;font-family:inherit}.vc-chip.on{background:var(--text);color:var(--surface);border-color:var(--text)}
+.mf-list{display:flex;flex-wrap:wrap;gap:8px}.mf-it{position:relative;width:72px}.mf-th{display:flex;align-items:center;justify-content:center;width:72px;height:72px;border:1px solid var(--border2);border-radius:8px;overflow:hidden;background:var(--surface2);cursor:pointer}.mf-th img{width:100%;height:100%;object-fit:cover}.mf-it small{display:block;text-align:center;font-size:10px;color:var(--text3)}
+.mf-x{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:0;background:#dc2626;color:#fff;font-size:11px;line-height:1;cursor:pointer;padding:0}
+.form-group label.mf-add,.mf-add{display:flex;align-items:center;justify-content:center;text-align:center;min-width:72px;height:72px;padding:0 10px;margin:0;border:1px dashed var(--border2);border-radius:8px;font-size:12px;color:var(--text2);cursor:pointer;box-sizing:border-box}.mf-add input{display:none!important}
+.mf-view{position:fixed;inset:0;z-index:99999;background:rgba(10,14,22,.92);display:flex;align-items:center;justify-content:center;outline:none}.mf-view>img{max-width:92vw;max-height:84vh;object-fit:contain;background:#fff}.mf-vb{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:12px 16px;color:#fff;font-size:14px}.mf-vb a{color:#9cc2ff;margin-right:16px}.mf-view button{background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:8px;width:38px;height:38px;font-size:18px;cursor:pointer}.mf-nv{position:absolute;top:50%;transform:translateY(-50%)}.mf-nv.l{left:12px}.mf-nv.r{right:12px}.mf-vp{color:#fff;font-size:18px}
 .vc-sumbox{background:var(--surface2);border-radius:10px;padding:10px 14px;margin-top:6px;line-height:1.9}.vc-sumbox b{float:right}.vc-sumbox .g{font-size:15px;font-weight:700}
 .vc-sigrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;font-size:12.5px}.vc-sigrow select{max-width:180px}
 @media(max-width:640px){.vc-line{grid-template-columns:1fr 1fr}}
@@ -3069,7 +3073,7 @@ body.pfpv-lock{overflow:hidden;}
       <div class="tp-note" id="tpm-summary"></div>
       <div id="tpm-adv" style="display:none;margin:10px 0;padding:10px 12px;border:1px solid var(--border);border-radius:10px;"></div>
       <div class="form-row"><div class="form-group"><label>วันที่โอน</label><input id="tpm-date" type="date"></div><div class="form-group"><label>เลขอ้างอิงการโอน</label><input id="tpm-ref" placeholder="เช่น เลขท้ายสลิป"></div></div>
-      <div class="form-group"><label>แนบสลิป (ไม่บังคับ)</label><input id="tpm-slip" type="file" accept="image/*,application/pdf"></div>
+      <div class="form-group"><label>แนบสลิป (ไม่บังคับ)</label><div id="tpm-slip"></div></div>
       <div class="form-group"><label>หมายเหตุ</label><input id="tpm-note"></div>
     </div>
     <div class="modal-footer"><button class="btn btn-ghost" onclick="closeM('m-tp-pay')">ยกเลิก</button><button class="btn btn-primary" id="tpm-save" onclick="tpConfirmPay()">บันทึกจ่าย</button></div>
@@ -7624,6 +7628,52 @@ function parseAccountingDocText(text){
   const pr=flat.match(/\b(PR[-\s]?\d{3,}[\w-]*)\b/i)?.[1]?.replace(/\s+/g,'')||'';
   const items=parseAccountingLineItems(lines);
   return {invoiceNo,date,taxId,name,subtotal,vat,total,pr,hasVat,items};
+}
+// ===== แนบหลายไฟล์ในช่องเดียว (2026-12-17 · ต่อ 60) · ใบสำคัญจ่าย/รับ (attach_url) + สลิปจ่ายช่าง (slip_url) =====
+// เก็บหลายลิงก์ในช่อง text เดิม คั่นด้วยขึ้นบรรทัดใหม่ · ข้อมูลเก่า (ลิงก์เดียว) ใช้ได้เหมือนเดิม ไม่ต้องรัน SQL
+const mfState={};   // กล่อง → {urls:[ลิงก์ที่อัปแล้ว], files:[{f,src}] ที่รออัป}
+function mfUrls(v){return String(v||'').split(/\s*\n\s*/).map(x=>x.trim()).filter(Boolean);}
+function mfIsPdf(x){return typeof x==='string'?/\.pdf(\?|#|$)/i.test(x):(x.type==='application/pdf'||/\.pdf$/i.test(x.name||''));}
+function mfReset(box,val){(mfState[box]?.files||[]).forEach(x=>x.src&&URL.revokeObjectURL(x.src));mfState[box]={urls:mfUrls(val),files:[]};mfRender(box);}
+function mfAdd(box,list){
+  const st=mfState[box]||(mfState[box]={urls:[],files:[]});const bad=[];
+  [...(list||[])].forEach(f=>{
+    if(!mfIsPdf(f)&&!/^image\//.test(f.type||'')){bad.push(f.name);return;}
+    if(st.files.some(x=>x.f.name===f.name&&x.f.size===f.size&&x.f.lastModified===f.lastModified))return; // เลือกไฟล์เดิมซ้ำ
+    st.files.push({f,src:mfIsPdf(f)?'':URL.createObjectURL(f)});
+  });
+  mfRender(box);if(bad.length)alert('แนบได้เฉพาะรูปหรือ PDF:\n'+bad.join('\n'));
+}
+function mfDel(box,kind,i){const st=mfState[box];if(!st||st.busy)return;if(kind==='u'){if(!confirm('เอาไฟล์แนบนี้ออก? (มีผลเมื่อกดบันทึก)'))return;st.urls.splice(i,1);}else{const x=st.files.splice(i,1)[0];if(x?.src)URL.revokeObjectURL(x.src);}mfRender(box);}
+function mfRender(box){
+  const el=document.getElementById(box);if(!el)return;const st=mfState[box]||(mfState[box]={urls:[],files:[]}),n=st.urls.length+st.files.length;
+  const th=(src,pdf,open,del,tag)=>`<div class="mf-it"><span class="mf-th" onclick="${open}" title="กดดู">${pdf?'<b>PDF</b>':`<img src="${esc(src)}" alt="">`}</span>${tag?'<small>ยังไม่บันทึก</small>':''}<button type="button" class="mf-x" onclick="${del}" title="เอาออก">✕</button></div>`;
+  el.innerHTML=`<div class="mf-list">${st.urls.map((u,i)=>th(u,mfIsPdf(u),`mfView(mfState['${box}'].urls,${i})`,`mfDel('${box}','u',${i})`)).join('')}${st.files.map((x,i)=>th(x.src,!x.src,x.src?`mfView(mfState['${box}'].files.map(y=>y.src).filter(Boolean),${st.files.slice(0,i).filter(y=>y.src).length})`:'',`mfDel('${box}','f',${i})`,1)).join('')}<label class="mf-add">＋ ${n?'เพิ่มอีก':'เลือกรูป / PDF'}<input type="file" accept="image/*,application/pdf" multiple onchange="mfAdd('${box}',this.files)"></label></div><div class="tm" style="font-size:11.5px;margin-top:4px">${n?`แนบแล้ว ${n} ไฟล์ · `:''}เลือกได้หลายรูปพร้อมกัน</div>`;
+}
+// อัปไฟล์ที่รออยู่ทีละไฟล์ → คืนข้อความลิงก์ทั้งหมด · ไฟล์ที่อัปแล้วย้ายไปเป็นลิงก์ทันที (ถ้าไฟล์ถัดไปพลาด กดบันทึกใหม่ไม่อัปซ้ำ)
+async function mfUpload(box,ref,onStep){
+  const st=mfState[box];if(!st)return '';st.busy=true;
+  try{
+    const total=st.files.length;
+    for(let i=1;st.files.length;i++){
+      const x=st.files[0];onStep&&onStep(i,total);
+      let url='';try{url=await uploadAccountingAttachment('purchase',x.f,`${ref}-${Date.now().toString(36)}${i}`);}catch(e){throw new Error(`อัปไฟล์ "${x.f.name}" ไม่สำเร็จ (${e.message}) — ยังไม่ได้บันทึก กดบันทึกใหม่ได้เลย`);}
+      if(!url||st.urls.includes(url))throw new Error(`อัปไฟล์ "${x.f.name}" แล้วไม่ได้ลิงก์กลับมา — ยังไม่ได้บันทึก ลองกดบันทึกใหม่`);
+      st.urls.push(url);st.files.shift();if(x.src)URL.revokeObjectURL(x.src);
+    }
+    return st.urls.join('\n');
+  }finally{st.busy=false;mfRender(box);}
+}
+// ดูไฟล์แนบ: ไฟล์เดียว = เปิดแท็บใหม่เหมือนเดิม · หลายไฟล์ = เปิดดูเรียงกันในหน้าเดียว
+function mfOpen(val){const u=mfUrls(val);if(!u.length)return;if(u.length===1)window.open(u[0],'_blank');else mfView(u,0);}
+function mfView(list,i){
+  document.getElementById('mf-view')?.remove();const n=list.length;if(!n)return;i=(i+n)%n;const u=list[i];
+  const d=document.createElement('div');d.id='mf-view';d.className='mf-view';d.tabIndex=-1;
+  d.innerHTML=`<div class="mf-vb"><span>${i+1} / ${n}</span><span>${/^https?:/i.test(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">เปิดแท็บใหม่</a>`:''}<button type="button" data-a="x" title="ปิด">✕</button></span></div>${mfIsPdf(u)?`<a class="mf-vp" href="${esc(u)}" target="_blank" rel="noopener">📄 เปิดไฟล์ PDF</a>`:`<img src="${esc(u)}" alt="ไฟล์แนบ ${i+1}">`}${n>1?'<button type="button" class="mf-nv l" data-a="p" title="ก่อนหน้า">‹</button><button type="button" class="mf-nv r" data-a="n" title="ถัดไป">›</button>':''}`;
+  const go=a=>a==='x'?d.remove():mfView(list,i+(a==='n'?1:-1));
+  d.onclick=e=>{const a=e.target.dataset?.a;if(a)go(a);else if(e.target===d)go('x');};
+  d.onkeydown=e=>{const a={Escape:'x',ArrowRight:'n',ArrowLeft:'p'}[e.key];if(a){e.stopPropagation();e.preventDefault();go(a);}};
+  document.body.appendChild(d);d.focus();
 }
 async function uploadAccountingAttachment(kind,file,docId){
   if(!file)return '';
@@ -12473,7 +12523,7 @@ function tpTeamPanelHtml(team,tjs,st,paid){
   if(pays.length){
     html+=`<div class="tp-sub" style="padding:14px 16px 6px;">เอกสารจ่ายที่มีงานของเดือนนี้</div>${pays.map(p=>{const its=tpItemsOf(p.id);return `<div class="tp-paid"><div><b>${esc(p.doc_no||p.id)}</b> · โอน ${tpThaiDate(p.paid_at)}${p.transfer_ref?' · อ้างอิง '+esc(p.transfer_ref):''}<div class="tm" style="font-size:12px;">${its.length} งาน · ค่าแรง ฿${money(p.gross)} · หัก ${money(p.wht_amount)}${Number(p.adjust_amount)?` · ปรับ ${money(p.adjust_amount)}${p.adjust_note?' ('+esc(p.adjust_note)+')':''}`:''} · บันทึกโดย ${esc(p.created_by||'-')}</div></div>
       <div class="tp-paid-net mono">฿${money(p.net)}</div>
-      <div class="flex g8" style="flex-wrap:wrap;justify-content:flex-end"><button class="btn btn-ghost btn-sm" onclick="tpPrintVoucher('${esc(p.id)}')">🧾 ใบสำคัญรับเงิน</button><button class="btn btn-ghost btn-sm" onclick="tpPrint50Tawi('${esc(p.id)}')">📄 50 ทวิ</button><button class="btn btn-ghost btn-sm" onclick="tpExportTeamXlsx('${esc(p.id)}')">⬇ Excel</button>${p.slip_url?`<button class="btn btn-ghost btn-sm" onclick="window.open('${esc(p.slip_url)}','_blank')">สลิป</button>`:''}<button class="btn btn-ghost btn-sm" style="color:var(--red)" onclick="tpCancelPayout('${esc(p.id)}')">ยกเลิก</button></div></div>`;}).join('')}`;
+      <div class="flex g8" style="flex-wrap:wrap;justify-content:flex-end"><button class="btn btn-ghost btn-sm" onclick="tpPrintVoucher('${esc(p.id)}')">🧾 ใบสำคัญรับเงิน</button><button class="btn btn-ghost btn-sm" onclick="tpPrint50Tawi('${esc(p.id)}')">📄 50 ทวิ</button><button class="btn btn-ghost btn-sm" onclick="tpExportTeamXlsx('${esc(p.id)}')">⬇ Excel</button>${p.slip_url?`<button class="btn btn-ghost btn-sm" data-u="${esc(p.slip_url)}" onclick="mfOpen(this.dataset.u)">สลิป${mfUrls(p.slip_url).length>1?` (${mfUrls(p.slip_url).length})`:''}</button>`:''}<button class="btn btn-ghost btn-sm" style="color:var(--red)" onclick="tpCancelPayout('${esc(p.id)}')">ยกเลิก</button></div></div>`;}).join('')}`;
   }
   html+='</div>';
   // แถบบันทึกจ่าย (เลือกงานที่รอจ่าย)
@@ -12687,7 +12737,7 @@ function tpOpenPay(team){
   document.getElementById('tpm-date').value=todayISO();
   document.getElementById('tpm-ref').value='';
   document.getElementById('tpm-note').value='';
-  document.getElementById('tpm-slip').value='';
+  mfReset('tpm-slip','');
   openM('m-tp-pay');
 }
 async function tpNextDocNo(paidAt){
@@ -12705,9 +12755,8 @@ async function tpConfirmPay(){
   const pk=d.periodKey,r=tpPeriodRange(pk);
   const btn=document.getElementById('tpm-save');btn.disabled=true;btn.textContent='กำลังบันทึก...';
   try{
-    let slipUrl='';
-    const f=document.getElementById('tpm-slip').files[0];
-    if(f){slipUrl=await uploadAccountingAttachment('purchase',f,'TPAY-'+pk);}
+    const slipUrl=await mfUpload('tpm-slip','TPAY-'+pk,(i,n)=>{btn.textContent=n>1?`กำลังอัปสลิป ${i}/${n}...`:'กำลังอัปสลิป...';});
+    btn.textContent='กำลังบันทึก...';
     const pe=tpPayee(team),paidAt=document.getElementById('tpm-date').value||todayISO();
     for(let attempt=0;attempt<3;attempt++){
       const adv=Math.min(tpAdvAmt(),Math.max(0,d.net)),advNote=adv?`หักเงินเบิกล่วงหน้า ฿${money(adv)}`:'';
@@ -13377,7 +13426,7 @@ function renderVouchers(){
       <td style="font-size:12.5px">${esc(VC_METHOD[r.method]||'-')}${r.bank_ref?`<div class="tm" style="font-size:11px">${esc(r.bank_ref)}</div>`:''}</td>
       <td class="mono" style="text-align:right;font-weight:700;color:${cx?'var(--text3)':K.col}">${r.kind==='pay'?'−':'+'}${money(r.net)}${Number(r.wht_amount)?`<div class="tm" style="font-size:11px;font-weight:400">${r.kind==='pay'?'หัก':'ถูกหัก'} ${money(r.wht_amount)}</div>`:''}</td>
       <td>${cx?'<span class="vc-pill cx">ยกเลิก</span>':`<span class="vc-pill ${r.kind}">${r.kind==='pay'?'จ่าย':'รับ'}</span>`}</td>
-      <td onclick="event.stopPropagation()" style="white-space:nowrap"><button class="btn btn-ghost btn-xs" onclick="vcPrint('${esc(r.id)}')" title="พิมพ์">🖨</button>${r.attach_url?`<button class="btn btn-ghost btn-xs" onclick="window.open('${esc(r.attach_url)}','_blank')" title="ไฟล์แนบ">📎</button>`:''}</td></tr>`;};
+      <td onclick="event.stopPropagation()" style="white-space:nowrap"><button class="btn btn-ghost btn-xs" onclick="vcPrint('${esc(r.id)}')" title="พิมพ์">🖨</button>${r.attach_url?`<button class="btn btn-ghost btn-xs" data-u="${esc(r.attach_url)}" onclick="mfOpen(this.dataset.u)" title="ไฟล์แนบ ${mfUrls(r.attach_url).length} ไฟล์">📎${mfUrls(r.attach_url).length>1?mfUrls(r.attach_url).length:''}</button>`:''}</td></tr>`;};
   c.innerHTML=`<div class="vc-bar">
       <div class="d2-seg">${[['all','ทั้งหมด'],['pay','ใบสำคัญจ่าย'],['receive','ใบสำคัญรับ']].map(([k,l])=>`<button type="button" class="${vc.kind===k?'on':''}" onclick="vc.kind='${k}';renderVouchers()">${l}</button>`).join('')}</div>
       <div class="d2-seg">${TP_COS.map(([k,l])=>`<button type="button" class="${co===k?'on':''}" onclick="vcSetCo('${k}')">${esc(l)}</button>`).join('')}</div>
@@ -13393,14 +13442,14 @@ function vcNew(kind){
   if(!vc.loaded){alert(vc.missing?'ต้องรันไฟล์ console_vouchers.sql ใน Supabase ก่อน':'ยังโหลดข้อมูลไม่เสร็จ ลองอีกครั้ง');return;}
   const co=vcCo();
   vcF={id:'',kind,company_id:co,doc_no:'',doc_date:todayISO(),party_name:'',party_tax_id:'',party_address:'',lines:[{desc:'',cat:'',amount:''}],wht_rate:0,method:'transfer',bank_ref:'',cheque_no:'',cheque_date:'',pr_ref:'',note:'',attach_url:'',signers:{prep:tpSigOf(co,'vc_prep'),appr:tpSigOf(co,'vc_appr')},status:'active'};
-  vcFormRender();openM('m-voucher');
+  mfReset('vc-file','');vcFormRender();openM('m-voucher');
 }
 function vcEdit(id){
   const r=vc.rows.find(x=>x.id===id);if(!r)return;
   vcF=JSON.parse(JSON.stringify(r));
   vcF.lines=(vcF.lines&&vcF.lines.length)?vcF.lines:[{desc:'',cat:'',amount:''}];vcF.signers=vcF.signers||{};vcF.wht_rate=Number(vcF.wht_rate||0);
   ['party_tax_id','party_address','bank_ref','cheque_no','cheque_date','pr_ref','note','attach_url'].forEach(k=>{if(vcF[k]==null)vcF[k]='';});
-  vcFormRender();openM('m-voucher');
+  mfReset('vc-file',vcF.attach_url);vcFormRender();openM('m-voucher');
 }
 function vcParties(){
   const m=new Map();
@@ -13455,11 +13504,11 @@ function vcFormRender(){
     <div class="form-row" id="vc-cheque"><div class="form-group"><label>เลขที่เช็ค</label><input value="${esc(f.cheque_no)}" oninput="vcF.cheque_no=this.value"></div><div class="form-group"><label>ลงวันที่เช็ค</label><input type="date" value="${esc(f.cheque_date)}" onchange="vcF.cheque_date=this.value"></div></div>
     <div class="form-row">
       <div class="form-group"><label>หมายเหตุ</label><input value="${esc(f.note)}" oninput="vcF.note=this.value"></div>
-      <div class="form-group"><label>แนบไฟล์ (สลิป / บิล / รูป)${f.attach_url?` · <a href="${esc(f.attach_url)}" target="_blank">ดูไฟล์เดิม</a>`:''}</label><input id="vc-file" type="file" accept="image/*,application/pdf"></div>
+      <div class="form-group"><label>แนบไฟล์ (สลิป / บิล / รูป)</label><div id="vc-file"></div></div>
     </div>
     <div class="vc-sumbox" id="vc-sum"></div>
     <div class="vc-sigrow">✍ ลายเซ็น · ผู้จัดทำ ${sigSel('prep')} ผู้อนุมัติ ${sigSel('appr')} <span class="tm" style="font-size:11px">รายชื่อเดียวกับเอกสารขาย · จำเป็นค่าตั้งต้นของบริษัท</span></div>`;
-  vcLinesRender();vcCalcUi();
+  vcLinesRender();vcCalcUi();mfRender('vc-file');
   document.getElementById('vc-cancel').style.display=saved&&!cx?'':'none';
   document.getElementById('vc-save').style.display=cx?'none':'';
 }
@@ -13479,8 +13528,8 @@ async function vcSave(){
   if(!f.doc_date){alert('ใส่วันที่');return;}
   const btn=document.getElementById('vc-save');btn.disabled=true;btn.textContent='กำลังบันทึก...';
   try{
-    let attach=f.attach_url||'';const file=document.getElementById('vc-file')?.files?.[0];
-    if(file)attach=await uploadAccountingAttachment('purchase',file,'VC-'+(f.doc_no||Date.now().toString(36)));
+    const attach=await mfUpload('vc-file','VC-'+(f.doc_no||'NEW'),(i,n)=>{btn.textContent=n>1?`กำลังอัปรูป ${i}/${n}...`:'กำลังอัปรูป...';});
+    btn.textContent='กำลังบันทึก...';
     const at=new Date().toISOString(),by=getActorName();
     const data={kind:f.kind,company_id:f.company_id,doc_date:String(f.doc_date).slice(0,10),party_name:String(f.party_name).trim(),party_tax_id:String(f.party_tax_id||'').trim(),party_address:String(f.party_address||'').trim(),
       lines,subtotal:t.sub,wht_rate:t.rate,wht_amount:t.wht,net:t.net,method:f.method,bank_ref:String(f.bank_ref||'').trim(),cheque_no:f.method==='cheque'?String(f.cheque_no||'').trim():'',cheque_date:f.method==='cheque'&&f.cheque_date?f.cheque_date:null,
