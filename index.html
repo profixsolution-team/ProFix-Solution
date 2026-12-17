@@ -3290,9 +3290,9 @@ function techUpdateRowClass(item){return (item?.jobId?taskHasTechUpdate(item):ha
 function statusBadge(item,status){
   const on=item?.jobId?taskHasTechUpdate(item):hasTechUpdate(item);
   // สถานะเร่งด่วน (b-urgent เช่น รอขออนุมัติ/รอช่างส่งงาน) ให้ badge แดงชัดชนะเสมอ แม้มี tech-update — แต่ยังคงจุดแจ้งอัปเดตไว้
+  // 2026-12-17: สีตามสถานะชุดเดียวกับ dropdown (pfStatusColor) ทุกหน้า — เดิมมีอัปเดตจากช่างแล้วป้ายเปลี่ยนสีเป็นสีอัปเดต ทำให้สถานะเดียวกันคนละสี
   const urgent=SB[status]==='b-urgent';
-  const cls=urgent?'b-urgent':(on?`tech-update-status${techUpdateClass(item)}`:(SB[status]||'b-wait'));
-  return `<span class="badge ${cls}">${on?`<span class="tech-update-dot${techUpdateClass(item)}"></span>`:''}${esc(status||'-')}</span>`;
+  return `<span class="${urgent?'badge b-urgent':'pf-chip'}"${urgent?'':` style="--c:${pfStatusColor(status)}"`}>${on?`<span class="tech-update-dot${techUpdateClass(item)}"></span>`:''}${esc(status||'-')}</span>`;
 }
 // ===== ระดับงาน (Level) จากใบ PR/work order =====
 function parseLevelValue(v){const m=String(v||'').match(/(?:level\s*)?\b([1-3])\b/i);return m?m[1]:'';}
@@ -3432,6 +3432,7 @@ function setAppLoading(on,msg='กำลังโหลด...',sub='กำลั
   if(small)small.textContent=sub;
 }
 let legacyBlobFallbackActive=false; // true = เซสชันนี้โหลดจากก้อนสำรองเก่า app_state → ห้ามบันทึกทับข้อมูลจริง
+let saveSeq=0, saveRetryTimer=null; // saveSeq: แก้ระหว่างกำลังบันทึก → ยังถือว่ามีของค้าง (กันรีเฟรชโหลดทับ)
 let saveTimer=null, isHydrated=false, supabaseOnline=false, splitTablesOnline=false, loadedFromSplitTables=false, partsLoaded=false, docsLoaded=false, workOrdersLoaded=false, partsLoadingPromise=null, docsLoadingPromise=null, workOrdersLoadingPromise=null, hasUnsyncedLocalChanges=false, lastSaveErrorAt=0;
 // true เฉพาะเมื่อโหลดข้อมูลจาก server สำเร็จจริงในเซสชันนี้ (ไม่ใช่แค่ isHydrated ซึ่งอาจ true ได้แม้โหลดล้มเหลวทั้งหมด)
 // ใช้กันการ sync master collections (ลูกค้า/ทีม/ราคากลาง ฯลฯ) ทับ DB ด้วยค่า default/ค่าที่ยังไม่ได้โหลดจริง
@@ -4331,7 +4332,10 @@ function buildJobFromTechnicianReport(job, reportRow, imageRows=[]){
   if(admAt&&admAt>techAt){
     ['dateIn','timeIn','dateDone','timeDone','symptom','cause','fix','parts','recommendation','note'].forEach(k=>{if(prevTr[k]!==undefined)data[k]=prevTr[k];});
   }
-  const tr={...(job.technicianReport||{}),...data,images:images.map(im=>im&&!im.category&&!im.documentOnly?{...im,category:'before'}:im),documentImages,reviewStatus:reportRow.review_status||data.reviewStatus||job.technicianReport?.reviewStatus,isDraft:!!reportRow.is_draft,submittedAt:reportRow.submitted_at||data.submittedAt||job.technicianReport?.submittedAt,draftSavedAt:reportRow.draft_saved_at||data.draftSavedAt||job.technicianReport?.draftSavedAt,reportId};
+  // แอดมินตรวจ/ตีกลับ/อนุมัติ หลังช่างส่งครั้งล่าสุด → ผลตรวจของแอดมินชนะ (ตาราง technician_reports เก็บค่าตอนช่างส่ง = "รอตรวจ" ตลอด → เดิมโหลดใหม่ทีไรเด้งกลับ)
+  const keepReview=(Date.parse(prevTr.reviewedAt||'')||0)>techAt&&!!prevTr.reviewStatus;
+  if(keepReview)['reviewStatus','reviewNote','reviewedAt','reviewedBy'].forEach(k=>{if(prevTr[k]!==undefined)data[k]=prevTr[k];});
+  const tr={...(job.technicianReport||{}),...data,images:images.map(im=>im&&!im.category&&!im.documentOnly?{...im,category:'before'}:im),documentImages,reviewStatus:keepReview?prevTr.reviewStatus:(reportRow.review_status||data.reviewStatus||job.technicianReport?.reviewStatus),isDraft:!!reportRow.is_draft,submittedAt:reportRow.submitted_at||data.submittedAt||job.technicianReport?.submittedAt,draftSavedAt:reportRow.draft_saved_at||data.draftSavedAt||job.technicianReport?.draftSavedAt,reportId};
   return {
     ...job,
     dateIn:data.dateIn||job.dateIn,
@@ -4346,7 +4350,7 @@ function buildJobFromTechnicianReport(job, reportRow, imageRows=[]){
     recommendation:data.recommendation||job.recommendation,
     note2:data.note||job.note2,
     techSubmittedAt:reportRow.submitted_at||job.techSubmittedAt,
-    reportReviewStatus:reportRow.review_status||job.reportReviewStatus,
+    reportReviewStatus:keepReview?(job.reportReviewStatus||prevTr.reviewStatus):(reportRow.review_status||job.reportReviewStatus),
     technicianReport:tr
   };
 }
@@ -4985,17 +4989,107 @@ function mergeNewerRemoteTechReport(local,remote){
     technicianReport: remote.technicianReport
   };
 }
-async function preserveNewerRemoteJobReports(rows){
-  // ดึงทีละ 40 งาน (เดิมยิงทีละงานเรียงกัน → งานเปลี่ยน 287 งาน = 287 request ≈ 40 วิ ต่อการบันทึก 1 ครั้ง)
-  const list=rows.filter(row=>row&&row.id);
-  for(let i=0;i<list.length;i+=40){
-    const part=list.slice(i,i+40);
-    const inList=part.map(row=>'"'+String(row.id).replace(/\\/g,'\\\\').replace(/"/g,'\\"')+'"').join(',');
-    const r=await fetch(splitUrl('jobs',`?id=in.(${encodeURIComponent(inList)})&select=id,data`),{headers:sbHeaders()});
-    if(!r.ok)continue;
-    const byId=new Map((await r.json()).map(x=>[x.id,x.data]));
-    part.forEach(row=>{const merged=mergeNewerRemoteTechReport(row,byId.get(row.id));if(merged!==row)Object.assign(row,merged);});
+// ===== บันทึกงาน / งาน Admin แบบ "เฉพาะช่องที่แก้" (2026-12-17) =====
+// เดิมส่งทั้งแถวจากข้อมูลในเครื่อง → เครื่องที่ถือข้อมูลเก่าแก้แค่โน้ต ก็เขียนสถานะเก่าทับสถานะใหม่ที่คนอื่นเพิ่งเปลี่ยน (สถานะเด้งกลับ)
+// ใหม่: เทียบกับค่าที่โหลดมาล่าสุด (splitRowHashes = JSON เต็มของแถว) → ได้เฉพาะช่องที่เครื่องนี้แก้จริง → รวมกับแถวล่าสุดบน server
+// เขียนแบบล็อกด้วย updated_at: มีคนเขียนแทรกระหว่างอ่าน-เขียน → อ่านใหม่แล้วรวมใหม่
+const FIELD_MERGE_TABLES=new Set(['jobs','admin_tasks']);
+const ROW_FILL_KEYS=new Set(['createdAt','assignedAt','isNew','reportReviewStatus','pay']); // ensureMeta เติมให้เองตอนโหลด (ไม่ใช่ผู้ใช้แก้) → server มีค่าแล้วใช้ของ server
+const ROW_TECH_KEYS=new Set(['techUpdateUnread','techUpdateAt','techUpdateType','techUpdateSeenAt','techStartedAt','techStartedBy','techSubmittedAt','reportRounds']); // ช่างส่งใหม่กว่า → ใช้ของช่าง
+const ROW_REPORT_KEYS=new Set(['dateIn','timeIn','dateDone','timeDone','symptom','cause','fix','report','partsUsed','recommendation','note2','techSubmittedAt','reportReviewStatus','technicianReport']); // ในหน่วยความจำมาจาก technician_reports (อาจครบกว่าแถวงาน)
+const LEGACY_PAY=new Set(['unpaid','paid','overdue']);
+function isPlainObj(v){return !!v&&typeof v==='object'&&!Array.isArray(v);}
+function changedKeys(base,cur){
+  const out=[];
+  new Set([...Object.keys(base||{}),...Object.keys(cur||{})]).forEach(k=>{if(JSON.stringify((base||{})[k])!==JSON.stringify((cur||{})[k]))out.push(k);});
+  return out;
+}
+// คืน {payload: แถวที่จะเขียน, dirty: ต่างจาก server ไหม, mine: ช่องที่เครื่องนี้แก้}
+function mergeRowFields(base,local,server){
+  const newer=techReportStamp(server)>techReportStamp(local);
+  const payload={...server},mine=new Set(changedKeys(base,local));
+  [...mine].forEach(k=>{
+    const b=base?base[k]:undefined,l=local[k],sv=server[k];
+    if(ROW_FILL_KEYS.has(k)&&b===undefined&&sv!==undefined){mine.delete(k);return;}
+    if(k==='pay'&&LEGACY_PAY.has(b)&&sv!==b){mine.delete(k);return;}
+    if(newer&&ROW_TECH_KEYS.has(k)){mine.delete(k);return;}
+    if(k==='modifiedAt'){payload[k]=Math.max(Number(l)||0,Number(sv)||0)||l;return;}
+    if(k==='technicianReport'&&isPlainObj(l)&&isPlainObj(sv)){
+      const tr={...sv};
+      changedKeys(isPlainObj(b)?b:{},l).forEach(x=>{
+        if(x==='reviewStatus'&&(!b||b[x]===undefined)&&sv[x]!==undefined)return;
+        if(newer&&(x==='images'||x==='documentImages'||x==='submittedAt'||x==='isDraft'||x==='draftSavedAt'))return;
+        if(l[x]===undefined)delete tr[x];else tr[x]=l[x];
+      });
+      payload[k]=tr;return;
+    }
+    if(l===undefined)delete payload[k];else payload[k]=l;
+  });
+  return {payload,newer,mine,dirty:changedKeys(server,payload).length>0};
+}
+let splitAdoptedRemote=0; // จำนวนแถวที่รับค่าใหม่จาก server ระหว่างบันทึก → วาดหน้าจอใหม่ให้ตรง
+// รับค่าที่คนอื่นแก้เข้ามาในหน่วยความจำ (เฉพาะช่องที่เครื่องนี้ไม่ได้แก้)
+function adoptServerRow(local,base,m){
+  let n=0;
+  new Set([...Object.keys(m.payload),...Object.keys(base||{})]).forEach(k=>{
+    if(m.mine.has(k)&&k!=='modifiedAt')return;
+    if(ROW_REPORT_KEYS.has(k)&&!m.newer&&local[k]!==undefined)return;
+    const v=m.payload[k];
+    if(v===undefined){if(base&&base[k]!==undefined&&local[k]!==undefined){delete local[k];n++;}return;}
+    if(JSON.stringify(local[k])===JSON.stringify(v))return;
+    if(k==='technicianReport'&&isPlainObj(v)&&isPlainObj(local[k]))local[k]={...local[k],...v,images:local[k].images||v.images,documentImages:local[k].documentImages||v.documentImages};
+    else local[k]=v;
+    if(k!=='modifiedAt')n++;
+  });
+  if(n)splitAdoptedRemote++;
+}
+async function fetchServerRows(table,ids){
+  const out=new Map();
+  for(let i=0;i<ids.length;i+=40){
+    const inList=ids.slice(i,i+40).map(id=>'"'+String(id).replace(/\\/g,'\\\\').replace(/"/g,'\\"')+'"').join(',');
+    const r=await fetch(splitUrl(table,`?id=in.(${encodeURIComponent(inList)})&select=id,data,updated_at`),{headers:sbHeaders()});
+    if(!r.ok)throw new Error(await r.text()); // อ่านไม่ได้ = ไม่เขียน (เดิมข้ามแล้วเขียนทับทั้งแถว)
+    (await r.json()).forEach(x=>out.set(x.id,x));
   }
+  return out;
+}
+// เขียน data ทั้งก้อนเฉพาะเมื่อแถวยังเป็นรุ่นที่อ่านมา — คืน false = มีคนเขียนแทรก
+async function patchRowIfUnchanged(table,id,updatedAt,data){
+  const r=await fetch(splitUrl(table,`?id=eq.${encodeURIComponent(id)}${updatedAt?'&updated_at=eq.'+encodeURIComponent(updatedAt):''}&select=id`),{method:'PATCH',headers:sbHeaders({'Prefer':'return=representation'}),body:JSON.stringify({data,updated_at:new Date().toISOString()})});
+  if(!r.ok)throw new Error(table+' '+id+': '+(await r.text()));
+  const rows=await r.json().catch(()=>null);
+  return !Array.isArray(rows)||rows.length>0;
+}
+async function saveChangedRowsMerged(table,rows,mapRow,knownKey,nextHashes){
+  const prev=splitRowHashes[knownKey]||{};
+  const server=await fetchServerRows(table,rows.map(r=>r.id));
+  const fresh=[],failed=[];
+  const saveOne=async row=>{
+    let sv=server.get(row.id);
+    for(let attempt=0;attempt<5;attempt++){
+      if(!sv){fresh.push(row);return;} // แถวใหม่ → เพิ่มทั้งแถว
+      let base=null;try{base=prev[row.id]?JSON.parse(prev[row.id]):null;}catch(e){}
+      const m=mergeRowFields(base,row,sv.data||{});
+      adoptServerRow(row,base,m);
+      const hash=stableJson(row);
+      if(!m.dirty||await patchRowIfUnchanged(table,row.id,sv.updated_at,m.payload)){nextHashes[row.id]=hash;prev[row.id]=hash;return;}
+      sv=(await fetchServerRows(table,[row.id])).get(row.id);
+    }
+    throw new Error('มีคนแก้แถวนี้พร้อมกันหลายครั้ง ลองใหม่');
+  };
+  for(let i=0;i<rows.length;i+=8){
+    await Promise.all(rows.slice(i,i+8).map(row=>saveOne(row).catch(e=>{failed.push(row.id+': '+((e&&e.message)||e));nextHashes[row.id]=prev[row.id];})));
+  }
+  if(fresh.length){
+    fresh.forEach(r=>{nextHashes[r.id]=stableJson(r);});
+    await upsertSplitRows(table,fresh,mapRow);
+  }
+  if(failed.length)throw new Error(table+' บันทึกไม่สำเร็จ '+failed.length+' แถว\n'+failed.slice(0,5).join('\n'));
+}
+function renderAfterAdoptRemote(){
+  if(!splitAdoptedRemote)return;splitAdoptedRemote=0;
+  if(document.querySelector('.modal-overlay.open'))return; // กำลังเปิดหน้าต่างอยู่ → รอบรีเฟรชถัดไปวาดให้
+  try{refreshAfterDataChange();}catch(e){}
 }
 async function syncSplitRows(table,rows,mapRow,knownKey,idOf){
   await upsertSplitRows(table,rows,mapRow);
@@ -5021,10 +5115,11 @@ async function syncSplitRowsChanged(table,rows,mapRow,knownKey,idOf,force=false,
     current.add(id);
     const hash=stableJson(row);
     nextHashes[id]=hash;
-    if(force||prev[id]!==hash)changed.push(row);
+    if((force&&!FIELD_MERGE_TABLES.has(table))||prev[id]!==hash)changed.push(row); // งาน/งาน Admin: บังคับบันทึกก็ส่งเฉพาะที่แก้จริง
   });
-  if(table==='jobs'&&changed.length)await preserveNewerRemoteJobReports(changed);
-  if(changed.length){
+  if(changed.length&&FIELD_MERGE_TABLES.has(table)){
+    await saveChangedRowsMerged(table,changed,mapRow,knownKey,nextHashes);
+  }else if(changed.length){
     changed.forEach(row=>{nextHashes[idOf(row)]=stableJson(row);}); // หลัง preserve อาจถูก merge ข้อมูลช่าง → hash ตามที่ส่งจริง
     await upsertSplitRows(table,changed,mapRow);
   }
@@ -5141,7 +5236,8 @@ async function saveState(){
   updateSystemUpdated();
   hasUnsyncedLocalChanges=true;
   cacheFastState();
-  clearTimeout(saveTimer);
+  clearTimeout(saveTimer);clearTimeout(saveRetryTimer);
+  const seq=++saveSeq;
   saveTimer=setTimeout(async()=>{
     try{
       if(splitTablesOnline||loadedFromSplitTables){
@@ -5152,9 +5248,11 @@ async function saveState(){
         if(!r.ok)throw new Error(await r.text());
         supabaseOnline=true;
       }
-      hasUnsyncedLocalChanges=false;
+      if(seq===saveSeq)hasUnsyncedLocalChanges=false;
       cacheFastState();
+      renderAfterAdoptRemote();
     }catch(e){
+      if(seq===saveSeq)saveRetryTimer=setTimeout(()=>{if(hasUnsyncedLocalChanges&&seq===saveSeq)saveState();},30000); // ลองใหม่เอง (เดิมค้างจนกว่าจะแก้อะไรอีก + หน้าจอไม่รีเฟรช)
       supabaseOnline=false;
       hasUnsyncedLocalChanges=true;
       cacheFastState();
@@ -5173,6 +5271,7 @@ async function saveStateNow(force=false){
   lastDataUpdatedAt=new Date().toISOString();
   updateSystemUpdated();
   hasUnsyncedLocalChanges=true;
+  clearTimeout(saveRetryTimer);const seq=++saveSeq;
   cacheFastState();
   try{
     if(splitTablesOnline||loadedFromSplitTables){
@@ -5183,8 +5282,9 @@ async function saveStateNow(force=false){
       if(!r.ok)throw new Error(await r.text());
       supabaseOnline=true;
     }
-    hasUnsyncedLocalChanges=false;
+    if(seq===saveSeq)hasUnsyncedLocalChanges=false;
     cacheFastState();
+    renderAfterAdoptRemote();
   }catch(e){
     supabaseOnline=false;
     hasUnsyncedLocalChanges=true;
@@ -5551,6 +5651,7 @@ async function setAS(id,s){
   t.status=s;t.isNew=false;
   const after=clonePlain(t);
   renderAdmin();renderDash();saveState();
+  try{await pushTaskStatusToJob(t,s);}catch(e){alert('เปลี่ยนสถานะงาน Admin แล้ว แต่เปลี่ยนในคิวช่างไม่สำเร็จ: '+(e.message||e));}
   await writeAuditLog('update_admin_status','admin_task',id,before,{status:s,isNew:false},after);
 }
 let pdfJsLoading=null;
@@ -6044,6 +6145,7 @@ async function saveAdminTask(openQueueAfter=false){
   await savePendingAdminPdf(data.jobId,taskId);
   closeM('m-admin');renderAdmin();renderDash();fillSelects();saveState();
   await pmAdmApply(data.jobId,data.due,taskId); // กล่องแผน PM ในฟอร์ม: ผูก PR / ย้ายวันนัดในแผน (+ จำรอบที่เลือกไว้ให้ฟอร์มคิวช่างเติมทีม)
+  if(before&&before.status!==data.status){const t=adminTasks.find(x=>x.id===taskId);try{await pushTaskStatusToJob(t,data.status);}catch(e){alert('บันทึกงาน Admin แล้ว แต่เปลี่ยนสถานะในคิวช่างไม่สำเร็จ: '+(e.message||e));}}
   if(data.jobId)pmAutoLinkSoon(); // งาน PM ที่ได้เลข PR แล้ว → ผูกเข้าแผน PM ของสาขานั้นอัตโนมัติ
   await writeAuditLog(action,'admin_task',taskId,before,patchFromDiff(before||{},after||{}),after);
   if(openQueueAfter)setTimeout(()=>openJobFromAdmin(taskId),0);
@@ -6368,9 +6470,11 @@ async function setJS(id,s,opt){if(!guardEdit())return; // opt.stay = เรี�
   j.status=s;if(s!=='รอเปิดงาน')j.isNew=false;
   if(s==='รอจ่าย')j.pay=payStatuses[0]||'รอเก็บเงิน';
   const patch=patchFromDiff(before,j);
-  renderJobs();renderCalendar();renderDash();saveState();
+  syncLinkedTaskStatusLocal(id,s);
+  renderJobs();renderCalendar();renderAdmin();renderDash();saveState();
   try{
     await patchJobAfterAdminReview(id,patch,{statuses:[s],adminTaskNote:`เปลี่ยนสถานะเป็น ${s}`});
+    broadcastDataChanged('jobs');
     await writeAuditLog('update_job_status','job',id,before,patch,clonePlain(j));
   }catch(e){
     alert('อัปเดตสถานะขึ้น Supabase ไม่สำเร็จ: '+e.message);
@@ -6845,6 +6949,7 @@ async function saveJob(){if(!guardEdit())return;
       // Claim/Charge ที่แก้ในคิวช่าง -> งาน Admin คู่กัน (2026-12-01) · เดิมไม่ส่ง → ล้าง/เปลี่ยนในคิวช่างแล้วป้ายยังดึง CLAIM เก่าจากงาน Admin
       if(normBillType(job.billType)!==normBillType(before?.billType||'')&&(t.billType||'')!==(job.billType||''))t.billType=job.billType||'';
     });
+    if(job.status!==(before?.status||''))syncLinkedTaskStatusLocal(job.id,job.status); // เปลี่ยนสถานะในฟอร์ม → งาน Admin ตรงกัน
   }else{
     const isAuto=!(data.ref&&data.ref!=='N/A');
     let id=isAuto?nextAutoId('PR',jobs):data.ref;
@@ -10926,10 +11031,11 @@ async function saveSalesInvoice(){if(!guardEdit())return;
       try{await syncBillingInvoicesForTaxInvoices([id]);}catch(e){console.warn('ซิงก์ใบแจ้งหนี้จากใบกำกับภาษีไม่สำเร็จ',e);alert('บันทึกใบกำกับภาษีแล้ว แต่อัปเดตใบแจ้งหนี้ที่อ้างถึงไม่สำเร็จ: '+((e&&e.message)||e));}
     }
     // ออกใบเสนอราคา/BOQ ใหม่ → สถานะงาน (คิวช่าง/รายงาน) + งาน Admin = "ออกใบเสนอราคาแล้ว"
-    if(docType==='tax_invoice'&&isNewDoc){try{await markJobsQuoted(jobList,statusAfterTaxInvoice);}catch(e){console.warn('อัปเดตสถานะรอวางบิลไม่สำเร็จ',e);}}
+    if(docType==='tax_invoice'&&isNewDoc){try{await markJobsQuoted(jobList,statusAfterTaxInvoice,'ออกใบกำกับภาษี '+(inv.sales_invoice_no||''));}catch(e){console.warn('อัปเดตสถานะรอวางบิลไม่สำเร็จ',e);}}
     // ใบแจ้งหนี้/ใบวางบิล (ใหม่ หรือเพิ่ม PR ภายหลัง) → งานที่ยังรอวางบิล/ใบกำกับ = "รอจ่ายช่าง"
-    if(docType==='invoice'){try{await markJobsQuoted(jobList,statusAfterBilling);}catch(e){console.warn('อัปเดตสถานะรอจ่ายช่างไม่สำเร็จ',e);}}
-    if(docType==='quotation'&&isNewDoc){try{await markJobsQuoted(jobList);}catch(e){console.warn('อัปเดตสถานะออกใบเสนอราคาไม่สำเร็จ',e);}}
+    if(docType==='invoice'){const _had=_prevInv?salesInvoiceJobs(_prevInv):[],_add=jobList.filter(pr=>!_had.some(x=>sameJob(x,pr))); // เฉพาะ PR ที่เพิ่งเข้าเอกสาร — เปิดใบเดิมมาแก้ไม่เปลี่ยนสถานะงานซ้ำ
+      try{await markJobsQuoted(_add,statusAfterBilling,'ออกใบแจ้งหนี้ '+(inv.sales_invoice_no||''));}catch(e){console.warn('อัปเดตสถานะรอจ่ายช่างไม่สำเร็จ',e);}}
+    if(docType==='quotation'&&isNewDoc){try{await markJobsQuoted(jobList,statusAfterQuotation,'ออกใบเสนอราคา '+(inv.sales_invoice_no||''));}catch(e){console.warn('อัปเดตสถานะออกใบเสนอราคาไม่สำเร็จ',e);}}
     if(docType==='quotation'){try{await syncSummaryTaxInvoicesForQuotation(id,subtotal,jobList);}catch(e){console.warn('ซิงก์ใบกำกับจากใบเสนอราคาไม่สำเร็จ',e);}}
     let jobTouched=false;
     for(const pr of jobList){
@@ -10969,12 +11075,13 @@ async function saveSalesInvoice(){if(!guardEdit())return;
 // ใช้จากหน้าบิลขาย/แท็บเอกสาร: แท็บเอกสารปิดตัวเองหลังบันทึก (60 ms) เร็วกว่า saveState (หน่วง 250 ms) → เดิมสถานะ/ช่องบัญชีของงานไม่เคยถูกบันทึก
 // และไม่อัปโหลดทั้งแถวจากข้อมูลในแท็บ (ที่อาจเก่ากว่า) — แตะเฉพาะช่องที่ระบุ
 async function patchRowFieldsOnServer(table,id,fields){
-  const rows=await sbFetchJson(table,`?select=id,data&id=eq.${encodeURIComponent(id)}&limit=1`);
-  const row=rows&&rows[0];if(!row)throw new Error('ไม่พบ '+id+' บน server');
-  const merged={...(row.data||{}),...fields};
-  const r=await fetch(splitUrl(table,`?id=eq.${encodeURIComponent(id)}`),{method:'PATCH',headers:sbHeaders({'Prefer':'return=minimal'}),body:JSON.stringify({data:merged,updated_at:new Date().toISOString()})});
-  if(!r.ok)throw new Error(await r.text());
-  return merged;
+  for(let attempt=0;attempt<5;attempt++){
+    const rows=await sbFetchJson(table,`?select=id,data,updated_at&id=eq.${encodeURIComponent(id)}&limit=1`);
+    const row=rows&&rows[0];if(!row)throw new Error('ไม่พบ '+id+' บน server');
+    const merged={...(row.data||{}),...fields};
+    if(await patchRowIfUnchanged(table,id,row.updated_at,merged))return merged;
+  }
+  throw new Error(id+' มีคนแก้พร้อมกัน ลองใหม่อีกครั้ง');
 }
 // ใส่ค่าที่บันทึกแล้วลงหน่วยความจำ + ปรับฐาน hash (ถ้าแถวนั้นไม่มีการแก้ค้าง) → saveState จะไม่อัปโหลดทั้งแถวซ้ำ
 function applyServerFieldsLocally(list,hashKey,id,fields){
@@ -10983,6 +11090,27 @@ function applyServerFieldsLocally(list,hashKey,id,fields){
   const wasBase=base[id]!==undefined&&base[id]===stableJson(x);
   Object.assign(x,fields);
   if(wasBase)base[id]=stableJson(x);
+  else if(base[id]!==undefined){try{base[id]=stableJson({...JSON.parse(base[id]),...fields});}catch(e){}} // แถวมีการแก้ค้าง: ช่องเหล่านี้อยู่บน server แล้ว ไม่ต้องส่งซ้ำทีหลัง
+}
+// งาน Admin ที่ผูก PR นี้ในเครื่องนี้ → สถานะตรงกับงานทันที (server เปลี่ยนให้แล้วโดย RPC)
+function syncLinkedTaskStatusLocal(jobId,status,onServer=false){
+  liveAdminTasks().forEach(t=>{
+    if(!sameJob(t.jobId,jobId)||t.status===status)return;
+    if(onServer)applyServerFieldsLocally(adminTasks,'adminTasks',t.id,{status});else{t.status=status;t.isNew=false;}
+  });
+}
+// เปลี่ยนสถานะใน Admin Tracker → งานในคิวช่าง/รายงาน/จ่ายช่าง ตามด้วย (เดิมเปลี่ยนเฉพาะงาน Admin → สองหน้าไม่ตรงกัน)
+// สถานะที่มีเฉพาะฝั่ง Admin (เช่น กำลังทำ / รอลูกค้า / วางบิลแล้วรอยอดเข้า) ไม่ส่งไปคิวช่าง
+async function pushTaskStatusToJob(t,status){
+  const j=t&&t.jobId?liveJobs().find(x=>sameJob(x.id,t.jobId)):null;
+  if(!j||!J_ST.includes(status)||j.status===status)return false;
+  if(isJobAfterSubmit(status)&&!isJobAfterSubmit(j.status)&&!confirm(`งาน ${j.id} ในคิวช่างยังเป็น "${j.status||'-'}" (ช่างยังไม่ส่งงาน)\n\nตกลง = เปลี่ยนงานในคิวช่างเป็น "${status}" ด้วย\nยกเลิก = เปลี่ยนเฉพาะงาน Admin`))return false;
+  const before=clonePlain(j),fields={status};if(status==='รอจ่าย')fields.pay=payStatuses[0]||'รอเก็บเงิน';
+  await patchJobFieldsOnServer(j.id,fields);
+  writeAuditLog('update_job_status','job',j.id,before,fields,clonePlain(j),{reason:'เปลี่ยนจาก Admin Tracker '+t.id});
+  broadcastDataChanged('jobs');
+  try{renderJobs();renderCalendar();renderAdmin();renderDash();}catch(e){}
+  return true;
 }
 async function patchJobFieldsOnServer(jobId,fields){
   await patchRowFieldsOnServer('jobs',jobId,fields);
@@ -11061,7 +11189,7 @@ function statusAfterBilling(j){
 }
 // ลำดับขั้นของงาน Admin — ไม่ถอยหลัง (เช่น งาน Admin ที่ "รอวางบิล" แล้ว จะไม่ถูกเปลี่ยนกลับเป็น "รอออกใบกำกับภาษี")
 const TASK_BILLING_RANK={'รอออกใบกำกับภาษี':1,'รอวางบิล':2,'รอจ่ายช่าง':3};
-async function markJobsQuoted(jobList,decide=statusAfterQuotation){
+async function markJobsQuoted(jobList,decide=statusAfterQuotation,reason=''){
   ['รออนุมัติอะไหล่','รอออกใบกำกับภาษี','รอวางบิล','รอจ่ายช่าง'].forEach(s=>{ensureJobStatus(s);ensureAdminStatus(s);});
   for(const pr of (jobList||[])){
     const j=jobs.find(x=>sameJob(x.id,pr)&&!isDeletedRecord(x));
@@ -11072,7 +11200,7 @@ async function markJobsQuoted(jobList,decide=statusAfterQuotation){
     const fields={status:next};
     if(next==='รออนุมัติอะไหล่')fields.reportReviewStatus='รออนุมัติอะไหล่';
     try{await patchJobFieldsOnServer(j.id,fields);}catch(e){console.warn('บันทึกสถานะงานไม่สำเร็จ',j.id,e);continue;}
-    writeAuditLog('job_status_after_sales_doc','job',j.id,before,fields,clonePlain(j));
+    writeAuditLog('job_status_after_sales_doc','job',j.id,before,fields,clonePlain(j),{reason});
     // งาน Admin ที่ผูกกับ PR นี้ — อ่านจาก server (แท็บเอกสารไม่ได้โหลดงาน Admin) แล้วแก้เฉพาะสถานะ
     let rows=[];
     try{rows=await sbFetchJson('admin_tasks',`?select=id,data&data->>jobId=eq.${encodeURIComponent(j.id)}`);}catch(e){console.warn('อ่านงาน Admin ไม่สำเร็จ',e);}
@@ -12520,7 +12648,7 @@ async function tpConfirmPay(){
         delete tpState.adjust[team];delete tpState.adjustNote[team];d.picked.forEach(j=>tpState.sel.delete(tpKey(j.id)));
         closeM('m-tp-pay');
         await ensureTechPayLoaded(true);
-        let closedN=0;try{closedN=await tpCloseJobsPaid(d.picked.map(j=>j.id));}catch(e){console.warn('ปิดงานหลังจ่ายช่างไม่สำเร็จ',e);}
+        let closedN=0;try{closedN=await tpCloseJobsPaid(d.picked.map(j=>j.id),`บันทึกจ่ายช่าง ${docNo} (${team})`);}catch(e){console.warn('ปิดงานหลังจ่ายช่างไม่สำเร็จ',e);}
         renderTP();broadcastDataChanged('techpay');
         setTimeout(()=>{if(confirm(`บันทึกจ่าย ${team} แล้ว (${docNo})${closedN?`\nเปลี่ยนสถานะเป็น "ปิดงาน" แล้ว ${closedN} งาน`:''}\n\nพิมพ์ใบสำคัญรับเงินเลยไหม?`))tpPrintVoucher(id);},50);
         return;
@@ -12545,7 +12673,7 @@ async function tpCancelPayout(id){
     if(!r.ok)throw new Error(await r.text());
     writeAuditLog('tech_payout_cancel','tech_payout',id,p,{status:'cancelled',cancel_reason:reason},{...p,status:'cancelled'});
     await ensureTechPayLoaded(true);
-    try{await tpReopenJobsUnpaid(its);}catch(e){console.warn('คืนสถานะงานหลังยกเลิกจ่ายไม่สำเร็จ',e);}
+    try{await tpReopenJobsUnpaid(its,`ยกเลิกจ่ายช่าง ${p.doc_no||id}${reason?` · ${reason}`:''}`);}catch(e){console.warn('คืนสถานะงานหลังยกเลิกจ่ายไม่สำเร็จ',e);}
     renderTP();broadcastDataChanged('techpay');
   }catch(e){alert('ยกเลิกไม่สำเร็จ: '+e.message);}
 }
@@ -12589,34 +12717,34 @@ const TP_CLOSED_ST=new Set(['ปิดงาน','ปิดงานสำรว
 const TP_CLOSE_FROM=new Set([...TP_DONE_STATUSES,'เสร็จงาน','รอจ่าย','ออกใบเสนอราคาแล้ว'].filter(s=>!TP_CLOSED_ST.has(s)));
 // 2026-11-24: ปิดได้ทุกสถานะหลังช่างส่งงาน รวมชื่อสถานะที่ตั้งเพิ่มเอง (เช่น "วางบิลแล้วรอยอดเข้า" / "ใบกำกับ…") — เดิมเฉพาะรายชื่อตายตัว งานเหล่านี้เลยไม่ปิด
 function tpCloseable(st){st=String(st||'').trim();return !TP_CLOSED_ST.has(st)&&(TP_CLOSE_FROM.has(st)||isJobAfterSubmit(st));}
-async function tpSetJobStatusAll(j,status,action){
+async function tpSetJobStatusAll(j,status,action,reason=''){
   ensureJobStatus(status);ensureAdminStatus(status);
   const before=clonePlain(j),fields={status};
   await patchJobFieldsOnServer(j.id,fields);
-  writeAuditLog(action,'job',j.id,before,fields,clonePlain(j));
+  writeAuditLog(action,'job',j.id,before,fields,clonePlain(j),{reason});
   let rows=[];
   try{rows=await sbFetchJson('admin_tasks',`?select=id,data&data->>jobId=eq.${encodeURIComponent(j.id)}`);}catch(e){console.warn('อ่านงาน Admin ไม่สำเร็จ',e);}
   for(const t of rows||[]){const d=t.data||{};if(d.deletedAt||d.deleted_at||d.status===status||(status==='ปิดงาน'&&(TP_CLOSED_ST.has(d.status)||d.status==='Job Done')))continue; // จ่ายช่างแล้ว → ปิดงาน Admin ทุกสถานะ (รวม "วางบิลแล้วรอยอดเข้า")
     try{await patchTaskFieldsOnServer(t.id,{status});}catch(e){console.warn('อัปเดตสถานะงาน Admin ไม่สำเร็จ',t.id,e);}}
 }
-async function tpCloseJobsPaid(ids){
+async function tpCloseJobsPaid(ids,reasonOf){ // reasonOf: ข้อความ หรือ (id)=>ข้อความ
   let n=0;
   for(const id of ids||[]){
     const j=jobs.find(x=>sameJob(x.id,id)&&!isDeletedRecord(x));
     if(!j||!tpCloseable(j.status))continue;
-    try{await tpSetJobStatusAll(j,'ปิดงาน','job_close_after_tech_pay');n++;}catch(e){console.warn('ปิดงานไม่สำเร็จ',j.id,e);}
+    try{await tpSetJobStatusAll(j,'ปิดงาน','job_close_after_tech_pay',typeof reasonOf==='function'?reasonOf(id):(reasonOf||''));n++;}catch(e){console.warn('ปิดงานไม่สำเร็จ',j.id,e);}
   }
   if(n){try{renderJobs();renderAdmin();renderReports();renderDash();}catch(e){}broadcastDataChanged('jobs');}
   return n;
 }
-async function tpReopenJobsUnpaid(items){
+async function tpReopenJobsUnpaid(items,reason=''){
   const paid=tpPaidJobKeys();let n=0;
   for(const it of items||[]){
     const prev=String(it.job_status||'');
     if(!prev||TP_CLOSED_ST.has(prev)||paid.has(tpKey(it.job_id)))continue; // ปิดไว้ก่อนจ่ายอยู่แล้ว / ยังอยู่ในเอกสารจ่ายอื่น → ไม่แตะ
     const j=jobs.find(x=>sameJob(x.id,it.job_id)&&!isDeletedRecord(x));
     if(!j||j.status!=='ปิดงาน')continue;
-    try{await tpSetJobStatusAll(j,prev,'job_reopen_after_tech_pay_cancel');n++;}catch(e){console.warn('คืนสถานะงานไม่สำเร็จ',j.id,e);}
+    try{await tpSetJobStatusAll(j,prev,'job_reopen_after_tech_pay_cancel',reason);n++;}catch(e){console.warn('คืนสถานะงานไม่สำเร็จ',j.id,e);}
   }
   if(n){try{renderJobs();renderAdmin();renderReports();renderDash();}catch(e){}broadcastDataChanged('jobs');}
   return n;
@@ -12891,7 +13019,8 @@ async function tpCloseBackfill(btn){
   if(list.length>25)lines.push(`… และอีก ${list.length-25} งาน`);
   if(!confirm(`ปิดงานที่จ่ายช่างแล้ว ${list.length} งาน?\n\n${lines.join('\n')}\n\nสถานะจะเปลี่ยนเป็น "ปิดงาน" ทั้งในคิวช่างและงาน Admin`))return;
   if(btn){btn.disabled=true;btn.textContent='กำลังปิดงาน...';}
-  const n=await tpCloseJobsPaid(list.map(x=>x.j.id));
+  const _doc=new Map(list.map(({j,p})=>[tpKey(j.id),p.doc_no||'']));
+  const n=await tpCloseJobsPaid(list.map(x=>x.j.id),id=>`กดปุ่ม "ปิดงานที่จ่ายช่างแล้ว" · ${_doc.get(tpKey(id))||'จ่ายแล้ว'}`);
   renderTP();
   setTimeout(()=>alert(`ปิดงานแล้ว ${n} งาน${n<list.length?` (ไม่สำเร็จ ${list.length-n} งาน — ลองกดใหม่)`:''}`),30);
 }
@@ -14238,6 +14367,7 @@ function saveQuoteDoc(printAfter=false){
 // MODAL
 function openM(id){document.getElementById(id).classList.add('open');}
 function closeM(id){document.getElementById(id).classList.remove('open');if(id==='m-job')pendingJobFromAdminId=null;
+  if(remoteRefreshTimer&&incrReadyState===true&&Date.now()-lastRemoteRefreshAt>REMOTE_REFRESH_FAST_MS)setTimeout(refreshRemoteIfIdle,1200); // เปิดหน้าต่างค้างไว้นาน (ช่วงนั้นไม่รีเฟรช) → ปิดแล้วตามข้อมูลล่าสุดทันที
   // โหมดเอกสารเต็มหน้า: ปิดฟอร์มเอกสาร = ปิดแท็บ
   if(id==='m-sales'&&salesDocKioskMode){setTimeout(()=>{try{window.close();}catch(e){}},60);}
 }
@@ -14980,7 +15110,18 @@ function delSupplier(i){if(confirm('ลบซัพพลายเออร์�
 // ============================================================
 let rptFilter='ทั้งหมด', rptSearch='', rptDateFilter='', rptMonthFilter='', rptReviewFilter='ทั้งหมด';
 const REPORT_REVIEW_STATUSES=['ยังไม่ส่ง','รอตรวจ','รออนุมัติอะไหล่','รอช่างเข้าซ่อม','ตรวจแล้ว','ต้องแก้ไข'];
+// สถานะตรวจรายงาน = ตามสถานะงานเสมอ (2026-12-17) — เดิมอ่านค่าที่เก็บแยกไว้ ซึ่งไม่เปลี่ยนตามเมื่อแก้สถานะจากหน้าอื่น
+function reviewStatusOfJobStatus(st){
+  st=String(st||'').trim();
+  if(st==='ต้องแก้ไข')return 'ต้องแก้ไข';
+  if(st==='รอขออนุมัติ'||st==='รอส่งขออนุมัติ'||st==='รออนุมัติอะไหล่')return 'รออนุมัติอะไหล่';
+  if(st==='รอช่างเข้าซ่อม')return 'รอช่างเข้าซ่อม';
+  if(st==='ช่างส่งงานแล้ว')return 'รอตรวจ';
+  if(st!=='ยกเลิก'&&isJobAfterSubmit(st))return 'ตรวจแล้ว';
+  return '';
+}
 function reportReviewStatus(j){
+  const bySt=reviewStatusOfJobStatus(j.status);if(bySt)return bySt;
   if(j.reportReviewStatus)return j.reportReviewStatus;
   if(j.technicianReport?.reviewStatus)return j.technicianReport.reviewStatus;
   if(j.status==='รออนุมัติอะไหล่'||j.status==='รอขออนุมัติ'||j.technicianReport?.needQuote)return 'รออนุมัติอะไหล่';
@@ -15843,7 +15984,8 @@ async function saveReport(){
   renderDash();
   saveState();
   try{
-    await patchJobAfterAdminReview(j.id,reportReviewPatch(j),{statuses:[j.status].filter(Boolean),adminTaskNote:j.reviewNote||'บันทึกการตรวจรายงาน'});
+    const patch=reportReviewPatch(j);delete patch.status;delete patch.reportReviewStatus; // แก้เนื้อหารายงานไม่ใช่การเปลี่ยนสถานะ — ไม่ส่งสถานะที่อาจเก่าไปทับ
+    await patchJobAfterAdminReview(j.id,patch,{adminTaskNote:j.reviewNote||'บันทึกการตรวจรายงาน'});
   }catch(e){
     alert('บันทึกรายงานขึ้น Supabase ไม่สำเร็จ: '+e.message);
   }
@@ -16527,6 +16669,7 @@ async function runDailyBackupIfNeeded(){
 function clearRptFilter(){rptSearch='';rptDateFilter='';rptMonthFilter='';rptFilter='ทั้งหมด';rptReviewFilter='ทั้งหมด';renderReports();saveUIState();}
 let remoteRefreshTimer=null, remoteRefreshRunning=false;
 const REMOTE_AUTO_REFRESH_ENABLED=true;
+const REMOTE_REFRESH_FAST_MS=45*1000; // ใช้เมื่อโหมดดึงเฉพาะที่เปลี่ยนพร้อม (incrSyncReady) — เบามาก จึงถี่ขึ้นให้สถานะจากเครื่องอื่นขึ้นเร็ว
 const REMOTE_REFRESH_INTERVAL_MS=150*1000; // poll เบา ๆ ทุก ~2.5 นาที (ความสดหลักมาจาก BroadcastChannel ทันที + refresh ตอนสลับแท็บ)
 const REMOTE_FOCUS_REFRESH_MIN_MS=15*1000;
 const REMOTE_ACCOUNTING_REFRESH_MIN_MS=3*60*1000; // reload บัญชี/เอกสาร (ตัวหนัก) ในรอบ poll อย่างมากทุก 3 นาที กันหน่วงตอนเปิดหน้าเอกสารค้าง
@@ -16581,7 +16724,7 @@ async function docTabRefreshJobs(force){
     try{
       const rows=await sbFetchAll('jobs',`?select=id,data,updated_at&updated_at=gt.${encodeURIComponent(docJobsSince)}&order=updated_at.asc`);
       if(!rows.length)return;
-      rows.forEach(r=>{const d=r&&r.data;if(!d||!d.id)return;const i=jobs.findIndex(j=>j.id===d.id);if(i>=0)jobs[i]=d;else jobs.push(d);if(r.updated_at&&r.updated_at>docJobsSince)docJobsSince=r.updated_at;});
+      rows.forEach(r=>{const d=r&&r.data;if(!d||!d.id)return;const i=jobs.findIndex(j=>j.id===d.id);if(i>=0)jobs[i]=d;else jobs.push(d);if(splitRowHashes.jobs)splitRowHashes.jobs[d.id]=stableJson(d);if(r.updated_at&&r.updated_at>docJobsSince)docJobsSince=r.updated_at;});
       const inp=document.getElementById('sale-job-input'),pk=document.getElementById('sale-job-picker');
       if(inp&&pk&&pk.style.display!=='none')renderSalesJobPicker(inp.value||'');
     }catch(e){console.warn('doc tab job refresh',e);}
@@ -16655,7 +16798,7 @@ function startRemoteRefresh(){
   // ยังรับสัญญาณข้ามแท็บ (BroadcastChannel) ตามปกติ
   if(isDocModeLight())return;
   if(remoteRefreshTimer)return;
-  remoteRefreshTimer=setInterval(refreshRemoteIfIdle,REMOTE_REFRESH_INTERVAL_MS);
+  remoteRefreshTimer=setInterval(()=>{if(document.visibilityState==='hidden'&&Date.now()-lastRemoteRefreshAt<REMOTE_REFRESH_INTERVAL_MS-1000)return;if(incrReadyState===true||Date.now()-lastRemoteRefreshAt>=REMOTE_REFRESH_INTERVAL_MS-1000)refreshRemoteIfIdle();},REMOTE_REFRESH_FAST_MS);
   window.addEventListener('focus',()=>setTimeout(refreshRemoteIfIdle,400));
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(refreshRemoteIfIdle,400);});
 }
@@ -16971,7 +17114,12 @@ function dwMenu(e){e.stopPropagation();document.getElementById('dw-menu')?.class
 var JOB_HIST_ACT={create_job:['สร้างงานในคิวช่าง','#94a3b8'],create_admin_task:['สร้างงาน Admin','#94a3b8'],update_job:['แก้ไขงาน','#94a3b8'],update_admin_task:['แก้ไขงาน Admin','#94a3b8'],update_admin_status:['เปลี่ยนสถานะงาน Admin','#64748b'],
   update_job_status:['เปลี่ยนสถานะ','#64748b'],reschedule_job:['เลื่อนนัด','#d97706'],renumber_job:['เปลี่ยนเลขงาน','#64748b'],soft_delete_job:['ลบงาน','#dc2626'],edit_admin_note:['แก้โน้ตแอดมิน','#7c3aed'],update_report_review:['แก้รายงาน','#94a3b8'],
   approve_report:['ผ่านรายงาน','#16a34a'],return_report_for_fix:['ตีกลับให้แก้','#dc2626'],approve_parts_repair:['อนุมัติอะไหล่','#d97706'],close_survey_job:['ปิดงานสำรวจ','#334155'],
-  job_status_from_sales:['สถานะจากเอกสารขาย','#64748b'],job_status_after_sales_doc:['สถานะจากเอกสารขาย','#64748b'],
+  job_status_from_sales:['เปลี่ยนสถานะ (หน้าเอกสารขาย / PM)','#64748b'],job_status_after_sales_doc:['เปลี่ยนสถานะหลังออกเอกสารขาย','#64748b',1],
+  job_close_after_tech_pay:['ปิดงานหลังจ่ายเงินช่าง','#334155',1],job_reopen_after_tech_pay_cancel:['คืนสถานะเดิม เพราะยกเลิกการจ่ายช่าง','#d97706',1],
+  job_claim_close:['ปิดงานเคลม','#334155'],job_claim_undo:['ยกเลิกปิดงานเคลม','#d97706'],update_job_finance:['แก้ข้อมูลการเงิน','#94a3b8'],edit_finance_note:['แก้โน้ตการเงิน','#94a3b8'],update_job_pay:['เปลี่ยนสถานะเก็บเงิน','#94a3b8'],
+  update_job_sales_invoice:['ผูกเอกสารขายกับงาน','#94a3b8'],update_job_branch_from_doc:['เปลี่ยนชื่อสาขาจากเอกสาร','#94a3b8'],match_finance_from_sales:['ดึงยอดเงินจากเอกสารขาย','#94a3b8'],finance_use_docs:['ใช้ยอดเงินตามเอกสาร','#94a3b8'],finance_keep_legacy:['ใช้ยอดเงินเดิม','#94a3b8'],
+  sales_pm_pull:['ดึงเครื่องจากงาน PM เข้า BOQ','#94a3b8'],admin_add_report_images:['เพิ่มรูปรายงาน','#94a3b8'],admin_delete_report_image:['ลบรูปรายงาน','#dc2626'],job_photo_slots_toggle:['ตั้งค่ารูปแยกช่อง','#94a3b8'],job_pm_old_form_toggle:['ตั้งค่าฟอร์ม PM','#94a3b8'],
+  restore_job_from_event:['กู้งาน','#d97706'],restore_report_from_event:['กู้รายงาน','#d97706'],restore_job_from_soft_delete:['กู้งานที่ลบ','#d97706'],soft_delete_admin_task:['ลบงาน Admin','#dc2626'],
   line_review_approve:['ผ่านรายงาน','#16a34a'],line_review_reject:['ตีกลับให้แก้','#dc2626'],line_review_approve_parts:['อนุมัติอะไหล่','#d97706'],line_review_deny_parts:['ไม่อนุมัติซ่อมต่อ','#334155'],
   admin_arrange_slot_photos:['เรียงรูปแยกช่อง','#175FFF'],line_notify_job:['แจ้ง LINE','#06c755'],line_admin_patch_job:['เลื่อนนัด/ย้ายทีม','#d97706'],line_admin_note:['บันทึกโน้ต','#7c3aed'],tech_start:['เริ่มงาน','#175FFF'],tech_submit:['ส่งรายงาน','#16a34a']};
 function reviewedByPill(j){const tr=j&&j.technicianReport||{};if(!tr.reviewedBy||!tr.reviewedAt)return '';const line=/^LINE:/.test(tr.reviewedBy),who=String(tr.reviewedBy).replace(/^LINE:\s*/,'');
@@ -16982,12 +17130,12 @@ async function jobHistoryLoad(id){
   const j=jobs.find(x=>x.id===id)||{};
   const taskIds=liveAdminTasks().filter(t=>sameJob(t.jobId,id)).map(t=>t.id);
   const ids=[id,...taskIds].map(x=>'"'+String(x).replace(/"/g,'')+'"').join(',');
-  const sel='actor_name,device_id,action,created_at,bs:before_data->>status,ps:patch_data->>status,pn:patch_data->>reviewNote,pd:patch_data->>date,bd:before_data->>date,pt:patch_data->>team,bt:before_data->>team,lt:patch_data->>lineText';
+  const sel='actor_name,device_id,action,created_at,bs:before_data->>status,ps:patch_data->>status,pn:patch_data->>reviewNote,pd:patch_data->>date,bd:before_data->>date,pt:patch_data->>team,bt:before_data->>team,lt:patch_data->>lineText,rs:meta->>reason';
   let rows=[],err='';
   try{const r=await fetch(splitUrl('admin_audit_logs',`?target_id=in.(${encodeURIComponent(ids)})&select=${sel}&order=created_at.desc&limit=80`),{headers:sbHeaders()});if(!r.ok)throw new Error(await r.text());rows=await r.json();}
   catch(e){err='ดูประวัติไม่ได้ (สิทธิ์ไม่พอ หรือเชื่อมต่อไม่ได้)';}
   if(currentDetailJobId!==id)return;
-  const ev=(rows||[]).map(r=>({at:r.created_at,who:String(r.actor_name||'').replace(/^LINE:\s*/,''),src:/^LINE:/.test(r.actor_name||'')||r.device_id==='line'?'line':'web',act:r.action,from:r.ps?(r.bs||''):'',to:r.ps||'',note:r.pn||'',date:r.pd||'',odate:r.bd||'',team:r.pt||'',oteam:r.bt||'',lt:r.lt||''}));
+  const ev=(rows||[]).map(r=>({at:r.created_at,who:String(r.actor_name||'').replace(/^LINE:\s*/,''),src:/^LINE:/.test(r.actor_name||'')||r.device_id==='line'?'line':'web',act:r.action,from:r.ps?(r.bs||''):'',to:r.ps||'',note:r.pn||'',date:r.pd||'',odate:r.bd||'',team:r.pt||'',oteam:r.bt||'',lt:r.lt||'',rs:r.rs||''}));
   if(j.techStartedAt)ev.push({at:j.techStartedAt,who:j.techStartedBy||'ช่าง',src:'line',act:'tech_start'});
   const tw=j.techStartedBy||j.team||'ช่าง';
   (j.reportRounds||[]).forEach(rd=>{const at=rd&&(rd.submittedAt||rd.at);if(at)ev.push({at,who:tw,src:'tech',act:'tech_submit'});});
@@ -16995,8 +17143,8 @@ async function jobHistoryLoad(id){
   ev.sort((a,b)=>String(b.at).localeCompare(String(a.at)));
   const badge=s=>s==='line'?'<b style="background:#06c755;color:#fff;border-radius:4px;padding:0 5px;font-size:10px;margin-left:4px">LINE</b>':s==='tech'?'<b style="background:#fff3e0;color:#b45309;border-radius:4px;padding:0 5px;font-size:10px;margin-left:4px">ช่าง</b>':'<b style="background:var(--surface3);color:var(--text2);border-radius:4px;padding:0 5px;font-size:10px;margin-left:4px">console</b>';
   box.innerHTML=(err?`<div class="tm" style="margin-bottom:8px">${esc(err)}</div>`:'')+(ev.length?ev.map(e=>{const a=JOB_HIST_ACT[e.act]||[e.act,'#94a3b8'];
-    const det=[e.to&&e.from!==e.to?`${e.from||'-'} → ${e.to}`:'',e.date&&e.odate!==e.date?`นัด ${e.odate||'-'} → ${e.date}`:'',e.team&&e.oteam!==e.team?`ทีม ${e.oteam||'-'} → ${e.team}`:'',e.note?`โน้ต: ${e.note}`:''].filter(Boolean).join(' · ');
-    return `<div class="d2-ev" style="cursor:default"><span class="d2-evdot" style="background:${a[1]}"></span><span style="flex:1;min-width:0"><b>${esc(a[0])}</b> — ${esc(e.who||'-')}${badge(e.src)}${det?`<div class="tm" style="font-size:12px;margin-top:2px;word-break:break-word">${esc(det)}</div>`:''}${e.lt?`<details style="margin-top:4px"><summary class="tm" style="font-size:12px;cursor:pointer">ดูข้อความที่ส่ง</summary><div class="sb-bub" style="margin-top:4px;border:1px solid var(--border)">${esc(e.lt)}</div></details>`:''}</span><span class="tm" style="font-size:11.5px;white-space:nowrap">${esc(editedAtText(e.at))}</span></div>`;}).join(''):'<div class="tm">ยังไม่มีประวัติ</div>');
+    const det=[e.to&&e.from!==e.to?`${e.from||'-'} → ${e.to}`:'',e.date&&e.odate!==e.date?`นัด ${e.odate||'-'} → ${e.date}`:'',e.team&&e.oteam!==e.team?`ทีม ${e.oteam||'-'} → ${e.team}`:'',e.note?`โน้ต: ${e.note}`:'',e.rs?`สาเหตุ: ${e.rs}`:''].filter(Boolean).join(' · ');
+    return `<div class="d2-ev" style="cursor:default"><span class="d2-evdot" style="background:${a[1]}"></span><span style="flex:1;min-width:0"><b>${esc(a[0])}</b> — ${a[2]?`ระบบเปลี่ยนให้อัตโนมัติ <span class="tm" style="font-size:12px">(ผู้ทำรายการ: ${esc(e.who||'-')})</span>`:esc(e.who||'-')}${badge(e.src)}${det?`<div class="tm" style="font-size:12px;margin-top:2px;word-break:break-word">${esc(det)}</div>`:''}${e.lt?`<details style="margin-top:4px"><summary class="tm" style="font-size:12px;cursor:pointer">ดูข้อความที่ส่ง</summary><div class="sb-bub" style="margin-top:4px;border:1px solid var(--border)">${esc(e.lt)}</div></details>`:''}</span><span class="tm" style="font-size:11.5px;white-space:nowrap">${esc(editedAtText(e.at))}</span></div>`;}).join(''):'<div class="tm">ยังไม่มีประวัติ</div>');
 }
 function openDet(id){
   const j=jobs.find(x=>x.id===id&&!isDeletedRecord(x));if(!j)return;

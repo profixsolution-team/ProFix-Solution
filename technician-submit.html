@@ -2590,6 +2590,12 @@ async function ensureUploadBlob(photo, category){
   throw new Error(`รูป${CAT_LABEL[category]||category}บางรูปยังไม่พร้อมอัปโหลด กรุณาลบรูปนั้นแล้วเลือกใหม่`);
 }
 
+// งานที่แอดมินเดินหน้าไปแล้ว (ตรวจแล้ว/วางบิล/ปิดงาน ฯลฯ) → ช่างบันทึก/ส่งเพิ่มได้ แต่ไม่ดึงสถานะงานถอยกลับ (2026-12-17)
+const JOB_BILLING_OR_DONE=/^(เสร็จงาน|ดำเนินการแล้ว|รอจ่าย|ปิดงาน|ปิดงานสำรวจ|ปิดงานสมบูรณ์|ยกเลิก|Reject)$|วางบิล|ใบกำกับ|จ่ายช่าง|^รอจ่าย|^รอเก็บเงิน/;
+const JOB_WAIT_ADMIN=new Set(['แอดมินตรวจแล้ว','รอขออนุมัติ','รอส่งขออนุมัติ','รออนุมัติอะไหล่','รอเปิด PO','รออะไหล่']);
+function keepJobStatus(st,isDraft){ st=String(st||'').trim(); return JOB_BILLING_OR_DONE.test(st)||(isDraft&&JOB_WAIT_ADMIN.has(st)); }
+function dropStatusIfAhead(patch,job,isDraft){ if(!keepJobStatus(job.status,isDraft)) return false; delete patch.status; delete patch.reportReviewStatus; return true; }
+
 async function saveDraft(opt){
   opt=opt||{}; const quiet=!!opt.quiet; // quiet = บันทึกอัตโนมัติจากปุ่ม "บันทึก" รายเครื่อง PM (ไม่บังหน้าจอ ไม่เด้ง alert)
   await srvMergeRemote(); // รูปที่มือถืออีกเครื่องบันทึกไว้ → รวมก่อน ไม่งั้นบันทึกทับแล้วรูปเครื่องนั้นหาย
@@ -2648,7 +2654,8 @@ async function saveDraft(opt){
       reportReviewStatus: 'ฉบับร่าง',
       technicianReport: { ...report, reportId, imageCount: uploadedImages.length, documentImageCount: uploadedDocumentImages.length, draftSavedAt:savedAt, isDraft:true, reviewStatus:'ฉบับร่าง' }
     };
-    await patchJobAfterTechReport(job.id || JOB_ID, patch, { savedAt, statuses:[draftStatus], adminTaskNote:'ช่างบันทึกฉบับร่าง' });
+    const keptDraft = dropStatusIfAhead(patch, job, true);
+    await patchJobAfterTechReport(job.id || JOB_ID, patch, { savedAt, statuses:keptDraft?[]:[draftStatus], adminTaskNote:'ช่างบันทึกฉบับร่าง' });
     jobData = { ...job, ...patch };
     document.getElementById('overlay-upload').classList.remove('show');
     jobSubmittedLock = false;
@@ -2780,9 +2787,10 @@ async function submitJob(){
       reportRounds: [...(job.reportRounds||[]), nextRound],
       technicianReport: { ...report, reportId, imageCount: uploadedImages.length, documentImageCount: uploadedDocumentImages.length, rounds:[...(job.technicianReport?.rounds||[]), nextRound], submittedAt, draftSavedAt:'', isDraft:false, reviewStatus:nextReview, reviewNote:'' }
     };
+    const keptSubmit = dropStatusIfAhead(patch, job, false);
     await patchJobAfterTechReport(job.id || JOB_ID, patch, {
       savedAt: submittedAt,
-      statuses:[nextStatus],
+      statuses:keptSubmit?[]:[nextStatus],
       adminTaskNote: report.needQuote ? 'ช่างสำรวจแล้ว ต้องเสนอราคาอะไหล่ก่อนซ่อม' : 'ช่างส่งงานแล้ว'
     });
     Object.assign(job, patch);
