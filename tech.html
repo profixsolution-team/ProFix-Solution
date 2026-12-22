@@ -697,7 +697,8 @@ function openDetail(id,toDocs){
     <div class="d-body">
       <div class="dh"><div class="tags">${stLabel(k,1)}${btPill(j)}${lvlChip(j)}</div>
         <div class="br">${esc(j.branch||'-')}</div><div class="sub">${esc(j.id)}${j.type?' · '+esc(j.type):''}</div>${fx||(pb&&j.waitingAdmin?pb:warn+pb)}</div>
-      ${j.reviewNote?`<div class="warn y${noteC(j.reviewNoteColor)?' cn':''}" style="margin-top:12px${noteC(j.reviewNoteColor)?';--an:'+noteC(j.reviewNoteColor):''}">${I('note')}<span><b>หมายเหตุจากแอดมิน</b><br>${esc(j.reviewNote)}</span></div>`:''}
+      ${j.reviewNote?`<div class="warn y${noteC(j.reviewNoteColor)?' cn':''}" style="margin-top:12px${noteC(j.reviewNoteColor)?';--an:'+noteC(j.reviewNoteColor):''}">${I('note')}<span><b>ข้อความจากแอดมิน</b><br>${esc(j.reviewNote)}</span></div>`:''}
+      ${isAdm()&&j.adminNote?`<div class="warn y${noteC(j.adminNoteColor)?' cn':''}" style="margin-top:12px${noteC(j.adminNoteColor)?';--an:'+noteC(j.adminNoteColor):''}">${I('note')}<span><b>โน้ตแอดมิน (ช่างไม่เห็น)</b><br>${esc(j.adminNote)}</span></div>`:''}
       <div class="info">
         ${ir('cal','c1','วันนัด',esc(hasDate(j)?thDate(j.date)+' '+(+j.date.slice(0,4)+543):'ยังไม่ระบุวัน'))}
         ${ir('pin','c2','ที่อยู่สาขา',esc(j.branchAddr||j.branch||''),`<a class="go" href="${mapHref(j)}" target="_blank" rel="noopener">นำทาง</a>`)}
@@ -1384,7 +1385,7 @@ function revRender(){
       <div class="dh"><div class="tags"><span class="ttag">${esc(tLabel(r.team))}</span>${r.type?`<span class="ttag" style="background:#f1f4f9;color:var(--ink2)">${esc(r.type)}${r.pm&&r.pm.round_no?' รอบ '+esc(r.pm.round_no):''}</span>`:''}${k==='parts'?'<span class="st send" style="margin-left:auto">ขออนุมัติอะไหล่</span>':st?(st.miss.length?`<span class="pl r" style="margin-left:auto">ขาด ${st.miss.length} ช่อง</span>`:'<span class="pl g" style="margin-left:auto">ครบทุกช่อง</span>'):''}</div>
         <div class="br">${esc(r.branch||'-')}</div><div class="sub">${esc(r.client||'')}</div>
         <div class="kv"><div>เข้างาน<b>${tIn}</b></div><div>เสร็จงาน<b>${tOut}</b></div><div>ส่งรายงาน<b>${r.techSubmittedAt?esc(thTime(r.techSubmittedAt)):'-'}${r.round>1?` · รอบที่ ${r.round}`:''}</b></div><div>${pmSum?'เครื่อง':'สถานะ'}<b>${esc(pmSum||r.status)}</b></div></div>
-        ${r.reviewNote?`<div class="warn y${noteC(r.reviewNoteColor)?' cn':''}"${noteSty(r.reviewNoteColor)}>${I('note')}<span><b>หมายเหตุเดิมของแอดมิน</b><br>${esc(r.reviewNote)}</span></div>`:''}</div>
+        ${r.reviewNote?`<div class="warn y${noteC(r.reviewNoteColor)?' cn':''}"${noteSty(r.reviewNoteColor)}>${I('note')}<span><b>โน้ตแอดมิน (ช่างไม่เห็น)</b><br>${esc(r.reviewNote)}</span></div>`:''}${r.techNote?`<div class="warn o">${I('send')}<span><b>ข้อความที่ส่งถึงช่างล่าสุด</b><br>${esc(r.techNote)}</span></div>`:''}</div>
       <div class="rv-sec">สรุปงาน</div>
       <div class="box rv-txt">${txt.length?txt.map(x=>`<p><b>${x[0]}:</b> ${esc(x[1])}</p>`).join(''):'<p style="color:var(--ink3)">ช่างไม่ได้กรอกสรุป</p>'}</div>
       <div class="rv-sec">${I('img')}รูปถ่าย <small style="color:${st&&st.miss.length?'var(--late)':'var(--done)'}">${st?`${st.done}/${st.need} ช่อง`:`${r.images.length} รูป`}</small></div>
@@ -1392,8 +1393,8 @@ function revRender(){
       ${G.length?`<div class="rv-tabs">${G.map((x,i)=>`<button class="${i===REV.cur.g?'on':''}" onclick="REV.cur.g=${i};revRender()">${esc(x.k)} (${x.items.length})</button>`).join('')}</div>
         <div class="rv-grid">${g.items.map((im,i)=>`<button class="rv-ph" style="background-image:url('${esc(im.url)}')" onclick="revImg(${REV.cur.g},${i})">${im.slotLabel?`<i>${esc(im.slotLabel.replace(/^รูปถ่าย|^รูป/,'').trim())}</i>`:''}</button>`).join('')}</div>`:'<div class="empty">ไม่มีรูป</div>'}
       <div class="rv-sec">อะไหล่ที่ใช้</div><div class="box">${parts}</div>
-      <div class="rv-sec">${I('note')}โน้ตแอดมิน</div>
-      <div class="box"><textarea class="nta" id="rv-anote" style="--an:${esc(r.reviewNoteColor||'#f5b400')}" placeholder="โน้ตถึงทีม/แอดมิน (แสดงบนงานใน console และหน้าช่าง)">${esc(r.reviewNote||'')}</textarea>
+      <div class="rv-sec">${I('note')}โน้ตแอดมิน <small>ช่างไม่เห็น</small></div>
+      <div class="box"><textarea class="nta" id="rv-anote" style="--an:${esc(r.reviewNoteColor||'#f5b400')}" placeholder="โน้ตภายใน เห็นเฉพาะแอดมิน (LINE แอดมิน + console) · ช่างไม่เห็น">${esc(r.reviewNote||'')}</textarea>
         <div class="sws" id="rv-sws"><small>สี</small>${NOTE_COLORS.map(([c,l])=>`<button title="${l}" data-c="${c}" style="--c:${c}" class="${(REV.cur.color||r.reviewNoteColor||'#f5b400')===c?'on':''}" onclick="revColor('${c}')"></button>`).join('')}</div></div>
       ${(r.history||[]).length?`<div class="rv-sec">ประวัติงานนี้</div><div class="hist">${r.history.map(histRow).join('')}</div>`:''}      ${r.pm&&r.pm.sign?`<div class="rv-sec">ลายเซ็นลูกค้า</div><div class="box" style="display:flex;gap:12px;align-items:center">${r.pm.sign.url?`<img class="sigimg" src="${esc(r.pm.sign.url)}" alt="">`:''}<div>${esc(r.pm.sign.name||'-')}<br><span style="color:var(--ink2);font-size:12.5px">${r.pm.sign.at?esc(thTime(r.pm.sign.at)):''}</span></div></div>`:''}
     </div>
@@ -1430,7 +1431,7 @@ const NOTE_COLORS=[['#f5b400','เหลือง'],['#ea580c','ส้ม'],['#d
 function revColor(c){if(REV.cur)REV.cur.color=c;const t=$('rv-anote');if(t)t.style.setProperty('--an',c);document.querySelectorAll('#rv-sws button').forEach(b=>b.classList.toggle('on',b.dataset.c===c));}
 async function revSaveNote(id,b){
   const note=(($('rv-anote')||{}).value||'').trim(),color=(REV.cur&&(REV.cur.color||REV.cur.r.reviewNoteColor))||'';
-  b.disabled=true;try{await api('admin_note',{jobId:id,note,color});if(REV.cur){REV.cur.r.reviewNote=note;REV.cur.r.reviewNoteColor=color;}const j=findJob(id);if(j){j.reviewNote=note;j.reviewNoteColor=color;}toast('บันทึกโน้ตแล้ว');}catch(e){toast(e.message);}b.disabled=false;
+  b.disabled=true;try{await api('admin_note',{jobId:id,note,color});if(REV.cur){REV.cur.r.reviewNote=note;REV.cur.r.reviewNoteColor=color;}const j=findJob(id);if(j){j.adminNote=note;j.adminNoteColor=color;}toast('บันทึกโน้ตแล้ว');}catch(e){toast(e.message);}b.disabled=false;
 }
 const HIST_ACT={create_job:['สร้างงานในคิวช่าง','#94a3b8'],create_admin_task:['สร้างงาน Admin','#94a3b8'],update_job:['แก้ไขงาน','#94a3b8'],update_admin_task:['แก้ไขงาน Admin','#94a3b8'],approve_report:['ผ่านรายงาน','#12A150'],line_review_approve:['ผ่านรายงาน','#12A150'],
   return_report_for_fix:['ตีกลับให้แก้','#E5383B'],line_review_reject:['ตีกลับให้แก้','#E5383B'],approve_parts_repair:['อนุมัติอะไหล่','#F08C00'],line_review_approve_parts:['อนุมัติอะไหล่','#F08C00'],
@@ -1730,7 +1731,7 @@ function revDecide(id,dec){
   const lead=admPeople(j.team).length;
   sheet(`<h4>${T[0]} ${esc(id)}</h4><div class="sub">${esc(j.branch||'')} · ${esc(tLabel(j.team))}<br>${T[1]}</div>
     ${dec==='reject'?`<div class="rs" id="rv-rs">${REV_REASONS.map(x=>`<button onclick="this.classList.toggle('on');revReasonSync()">${esc(x)}</button>`).join('')}</div>`:''}
-    <textarea id="rv-note" placeholder="${dec==='reject'?'บอกช่างว่าต้องแก้อะไร':'หมายเหตุ (ไม่บังคับ)'}">${dec!=='reject'&&$('rv-anote')?esc($('rv-anote').value):''}</textarea>
+    <textarea id="rv-note" placeholder="${dec==='reject'?'บอกช่างว่าต้องแก้อะไร (ช่างเห็นข้อความนี้)':dec==='approve'?'โน้ตแอดมิน (ช่างไม่เห็น · ไม่บังคับ)':'ข้อความถึงช่าง (ช่างเห็น · ไม่บังคับ)'}">${dec==='approve'&&$('rv-anote')?esc($('rv-anote').value):''}</textarea>
     ${dec!=='approve'&&lead?`<label class="tick"><input type="checkbox" id="rv-notify" checked>แจ้งหัวหน้า${esc(tShort(j.team))} ใน LINE ด้วย</label>`:''}
     <div class="sh-row"><button class="b ghost" onclick="sheetClose()">ยกเลิก</button><button class="b ${T[3]==='ok'?'ok':T[3]==='pa'?'pa':'rj'}" id="rv-go" style="${T[3]==='rj2'?'background:var(--late);color:#fff':''}" onclick="revSend('${esc(id)}','${dec}')">${T[2]}</button></div>`);
 }
