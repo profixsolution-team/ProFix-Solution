@@ -13475,7 +13475,7 @@ function expShow(){
   const g=expSig();expLoad(true).then(()=>{if(!expEditing()&&!exp.busy&&(g!==expSig()||!document.querySelector('#exp-list .ex-two')))renderExpense();});
 }
 // ฟอร์มที่กรอกต่างจากตอนเปิดไหม (รวมรูปที่ยังไม่ส่ง)
-const expFormKey=()=>JSON.stringify([...['kind','company_id','claimant_name','pay_to'].map(k=>String(exp.f[k]??'')),(exp.f.lines||[]).map(l=>['date','category','detail','pr_ref','amount'].map(k=>String(l[k]??''))),(mfState['exp-bill']||{urls:[]}).urls]);
+const expFormKey=()=>JSON.stringify([...['kind','company_id','claimant_name','payee_name','payee_tax_id','pay_to'].map(k=>String(exp.f[k]??'')),(exp.f.lines||[]).map(l=>['date','category','detail','pr_ref','amount'].map(k=>String(l[k]??''))),(mfState['exp-bill']||{urls:[]}).urls]);
 function expDirty(){if(exp.mode!=='edit'||!exp.f)return false;expGrab();return !!((mfState['exp-bill']||{files:[]}).files||[]).length||expFormKey()!==exp.f0;}
 window.addEventListener('beforeunload',e=>{if(expDirty()){e.preventDefault();e.returnValue='';}});
 function renderExpense(){
@@ -13487,7 +13487,7 @@ function renderExpense(){
   const yms=[...new Set(exp.rows.map(ymOf))].filter(x=>/^\d{4}-\d{2}$/.test(x)).sort().reverse();
   const base=exp.rows.filter(r=>(exp.co==='all'||r.company_id===exp.co)&&(exp.ym==='all'||ymOf(r)===exp.ym));
   const sum=t=>{const l=base.filter(r=>expIn(r,t));return [l.length,tpRound(l.reduce((s,r)=>s+expAmt(r),0))];};
-  const list=base.filter(r=>expIn(r,exp.tab)&&(!q||[r.doc_no,r.claimant_name,r.created_by,r.category,r.detail,r.pr_ref,r.voucher_no].join(' ').toLowerCase().includes(q)));
+  const list=base.filter(r=>expIn(r,exp.tab)&&(!q||[r.doc_no,r.claimant_name,r.payee_name,r.created_by,r.category,r.detail,r.pr_ref,r.voucher_no].join(' ').toLowerCase().includes(q)));
   const row=r=>`<tr class="ex-r${r.id===exp.sel?' on':''}${['cancelled','rejected'].includes(r.status)?' off':''}" data-id="${esc(r.id)}" onclick="expOpen(this.dataset.id)">
     <td><b class="mono">${esc(r.doc_no)}</b><div class="tm">${tpThaiDate(String(r.expense_date).slice(0,10))}</div></td>
     <td><b>${esc(r.claimant_name)}</b>${r.created_by&&r.created_by!==r.claimant_name?`<div class="tm">ส่งโดย ${esc(r.created_by)}</div>`:''}</td>
@@ -13516,30 +13516,40 @@ function expTab(t){exp.tab=t;if(exp.mode==='view'){exp.mode='';exp.sel='';}rende
 function expClose(){if(exp.busy)return;if(expDirty()&&!confirm('ใบนี้ยังไม่ได้ส่ง ปิดแล้วข้อมูลที่กรอกจะหาย ปิดเลยไหม?'))return;exp.mode='';exp.sel='';exp.f=null;renderExpense();}
 function expOpen(id){if(exp.busy)return;exp.fixFor='';if(exp.mode==='edit'){expClose();if(exp.mode)return;}exp.sel=id;exp.mode='view';exp.f=null;renderExpense();}
 const expLine=(o={})=>({date:o.date||todayISO(),category:'',detail:'',pr_ref:o.pr_ref||'',amount:''});
+// ผู้รับเงินของผู้เบิกคนนี้: จากใบล่าสุดที่เคยกรอก → ไม่มีก็ดูข้อมูลผู้รับเงินของทีมช่าง
+function expPayee(who){
+  who=String(who||'').trim();const x=who?exp.rows.find(r=>r.claimant_name===who&&r.payee_name)||exp.rows.find(r=>r.claimant_name===who&&r.pay_to):null,t=who&&!x?Object.values(techPay.payees||{}).find(p=>p.payee_name===who||p.team===who):null;
+  return {payee_name:x?.payee_name||t?.payee_name||'',payee_tax_id:x?.payee_tax_id||t?.tax_id||'',pay_to:x?.pay_to||t?.bank||''};
+}
+// เปลี่ยนผู้เบิก → เปลี่ยนข้อมูลผู้รับตาม เฉพาะเมื่อช่องยังว่างหรือเป็นค่าที่ระบบเติมให้ (ที่พิมพ์เองไม่ทับ)
+function expWho(){expGrab();const f=exp.f,cur=JSON.stringify({payee_name:f.payee_name,payee_tax_id:f.payee_tax_id,pay_to:f.pay_to});if(cur!==f.auto&&(f.payee_name||f.payee_tax_id||f.pay_to))return;
+  const p=expPayee(f.claimant_name);Object.assign(f,p);f.auto=JSON.stringify(p);Object.keys(p).forEach(k=>{const e=document.querySelector(`#exp-panel [data-f="${k}"]`);if(e)e.value=p[k];});}
+// คืนเลข 13 หลัก · '' = ไม่ได้ใส่ · null = ใส่ไม่ครบ
+function expTax(v){const s=String(v||'').trim(),d=s.replace(/\D/g,'');return !s?'':d.length===13?d:null;}
 function expNew(){
   if(!guardEdit())return;if(!exp.loaded){alert(exp.missing?'ต้องรันไฟล์ console_expense_claims.sql ใน Supabase ก่อน':'ยังโหลดข้อมูลไม่เสร็จ ลองอีกครั้ง');return;}
   if(exp.busy)return;if(exp.mode==='edit'){expClose();if(exp.mode)return;}
-  const me=getActorName(),last=exp.rows.find(r=>r.claimant_name===me&&r.pay_to);
-  exp.f={id:'',kind:'reimburse',company_id:'profix',claimant_name:me,lines:[expLine()],bill_urls:'',pay_to:last?last.pay_to:''};
+  const me=getActorName(),pe=expPayee(me);
+  exp.f={id:'',kind:'reimburse',company_id:'profix',claimant_name:me,lines:[expLine()],bill_urls:'',...pe,auto:JSON.stringify(pe)};
   exp.sel='';exp.mode='edit';mfReset('exp-bill','');exp.f0=expFormKey();renderExpense();
 }
-function expEdit(){const r=exp.rows.find(x=>x.id===exp.sel);if(!r)return;exp.f={...r,lines:expLines(r).map(l=>({date:l.date,category:l.category,detail:l.detail,pr_ref:l.pr_ref||'',amount:l.amount})),pay_to:r.pay_to||''};exp.mode='edit';mfReset('exp-bill',r.bill_urls);exp.f0=expFormKey();renderExpense();}
+function expEdit(){const r=exp.rows.find(x=>x.id===exp.sel);if(!r)return;exp.f={...r,lines:expLines(r).map(l=>({date:l.date,category:l.category,detail:l.detail,pr_ref:l.pr_ref||'',amount:l.amount})),pay_to:r.pay_to||'',payee_name:r.payee_name||'',payee_tax_id:r.payee_tax_id||''};exp.mode='edit';mfReset('exp-bill',r.bill_urls);exp.f0=expFormKey();renderExpense();}
 // ทำอีกครั้ง: เปิดฟอร์มใหม่ที่กรอกข้อมูลใบเดิมไว้ให้ → ส่งแล้วได้เลขใหม่ (ใบเดิมยังยกเลิกอยู่)
 function expRedo(){
   const r=exp.rows.find(x=>x.id===exp.sel);if(!r||!guardEdit()||exp.busy)return;
   const dn=(r.events||[]).filter(e=>e.act==='redo').pop();if(dn&&!confirm(`ใบนี้เคยทำใหม่เป็น ${dn.note} แล้ว ทำอีกใบไหม?`))return;
-  exp.f={id:'',redo_of:r.id,redo_no:r.doc_no,kind:r.kind,company_id:r.company_id,claimant_name:r.claimant_name,lines:expLines(r).map(l=>({date:l.date,category:l.category,detail:l.detail,pr_ref:l.pr_ref||'',amount:l.amount})),bill_urls:r.bill_urls||'',pay_to:r.pay_to||''};
+  exp.f={id:'',redo_of:r.id,redo_no:r.doc_no,kind:r.kind,company_id:r.company_id,claimant_name:r.claimant_name,lines:expLines(r).map(l=>({date:l.date,category:l.category,detail:l.detail,pr_ref:l.pr_ref||'',amount:l.amount})),bill_urls:r.bill_urls||'',pay_to:r.pay_to||'',payee_name:r.payee_name||'',payee_tax_id:r.payee_tax_id||''};
   exp.sel='';exp.mode='edit';mfReset('exp-bill',r.bill_urls);exp.f0=expFormKey();renderExpense();
 }
 // แก้ผู้รับเงินหลังจ่าย (ยอดแก้ไม่ได้ → ต้องยกเลิกแล้วทำอีกครั้ง)
-function expFix(on){exp.fixFor=on?exp.sel:'';expPanel();if(on)document.getElementById('exp-fx-n')?.focus();}
-function expFixHtml(r){const g=r.voucher_id?exp.rows.filter(x=>x.voucher_id===r.voucher_id&&x.status==='paid').length:1;return `<div class="ex-box"><b>แก้ผู้รับเงิน</b><div class="ex-lb">ชื่อผู้รับ (ผู้เบิก) *</div><input id="exp-fx-n" value="${esc(r.claimant_name)}"><div class="ex-lb">โอนเข้าบัญชี</div><input id="exp-fx-t" value="${esc(r.pay_to||'')}"><div class="ex-lb">จ่ายจากบัญชี / เลขอ้างอิง</div><input id="exp-fx-r" value="${esc(r.paid_ref||'')}">
+function expFix(on){exp.fixFor=on?exp.sel:'';expPanel();if(on)document.getElementById('exp-fx-p')?.focus();}
+function expFixHtml(r){const g=r.voucher_id?exp.rows.filter(x=>x.voucher_id===r.voucher_id&&x.status==='paid').length:1;return `<div class="ex-box"><b>แก้ผู้รับเงิน</b><div class="ex-lb">ชื่อ-นามสกุลผู้รับเงิน</div><input id="exp-fx-p" value="${esc(r.payee_name||'')}" placeholder="ว่างไว้ = ใช้ชื่อผู้เบิก"><div class="ex-lb">เลขผู้เสียภาษี (13 หลัก)</div><input id="exp-fx-x" inputmode="numeric" value="${esc(r.payee_tax_id||'')}"><div class="ex-lb">โอนเข้าบัญชี</div><input id="exp-fx-t" value="${esc(r.pay_to||'')}"><div class="ex-lb">จ่ายจากบัญชี / เลขอ้างอิง</div><input id="exp-fx-r" value="${esc(r.paid_ref||'')}"><div class="ex-lb">ผู้เบิก (ในระบบ) *</div><input id="exp-fx-n" value="${esc(r.claimant_name)}">
   <div class="tm" style="font-size:12px;margin-top:8px">${r.voucher_no?`${esc([r.voucher_no,r.return_voucher_no].filter(Boolean).join(' และ '))} จะเปลี่ยนตาม พิมพ์ใหม่ได้เลย · `:''}${g>1?`จ่ายรวมกัน ${g} ใบ จะแก้ทั้งหมด · `:''}ถ้ายอดผิด ให้ยกเลิกใบแล้วกด "ทำอีกครั้ง"</div>
   <div class="ex-acts"><button type="button" class="btn btn-ghost" onclick="expFix(false)">ไม่แก้</button><button type="button" class="btn btn-primary" style="flex:1" onclick="expFixSave(this)">บันทึกผู้รับ</button></div></div>`;}
 function expFixSave(btn){
-  const v=k=>document.getElementById('exp-fx-'+k).value.trim(),r=exp.rows.find(x=>x.id===exp.sel);if(!r)return;if(!v('n')){alert('ใส่ชื่อผู้รับ');return;}
-  if(v('n')===r.claimant_name&&v('t')===(r.pay_to||'')&&v('r')===(r.paid_ref||'')){expFix(false);return;}
-  const a={p_id:r.id,p_name:v('n'),p_pay_to:v('t'),p_ref:v('r')};
+  const v=k=>document.getElementById('exp-fx-'+k).value.trim(),r=exp.rows.find(x=>x.id===exp.sel);if(!r)return;if(!v('n')){alert('ใส่ชื่อผู้เบิก');return;}const tax=expTax(v('x'));if(tax===null){alert('เลขผู้เสียภาษีต้องมี 13 หลัก');document.getElementById('exp-fx-x').focus();return;}
+  if(v('n')===r.claimant_name&&v('p')===(r.payee_name||'')&&tax===(r.payee_tax_id||'')&&v('t')===(r.pay_to||'')&&v('r')===(r.paid_ref||'')){expFix(false);return;}
+  const a={p_id:r.id,p_name:v('n'),p_pay_to:v('t'),p_ref:v('r'),p_payee:v('p'),p_tax:tax};
   expRun(btn,'กำลังบันทึก...',async()=>(await expRpc('exp_fix_payee',a)).sort((x,y)=>(y.id===r.id)-(x.id===r.id)),()=>{exp.fixFor='';vc.loaded=false;});
 }
 function expGrab(){const f=exp.f;if(!f)return;document.querySelectorAll('#exp-panel [data-f]').forEach(e=>{f[e.dataset.f]=e.value;});document.querySelectorAll('#exp-panel [data-k]').forEach(e=>{const l=f.lines[+e.dataset.l];if(l)l[e.dataset.k]=e.value;});}
@@ -13567,7 +13577,7 @@ function expPanel(){
     <div class="ex-big">${money(expAmt(r))} <small>บาท${r.approved_amount&&Number(r.approved_amount)!==Number(r.amount)?` · ขอมา ${money(r.amount)}`:''}</small></div>
     ${r.acct_note?`<div class="ex-msg"><b>ข้อความจากบัญชี</b><br>${esc(r.acct_note)}</div>`:''}
     ${dup?`<div class="ex-msg w">⚠ อาจซ้ำกับ <a href="#" onclick="expOpen('${esc(dup.r.id)}');return false">${esc(dup.r.doc_no)}</a> · ${esc(dup.l.category)} ${tpThaiDate(dup.l.date)} ยอด ${money(dup.l.amount)} (คนเดียวกัน วันเดียวกัน ยอดเท่ากัน)</div>`:''}
-    ${kv([['ผู้เบิก',`<b>${esc(r.claimant_name)}</b>${r.created_by&&r.created_by!==r.claimant_name?` <span class="tm">ส่งโดย ${esc(r.created_by)}</span>`:''}`],['แบบ',r.kind==='advance'?'ขอเงินล่วงหน้า':'จ่ายไปแล้ว มีบิล'],multi?null:['ค่าอะไร',`${esc(r.category)} · ${esc(r.detail)}`],multi?null:['งาน',r.pr_ref?`${esc(r.pr_ref)}${expPrName(r.pr_ref)?` <span class="tm">${esc(expPrName(r.pr_ref))}</span>`:''}`:'ไม่ผูกงาน'],['บริษัท',esc(tpCoLabel(r.company_id))],multi?null:[r.kind==='advance'?'ต้องใช้วันที่':'วันที่จ่ายไป',tpThaiDate(String(r.expense_date).slice(0,10))],['โอนเข้า',esc(r.pay_to||'')],
+    ${kv([['ผู้เบิก',`<b>${esc(r.claimant_name)}</b>${r.created_by&&r.created_by!==r.claimant_name?` <span class="tm">ส่งโดย ${esc(r.created_by)}</span>`:''}`],['ผู้รับเงิน',esc(r.payee_name||'')],['เลขผู้เสียภาษี',esc(r.payee_tax_id||'')],['แบบ',r.kind==='advance'?'ขอเงินล่วงหน้า':'จ่ายไปแล้ว มีบิล'],multi?null:['ค่าอะไร',`${esc(r.category)} · ${esc(r.detail)}`],multi?null:['งาน',r.pr_ref?`${esc(r.pr_ref)}${expPrName(r.pr_ref)?` <span class="tm">${esc(expPrName(r.pr_ref))}</span>`:''}`:'ไม่ผูกงาน'],['บริษัท',esc(tpCoLabel(r.company_id))],multi?null:[r.kind==='advance'?'ต้องใช้วันที่':'วันที่จ่ายไป',tpThaiDate(String(r.expense_date).slice(0,10))],['โอนเข้า',esc(r.pay_to||'')],
       r.status==='paid'||r.paid_date?['จ่ายเมื่อ',`${tpThaiDate(String(r.paid_date).slice(0,10))} · ${VC_METHOD[r.paid_method]||''}${r.paid_ref?' · '+esc(r.paid_ref):''}`]:null,
       r.voucher_no?['ใบสำคัญจ่าย',A?`<button type="button" class="link-btn" onclick="expPrintVc('${esc(r.voucher_id)}')">${esc(r.voucher_no)} 🖨</button>`:esc(r.voucher_no)]:null,
       r.clear_used!=null?['ใช้จริง',`${money(r.clear_used)}${Number(r.clear_used)<expAmt(r)?` · คืน ${money(expAmt(r)-r.clear_used)} (${VC_METHOD[r.clear_return_method]||'-'})`:Number(r.clear_used)>expAmt(r)?` · เกิน ${money(r.clear_used-expAmt(r))}`:''}`]:null,
@@ -13594,11 +13604,14 @@ function expForm(p){
     ${apd?'<div class="ex-msg w">ใบนี้อนุมัติแล้ว · แก้ชื่อ บัญชี หรือรายละเอียด = ยังรอจ่ายเหมือนเดิม · แก้ยอดหรือจำนวนรายการ = ต้องอนุมัติใหม่</div>':f.redo_of?'<div class="ex-msg w">ข้อมูลและบิลเดิมใส่ไว้ให้แล้ว แก้จุดที่ผิดแล้วกดส่ง จะได้เลขที่ใหม่</div>':''}
     <datalist id="exp-names">${names.map(n=>`<option value="${esc(n)}"></option>`).join('')}</datalist>
     <div class="ex-lb">แบบ</div><div class="vc-chips">${chip('kind','reimburse','จ่ายไปแล้ว มีบิล')}${chip('kind','advance','ขอเงินล่วงหน้า')}</div>
-    <div class="ex-g"><div><div class="ex-lb">ผู้เบิก *</div><input data-f="claimant_name" list="exp-names" value="${esc(f.claimant_name)}"></div><div><div class="ex-lb">บริษัท</div><select data-f="company_id">${TP_COS.map(([k,l])=>`<option value="${k}"${f.company_id===k?' selected':''}>${esc(l)}</option>`).join('')}</select></div></div>
+    <div class="ex-g"><div><div class="ex-lb">ผู้เบิก *</div><input data-f="claimant_name" list="exp-names" value="${esc(f.claimant_name)}" onchange="expWho()"></div><div><div class="ex-lb">บริษัท</div><select data-f="company_id">${TP_COS.map(([k,l])=>`<option value="${k}"${f.company_id===k?' selected':''}>${esc(l)}</option>`).join('')}</select></div></div>
     ${L.map(line).join('')}
     <button type="button" class="btn btn-ghost ex-add" onclick="expLineAdd()">＋ เพิ่มรายการ</button>
     <div class="ex-sum ex-tot"><span>รวม ${L.length} รายการ</span><b class="mono" id="exp-ftot"></b></div>
-    <div class="ex-lb">โอนเข้าบัญชี</div><input data-f="pay_to" value="${esc(f.pay_to)}" placeholder="ธนาคาร · เลขบัญชี · ชื่อบัญชี">
+    <div class="ex-li"><div class="ex-lh"><b>ผู้รับเงิน</b><span class="tm" style="font-size:12px">ขึ้นในใบสำคัญจ่าย</span></div>
+    <div class="ex-lb">ชื่อ-นามสกุล</div><input data-f="payee_name" value="${esc(f.payee_name)}" placeholder="ชื่อจริงตามบัตร / ชื่อร้าน">
+    <div class="ex-lb">เลขผู้เสียภาษี (13 หลัก)</div><input data-f="payee_tax_id" inputmode="numeric" value="${esc(f.payee_tax_id)}" placeholder="บุคคลธรรมดาใช้เลขบัตรประชาชน">
+    <div class="ex-lb">โอนเข้าบัญชี</div><input data-f="pay_to" value="${esc(f.pay_to)}" placeholder="ธนาคาร · เลขบัญชี · ชื่อบัญชี"></div>
     <div class="ex-lb">${adv?'เอกสารประกอบ (ถ้ามี)':`รูปบิล / ใบเสร็จ${L.length>1?' ของทุกรายการ':''} *`}</div><div id="exp-bill"></div>
     <div class="ex-acts"><button type="button" class="btn btn-ghost" onclick="expClose()">ปิด</button><button type="button" class="btn btn-primary" style="flex:1" onclick="expSubmit(this)">${apd?'บันทึก':f.id?'ส่งใหม่':'ส่งให้บัญชี'}</button></div>`;
   mfRender('exp-bill');L.forEach((l,i)=>expPr(i,l.pr_ref||''));expFormSum();
@@ -13608,11 +13621,12 @@ function expSubmit(btn){
   if(!String(f.claimant_name||'').trim()){alert('ใส่ชื่อผู้เบิก');return;}
   for(let i=0;i<f.lines.length;i++){const l=f.lines[i],at=f.lines.length>1?`รายการที่ ${i+1}: `:'',bad=!l.category?['category','เลือกก่อนว่าค่าอะไร']:!(tpRound(l.amount||0)>0)?['amount','ใส่ยอดเงิน']:!String(l.detail||'').trim()?['detail','ใส่รายละเอียด']:!l.date?['date','ใส่วันที่']:null;
     if(bad){alert(at+bad[1]);document.querySelector(`#exp-panel [data-l="${i}"][data-k="${bad[0]}"]`)?.focus();return;}}
+  const tax=expTax(f.payee_tax_id);if(tax===null){alert('เลขผู้เสียภาษีต้องมี 13 หลัก');document.querySelector('#exp-panel [data-f="payee_tax_id"]')?.focus();return;}
   if(f.kind==='reimburse'&&!(st.urls.length+st.files.length)){alert('แนบรูปบิลหรือใบเสร็จก่อน\n(ถ้ายังไม่ได้จ่าย ให้เลือกแบบ "ขอเงินล่วงหน้า")');return;}
   const lines=f.lines.map(l=>({date:l.date,category:l.category,detail:l.detail.trim(),pr_ref:canonPR(l.pr_ref||''),amount:String(tpRound(l.amount))}));
   const d=expDup({...f,lines});if(d&&!confirm(`อาจซ้ำกับ ${d.r.doc_no}: ${d.l.category} ${tpThaiDate(d.l.date)} ยอด ${money(d.l.amount)}\n(คนเดียวกัน วันเดียวกัน ยอดเท่ากัน) ส่งต่อไหม?`))return;
   expRun(btn,'กำลังส่ง...',async say=>{const urls=await mfUpload('exp-bill','EX',(i,n)=>say(`กำลังอัปรูป ${i}/${n}...`));say('กำลังส่ง...');
-    return expRpc('exp_submit',{p:{id:f.id||'',redo_of:f.redo_of||'',kind:f.kind,company_id:f.company_id,claimant_name:f.claimant_name.trim(),lines,bill_urls:urls,pay_to:String(f.pay_to||'').trim()}});},rows=>{exp.f=null;exp.tab=!expAdm()?'all':rows[0]&&rows[0].status==='approved'?'approved':'pending';});
+    return expRpc('exp_submit',{p:{id:f.id||'',redo_of:f.redo_of||'',kind:f.kind,company_id:f.company_id,claimant_name:f.claimant_name.trim(),payee_name:String(f.payee_name||'').trim(),payee_tax_id:tax,lines,bill_urls:urls,pay_to:String(f.pay_to||'').trim()}});},rows=>{exp.f=null;exp.tab=!expAdm()?'all':rows[0]&&rows[0].status==='approved'?'approved':'pending';});
 }
 // ----- บัญชีตัดสิน -----
 function expDecideHtml(r){return `<div class="ex-box"><div class="ex-g"><div><div class="ex-lb">ยอดที่อนุมัติ</div>${expLines(r).length>1?`<div class="ex-big mono" id="exp-dsum" style="margin:2px 0 0;font-size:20px">${money(r.amount)}</div>`:`<input id="exp-amt" type="number" step="0.01" min="0" value="${Number(r.amount)}">`}</div><div><div class="ex-lb">บริษัทที่จ่าย</div><select id="exp-co">${TP_COS.map(([k,l])=>`<option value="${k}"${r.company_id===k?' selected':''}>${esc(l)}</option>`).join('')}</select></div></div>
@@ -13629,8 +13643,9 @@ function expDecide(btn,a){
 }
 // ----- จ่าย -----
 function expPayHtml(r){
-  const oth=exp.rows.filter(x=>x.id!==r.id&&x.status==='approved'&&x.claimant_name===r.claimant_name&&x.company_id===r.company_id);
-  return `<div class="ex-box"><b>จ่ายเงิน</b>${oth.length?`<div class="ex-lb">จ่ายรวมกับใบอื่นของ ${esc(r.claimant_name)}</div>${oth.map(x=>`<label class="ex-ck"><input type="checkbox" class="exp-oth" value="${esc(x.id)}" onchange="expPaySum()"> ${esc(x.doc_no)} · ${expLines(x).length>1?expLines(x).length+' รายการ':esc(x.category)} <b class="mono" style="margin-left:auto">${money(expAmt(x))}</b></label>`).join('')}`:''}
+  const oth=exp.rows.filter(x=>x.id!==r.id&&x.status==='approved'&&x.claimant_name===r.claimant_name&&x.company_id===r.company_id&&['payee_name','payee_tax_id'].every(k=>!x[k]||!r[k]||x[k]===r[k]));
+  const miss=[!r.payee_name&&'ชื่อ-นามสกุล',!r.payee_tax_id&&'เลขผู้เสียภาษี'].filter(Boolean);
+  return `<div class="ex-box"><b>จ่ายเงิน</b>${miss.length?`<div class="ex-msg w">ยังไม่มี${miss.join('และ')}ผู้รับเงิน · ใบสำคัญจ่ายจะขึ้นชื่อ "${esc(r.payee_name||r.claimant_name)}" · <a href="#" onclick="expEdit();return false">เติมก่อนจ่าย</a></div>`:''}${oth.length?`<div class="ex-lb">จ่ายรวมกับใบอื่นของ ${esc(r.claimant_name)}</div>${oth.map(x=>`<label class="ex-ck"><input type="checkbox" class="exp-oth" value="${esc(x.id)}" onchange="expPaySum()"> ${esc(x.doc_no)} · ${expLines(x).length>1?expLines(x).length+' รายการ':esc(x.category)} <b class="mono" style="margin-left:auto">${money(expAmt(x))}</b></label>`).join('')}`:''}
   <div class="ex-g"><div><div class="ex-lb">วิธีจ่าย</div><select id="exp-m"><option value="transfer">โอน</option><option value="cash">เงินสด</option><option value="cheque">เช็ค</option></select></div><div><div class="ex-lb">วันที่จ่าย</div><input id="exp-pd" type="date" value="${todayISO()}"></div></div>
   <div class="ex-lb">จ่ายจากบัญชี / เลขอ้างอิง</div><input id="exp-ref" list="exp-accs" placeholder="เช่น ProFix · SCB"><datalist id="exp-accs"></datalist>
   <div class="ex-lb">สลิป</div><div id="exp-slip"></div>
