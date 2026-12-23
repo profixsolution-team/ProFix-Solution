@@ -13887,8 +13887,11 @@ async function vcCancel(){
 }
 // ----- พิมพ์ -----
 function vcDocOf(id){if(id){const r=vc.rows.find(x=>x.id===id);return r?{...r,_draft:false}:null;}if(!vcF)return null;const t=vcTotals(vcF);return {...vcF,lines:(vcF.lines||[]).filter(l=>l.desc||Number(l.amount)),subtotal:t.sub,wht_rate:t.rate,wht_amount:t.wht,net:t.net,_draft:!vcF.id};}
-function vcPrint(id){
+function vcPrint(id,again){
   const r=vcDocOf(id);if(!r)return;
+  // ใบที่ออกจากใบเบิก: บัญชีผู้รับเก็บอยู่ที่ใบเบิก → ต้องโหลดใบเบิกก่อน
+  const fromExp=r.kind==='pay'&&r.id&&/^ใบเบิก EX-/.test(r.note||'');if(fromExp&&!exp.loaded&&!again){expLoad().then(()=>vcPrint(id,true));return;}
+  const payTo=fromExp&&r.method==='transfer'?[...new Set(exp.rows.filter(x=>x.voucher_id===r.id&&x.pay_to).map(x=>x.pay_to))].join(' / '):'';
   const K=VC_KIND[r.kind]||VC_KIND.pay,co=salesProfileFind(r.company_id)||tpPayerProfile(r.company_id),sg=r.signers||{},cx=r.status==='cancelled';
   const ck=on=>on?'☑':'☐';
   const payerName=r.kind==='pay'?'':r.party_name,payeeName=r.kind==='pay'?r.party_name:'';
@@ -13896,7 +13899,7 @@ function vcPrint(id){
   <div class="hd">${tpCoHead(co)}<div class="title" style="color:${K.col}">${K.t}<small>${K.en}</small></div></div>
   <div class="meta"><div><b>${K.party}</b>${esc(r.party_name)}</div><div><b>เลขที่</b>${esc(r.doc_no||'(ยังไม่ออกเลข)')}</div>
     <div><b>เลขผู้เสียภาษี</b>${esc(r.party_tax_id||'-')}</div><div><b>วันที่</b>${vcThaiLong(String(r.doc_date).slice(0,10))}</div>
-    ${r.party_address?`<div style="grid-column:1/-1"><b>ที่อยู่</b>${esc(r.party_address)}</div>`:''}${r.pr_ref?`<div style="grid-column:1/-1"><b>อ้างอิงงาน</b>${esc(r.pr_ref)}</div>`:''}</div>
+    ${payTo?`<div style="grid-column:1/-1"><b>โอนเข้าบัญชี</b>${esc(payTo)}</div>`:''}${r.party_address?`<div style="grid-column:1/-1"><b>ที่อยู่</b>${esc(r.party_address)}</div>`:''}${r.pr_ref?`<div style="grid-column:1/-1"><b>อ้างอิงงาน</b>${esc(r.pr_ref)}</div>`:''}</div>
   <table class="it"><thead><tr><th style="width:12mm">#</th><th>รายการ</th><th style="width:38mm">หมวด</th><th style="width:32mm">จำนวนเงิน</th></tr></thead><tbody>
   ${(r.lines||[]).map((l,i)=>`<tr><td class="c">${i+1}</td><td>${esc(l.desc||'')}</td><td>${esc(l.cat||'')}</td><td class="r">${money(l.amount)}</td></tr>`).join('')}</tbody></table>
   <table class="tot"><tr><td>รวม</td><td class="r">${money(r.subtotal)}</td></tr>${Number(r.wht_amount)?`<tr><td>${K.wht} ${Number(r.wht_rate)}%</td><td class="r">${money(r.wht_amount)}</td></tr>`:''}<tr class="g"><td>${K.net}</td><td class="r">${money(r.net)}</td></tr></table>
