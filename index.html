@@ -5407,7 +5407,7 @@ function goTo(id, el){
     stock:()=>{renderStock();ensureStockLoaded().then(renderStock);},
     'tech-pay':renderTP,
     vouchers:()=>{renderVouchers();vcLoad().then(renderVouchers);},
-    expense:()=>{renderExpense();expLoad(true).then(renderExpense);},
+    expense:expShow,
     clear:renderClear,
     workorders:()=>{renderWorkOrders();ensureWorkOrdersLoaded().then(renderWorkOrders);ensureDocsLoaded().then(renderWorkOrders);},
     documents:()=>{renderDocs();ensureDocsLoaded().then(renderDocs);},
@@ -13466,8 +13466,20 @@ function expLinesHtml(r,edit){
 }
 const EXP_TABS=[['todo','ต้องทำ'],['pending','รออนุมัติ'],['approved','รอจ่าย'],['adv','เงินล่วงหน้ารอเคลียร์'],['paid','จ่ายแล้ว'],['all','ทั้งหมด']];
 function expIn(r,t){return t==='all'||(t==='todo'?expTodo(r):t==='pending'?['pending','info'].includes(r.status):t==='adv'?r.status==='paid'&&['open','submitted'].includes(r.clear_status):r.status===t);}
+// เปิดหน้า + ระบบรีเฟรชเอง (ทุก 45 วิ / กลับมาที่แท็บ / ปิดหน้าต่างเลือกรูป ก็เรียกมาที่นี่) → ห้ามวาดทับฟอร์มที่กำลังกรอก
+const expEditing=()=>exp.mode==='edit'&&!!exp.f&&!!document.querySelector('#exp-panel [data-k]');
+const expSig=()=>exp.loaded+'|'+exp.missing+exp.err+'|'+exp.rows.map(r=>r.id+r.updated_at).join();
+function expShow(){
+  if(expEditing()){expLoad(true);return;}
+  if(!document.querySelector('#exp-list .ex-two'))renderExpense();
+  const g=expSig();expLoad(true).then(()=>{if(!expEditing()&&!exp.busy&&(g!==expSig()||!document.querySelector('#exp-list .ex-two')))renderExpense();});
+}
+// ฟอร์มที่กรอกต่างจากตอนเปิดไหม (รวมรูปที่ยังไม่ส่ง)
+const expFormKey=()=>JSON.stringify([...['kind','company_id','claimant_name','pay_to'].map(k=>String(exp.f[k]??'')),(exp.f.lines||[]).map(l=>['date','category','detail','pr_ref','amount'].map(k=>String(l[k]??''))),(mfState['exp-bill']||{urls:[]}).urls]);
+function expDirty(){if(exp.mode!=='edit'||!exp.f)return false;expGrab();return !!((mfState['exp-bill']||{files:[]}).files||[]).length||expFormKey()!==exp.f0;}
+window.addEventListener('beforeunload',e=>{if(expDirty()){e.preventDefault();e.returnValue='';}});
 function renderExpense(){
-  const c=document.getElementById('exp-list');if(!c)return;const snap=expSnap();if(!exp.tab)exp.tab=expAdm()?'todo':'all';
+  const c=document.getElementById('exp-list');if(!c)return;if(expEditing())expGrab();const snap=expSnap();if(!exp.tab)exp.tab=expAdm()?'todo':'all';
   if(AUTH&&AUTH.role==='viewer'){c.innerHTML='<div class="tp-note warn">บัญชีนี้ดูอย่างเดียว ใช้หน้าเบิกเงินไม่ได้</div>';return;}
   if(!exp.loaded){c.innerHTML=exp.missing?'<div class="tp-note warn"><b>ยังไม่ได้สร้างตารางใบเบิก</b><br>รันไฟล์ <code>console_expense_claims.sql</code> ใน Supabase → SQL Editor แล้วรีเฟรชหน้านี้</div>'
     :exp.err?`<div class="tp-note warn">โหลดใบเบิกไม่สำเร็จ: ${esc(exp.err)} <button class="btn btn-ghost btn-sm" onclick="expLoad(true).then(renderExpense)">ลองใหม่</button></div>`:'<div class="empty"><div class="empty-icon">⏳</div><div>กำลังโหลดใบเบิก...</div></div>';return;}
@@ -13498,20 +13510,20 @@ function renderExpense(){
 const expKey=()=>{const r=exp.rows.find(x=>x.id===exp.sel);return r?[r.id,r.status,r.clear_status,r.updated_at].join('|'):'';};
 function expSnap(){const p=document.getElementById('exp-panel');if(!p||exp.mode!=='view')return null;return {f:p.contains(document.activeElement)?document.activeElement.id:'',v:[...p.querySelectorAll('input[id^="exp-"],select[id^="exp-"],.exp-oth')].filter(e=>e.type!=='file').map(e=>[e.classList.contains('exp-oth')?e.value:'#'+e.id,e.value,e.checked])};}
 function expListOnly(){ // ค้นหา: วาดใหม่โดยไม่ทิ้งฟอร์มที่กำลังกรอก
-  if(exp.mode==='edit')expGrab();
   renderExpense();const e=document.getElementById('exp-q');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length);}
 }
 function expTab(t){exp.tab=t;if(exp.mode==='view'){exp.mode='';exp.sel='';}renderExpense();}
-function expClose(){if(exp.busy)return;if(exp.mode==='edit'){expGrab();const f=exp.f||{},st=mfState['exp-bill'];if((!f.id&&(f.lines||[]).some(l=>String(l.amount||'')!==''||String(l.detail||'').trim())||st&&st.files.length)&&!confirm('ใบนี้ยังไม่ได้ส่ง ปิดแล้วข้อมูลที่กรอกจะหาย ปิดเลยไหม?'))return;}exp.mode='';exp.sel='';exp.f=null;renderExpense();}
+function expClose(){if(exp.busy)return;if(expDirty()&&!confirm('ใบนี้ยังไม่ได้ส่ง ปิดแล้วข้อมูลที่กรอกจะหาย ปิดเลยไหม?'))return;exp.mode='';exp.sel='';exp.f=null;renderExpense();}
 function expOpen(id){if(exp.busy)return;if(exp.mode==='edit'){expClose();if(exp.mode)return;}exp.sel=id;exp.mode='view';exp.f=null;renderExpense();}
 const expLine=(o={})=>({date:o.date||todayISO(),category:'',detail:'',pr_ref:o.pr_ref||'',amount:''});
 function expNew(){
   if(!guardEdit())return;if(!exp.loaded){alert(exp.missing?'ต้องรันไฟล์ console_expense_claims.sql ใน Supabase ก่อน':'ยังโหลดข้อมูลไม่เสร็จ ลองอีกครั้ง');return;}
+  if(exp.busy)return;if(exp.mode==='edit'){expClose();if(exp.mode)return;}
   const me=getActorName(),last=exp.rows.find(r=>r.claimant_name===me&&r.pay_to);
   exp.f={id:'',kind:'reimburse',company_id:'profix',claimant_name:me,lines:[expLine()],bill_urls:'',pay_to:last?last.pay_to:''};
-  exp.sel='';exp.mode='edit';mfReset('exp-bill','');renderExpense();
+  exp.sel='';exp.mode='edit';mfReset('exp-bill','');exp.f0=expFormKey();renderExpense();
 }
-function expEdit(){const r=exp.rows.find(x=>x.id===exp.sel);if(!r)return;exp.f={...r,lines:expLines(r).map(l=>({date:l.date,category:l.category,detail:l.detail,pr_ref:l.pr_ref||'',amount:l.amount})),pay_to:r.pay_to||''};exp.mode='edit';mfReset('exp-bill',r.bill_urls);renderExpense();}
+function expEdit(){const r=exp.rows.find(x=>x.id===exp.sel);if(!r)return;exp.f={...r,lines:expLines(r).map(l=>({date:l.date,category:l.category,detail:l.detail,pr_ref:l.pr_ref||'',amount:l.amount})),pay_to:r.pay_to||''};exp.mode='edit';mfReset('exp-bill',r.bill_urls);exp.f0=expFormKey();renderExpense();}
 function expGrab(){const f=exp.f;if(!f)return;document.querySelectorAll('#exp-panel [data-f]').forEach(e=>{f[e.dataset.f]=e.value;});document.querySelectorAll('#exp-panel [data-k]').forEach(e=>{const l=f.lines[+e.dataset.l];if(l)l[e.dataset.k]=e.value;});}
 function expPick(k,v){expGrab();exp.f[k]=v;expPanel();}
 function expPr(i,v){const e=document.getElementById('exp-prn-'+i);if(!e)return;const j=v.trim()?liveJobs().find(x=>sameJob(x.id,canonPR(v))):null;e.textContent=!v.trim()?'':j?`${j.branch||''} · ${j.client||''}`:'ไม่พบเลขงานนี้ในคิวช่าง';e.style.color=v.trim()&&!j?'var(--orange)':'';}
