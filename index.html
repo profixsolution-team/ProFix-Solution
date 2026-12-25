@@ -743,7 +743,7 @@ select option{background:var(--surface2);}
 .tp-adj{width:110px;text-align:right;background:#18233a;border:1px solid #2a3550;color:#fff;border-radius:6px;padding:4px 8px}
 .tp-adj-note{width:100%;margin-top:4px;background:#18233a;border:1px solid #2a3550;color:#fff;border-radius:6px;padding:5px 8px;font-family:inherit;font-size:12px}
 .tp-paid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:12px 16px;border-top:1px solid var(--border)}
-.tp-paid>div:last-child{grid-column:1/-1}.tp-paid-net{font-weight:800;font-size:16px;color:var(--green)}
+.tp-paid>div:nth-child(n+3){grid-column:1/-1}.tp-slips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px;margin-top:8px}.tp-paid>.tp-slips{margin-top:0;justify-content:flex-end}.tp-slips .mf-th{width:52px;height:64px}.tp-paid-net{font-weight:800;font-size:16px;color:var(--green)}
 .tp-note{background:var(--accent-dim);border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.7;margin-bottom:12px}.tp-note.warn{background:var(--yellow-dim)}
 .pmm-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.pmm-top .filter-select{width:auto}
 .pmm-wrap{display:grid;grid-template-columns:300px minmax(0,1fr) 300px;gap:10px;height:calc(100vh - 250px);min-height:560px}
@@ -3099,6 +3099,13 @@ body.pfpv-lock{overflow:hidden;}
       <div class="form-group"><label>หมายเหตุ</label><input id="tpm-note"></div>
     </div>
     <div class="modal-footer"><button class="btn btn-ghost" onclick="closeM('m-tp-pay')">ยกเลิก</button><button class="btn btn-primary" id="tpm-save" onclick="tpConfirmPay()">บันทึกจ่าย</button></div>
+  </div>
+</div>
+<div class="modal-overlay" id="m-tp-slip">
+  <div class="modal" style="max-width:480px;">
+    <div class="modal-header"><div class="modal-title">สลิปโอนเงินช่าง</div><button class="close-btn" onclick="closeM('m-tp-slip')">×</button></div>
+    <div class="modal-body"><div class="tp-note" id="tps2-sum" style="margin-bottom:12px"></div><div class="form-group"><label>สลิป</label><div id="tps2-slip"></div></div></div>
+    <div class="modal-footer"><button class="btn btn-ghost" onclick="closeM('m-tp-slip')">ยกเลิก</button><button class="btn btn-primary" id="tps2-save" onclick="tpSlipSave()">บันทึกสลิป</button></div>
   </div>
 </div>
 <div class="modal-overlay" id="m-team-finance">
@@ -7700,6 +7707,7 @@ function mfView(list,i){
   const d=document.createElement('div');d.id='mf-view';d.className='mf-view';d.tabIndex=-1;
   d.innerHTML=`<div class="mf-vb"><span>${i+1} / ${n}</span><span>${/^https?:/i.test(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">เปิดแท็บใหม่</a>`:''}<button type="button" data-a="x" title="ปิด">✕</button></span></div>${mfIsPdf(u)?`<a class="mf-vp" href="${esc(u)}" target="_blank" rel="noopener">📄 เปิดไฟล์ PDF</a>`:`<img src="${esc(u)}" alt="ไฟล์แนบ ${i+1}">`}${n>1?'<button type="button" class="mf-nv l" data-a="p" title="ก่อนหน้า">‹</button><button type="button" class="mf-nv r" data-a="n" title="ถัดไป">›</button>':''}`;
   const go=a=>a==='x'?d.remove():mfView(list,i+(a==='n'?1:-1));
+  const im=d.querySelector('img');if(im)im.onerror=()=>{const a=document.createElement('a');a.className='mf-vp';a.href=u;a.target='_blank';a.rel='noopener';a.textContent='แสดงรูปนี้ไม่ได้ — เปิดไฟล์';im.replaceWith(a);};
   d.onclick=e=>{const a=e.target.dataset?.a;if(a)go(a);else if(e.target===d)go('x');};
   d.onkeydown=e=>{const a={Escape:'x',ArrowRight:'n',ArrowLeft:'p'}[e.key];if(a){e.stopPropagation();e.preventDefault();go(a);}};
   document.body.appendChild(d);d.focus();
@@ -12554,7 +12562,7 @@ function tpTeamPanelHtml(team,tjs,st,paid){
   if(pays.length){
     html+=`<div class="tp-sub" style="padding:14px 16px 6px;">เอกสารจ่ายที่มีงานของเดือนนี้</div>${pays.map(p=>{const its=tpItemsOf(p.id);return `<div class="tp-paid"><div><b>${esc(p.doc_no||p.id)}</b> · โอน ${tpThaiDate(p.paid_at)}${p.transfer_ref?' · อ้างอิง '+esc(p.transfer_ref):''}<div class="tm" style="font-size:12px;">${its.length} งาน · ค่าแรง ฿${money(p.gross)} · หัก ${money(p.wht_amount)}${Number(p.adjust_amount)?` · ปรับ ${money(p.adjust_amount)}${p.adjust_note?' ('+esc(p.adjust_note)+')':''}`:''} · บันทึกโดย ${esc(p.created_by||'-')}</div></div>
       <div class="tp-paid-net mono">฿${money(p.net)}</div>
-      <div class="flex g8" style="flex-wrap:wrap;justify-content:flex-end"><button class="btn btn-ghost btn-sm" onclick="tpPrintVoucher('${esc(p.id)}')">🧾 ใบสำคัญรับเงิน</button><button class="btn btn-ghost btn-sm" onclick="tpPrint50Tawi('${esc(p.id)}')">📄 50 ทวิ</button><button class="btn btn-ghost btn-sm" onclick="tpExportTeamXlsx('${esc(p.id)}')">⬇ Excel</button>${p.slip_url?`<button class="btn btn-ghost btn-sm" data-u="${esc(p.slip_url)}" onclick="mfOpen(this.dataset.u)">สลิป${mfUrls(p.slip_url).length>1?` (${mfUrls(p.slip_url).length})`:''}</button>`:''}<button class="btn btn-ghost btn-sm" style="color:var(--red)" onclick="tpCancelPayout('${esc(p.id)}')">ยกเลิก</button></div></div>`;}).join('')}`;
+      <div class="flex g8" style="flex-wrap:wrap;justify-content:flex-end"><button class="btn btn-ghost btn-sm" onclick="tpPrintVoucher('${esc(p.id)}')">🧾 ใบสำคัญรับเงิน</button><button class="btn btn-ghost btn-sm" onclick="tpPrint50Tawi('${esc(p.id)}')">📄 50 ทวิ</button><button class="btn btn-ghost btn-sm" onclick="tpExportTeamXlsx('${esc(p.id)}')">⬇ Excel</button><button class="btn btn-ghost btn-sm" style="color:var(--red)" onclick="tpCancelPayout('${esc(p.id)}')">ยกเลิก</button></div>${tpSlipHtml(p)}</div>`;}).join('')}`;
   }
   html+='</div>';
   // แถบบันทึกจ่าย (เลือกงานที่รอจ่าย)
@@ -12633,7 +12641,7 @@ function tpDrawer(id,keepFocus){
     <div class="flex g8" style="margin-top:8px;flex-wrap:wrap;align-items:center"><span class="tm" style="font-size:12px">สถานะงาน</span>${finJobStatusSel(j)}${waitBillNote(j)}${claimBtn(j)}</div>
     <div class="tp-dw-two"><button class="btn btn-ghost btn-sm" data-id="${I}" onclick="openDet(this.dataset.id)">📋 ดูข้อมูลงาน</button><button class="btn btn-ghost btn-sm" data-id="${I}" onclick="openReportModal(this.dataset.id)">📷 รายงานช่าง</button></div></div>
   <div class="tp-dw-b">
-    ${lock?`<div class="tp-note warn">จ่ายช่างแล้วในเอกสาร <b>${esc(po&&po.doc_no||'')}</b> — แก้ค่าแรง/ค่าของไม่ได้ ต้องยกเลิกเอกสารจ่ายก่อน</div>`:s==='open'?'<div class="tp-note">งานยังไม่เสร็จ — กรอกค่าแรงไว้ก่อนได้ จะขึ้นเป็น "รอจ่าย" เมื่อช่างส่งงานแล้ว</div>':s==='pre'?`<div class="tp-note">งานเสร็จก่อนวันเริ่มใช้ระบบจ่ายช่าง (${tpThaiDate(techPay.settings.start_date)}) — ถือว่าจ่ายนอกระบบแล้ว (เปลี่ยนวันเริ่มได้ที่ ⚙)</div>`:''}
+    ${lock?`<div class="tp-note warn">จ่ายช่างแล้วในเอกสาร <b>${esc(po&&po.doc_no||'')}</b> — แก้ค่าแรง/ค่าของไม่ได้ ต้องยกเลิกเอกสารจ่ายก่อน${po?`<div style="margin-top:8px"><button class="btn btn-ghost btn-sm" onclick="tpPrintVoucher('${esc(po.id)}')">🧾 ใบสำคัญรับเงิน</button></div>${tpSlipHtml(po)}`:''}</div>`:s==='open'?'<div class="tp-note">งานยังไม่เสร็จ — กรอกค่าแรงไว้ก่อนได้ จะขึ้นเป็น "รอจ่าย" เมื่อช่างส่งงานแล้ว</div>':s==='pre'?`<div class="tp-note">งานเสร็จก่อนวันเริ่มใช้ระบบจ่ายช่าง (${tpThaiDate(techPay.settings.start_date)}) — ถือว่าจ่ายนอกระบบแล้ว (เปลี่ยนวันเริ่มได้ที่ ⚙)</div>`:''}
     ${finReady()?`<div class="tp-grp tp-sec"><div class="tp-sec-h"><h4>✅ ตรวจทานก่อนจ่าย</h4><span style="flex:1"></span>${rv?`<span class="tp-pill ok" title="${esc(rv.by||'')}">✓ ตรวจแล้ว · ${esc(rv.by||'')} ${tpThaiDate(String(rv.at||'').slice(0,10))}</span><button class="btn btn-ghost btn-xs" onclick="tpUnreview()">ยกเลิก</button>`:''}</div>
       ${tpChecks(j,s).map(c=>`<div class="tp-ck"><span class="ic ${c.s}">${c.s==='ok'?'✓':c.s==='info'?'i':c.s==='warn'?'!':'✕'}</span><div>${c.t}${c.d?`<small>${c.d}</small>`:''}</div></div>`).join('')}</div>
     <div class="tp-grp tp-sec"><div class="tp-sec-h"><h4>📄 ใบเสนอราคาของงานนี้</h4>${ql.length?`<span class="tp-cnt">${ql.length} ใบ</span>`:''}<span style="flex:1"></span>${ql.length?`<button class="btn btn-ghost btn-sm" data-id="${I}" onclick="tpQtPreview(this.dataset.id,0)">ดูทุกใบ</button>`:''}</div>${tpQtCardsHtml(j,lock)}</div>`
@@ -12658,7 +12666,7 @@ function tpDrawer(id,keepFocus){
   <div class="tp-dw-f"><button class="btn btn-ghost" onclick="tpCloseDrawer()">ปิด</button><button class="btn btn-ghost" onclick="tpSaveDrawer(false)">บันทึก</button>${lock||rv?`<button class="btn btn-primary" onclick="tpSaveDrawer(true)">บันทึก + งานถัดไป ›</button>`:`<button class="btn tp-okbtn" onclick="tpMarkReviewed()">✓ ตรวจแล้ว + งานถัดไป ›</button>`}</div>`;
   dw.classList.add('on');document.getElementById('tp-dw-ov').classList.add('on');
   dw.onkeydown=e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'&&e.target.type==='number'){e.preventDefault();tpSaveDrawer(true);}};
-  if(!keepFocus)setTimeout(()=>{const i=document.getElementById(lock?'tpd-pc':'tpd-pt');if(i){i.focus();i.select&&i.select();}},120);
+  if(!keepFocus&&!lock)setTimeout(()=>{const i=document.getElementById('tpd-pt');if(i){i.focus();i.select&&i.select();}},120);
 }
 function tpStep(n){const ids=tpVisibleIds(),i=ids.indexOf(tpState.open),nx=ids[i+n];if(nx)tpDrawer(nx);}
 function tpSaveDrawer(next){
@@ -13245,10 +13253,62 @@ table.it{width:100%;border-collapse:collapse;margin-top:8px}.it th{background:#0
 .words{margin-top:6px;text-align:right;font-weight:700}
 .sig{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:34px;text-align:center}.sig div{margin-top:46px;padding-top:6px;border-top:1px dotted #6b7280;color:#4b5563;position:relative}.sig .sgi{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);max-height:44px;max-width:150px;object-fit:contain}.sig.sig4{grid-template-columns:repeat(4,1fr)}.s50{position:relative;display:inline-block}.s50 img{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);max-height:40px;max-width:150px;object-fit:contain}
 .box{border:1px solid #9ca3af;border-radius:6px;padding:8px 10px;margin-top:8px}
+.slg{display:grid;gap:6mm;height:238mm;margin-top:6mm}.slg>div{min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;color:#6b7280}.slg img{max-width:100%;max-height:100%;object-fit:contain}
+.slg.n2{grid-template-columns:1fr 1fr}.slg.n4{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
 @media print{html,body{background:#fff}.toolbar{display:none}.sheet{margin:0;box-shadow:none}}`;
 function tpDocShell(title,body){return `<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><title>${esc(title)}</title><style>${TP_DOC_CSS}</style></head><body><div class="toolbar"><div>${esc(title)}</div><div><button class="btn-ghost" onclick="window.close()">ปิด</button><button class="btn-print" onclick="window.print()">พิมพ์ / Save PDF</button></div></div>${body}</body></html>`;}
 function tpCoHead(co){return `<div class="co"><b>${esc(co.name||co.displayName||'')}</b> <span style="color:#6b7280">(${esc(co.branch||'สำนักงานใหญ่')})</span><div>${esc(co.address||'')}</div><div>เลขประจำตัวผู้เสียภาษี ${esc(co.taxId||'-')}${co.phone?' · โทร '+esc(co.phone):''}</div></div>`;}
-function tpPrintVoucher(payoutId,team){
+// ===== สลิปโอนเงินจ่ายช่าง (2026-12-25 · ต่อ 76) — รูปย่อกดดูได้ + ต่อท้ายใบสำคัญรับเงิน =====
+function tpSlipHtml(p){
+  const u=mfUrls(p.slip_url),bt=`<button type="button" class="btn btn-ghost btn-xs" onclick="event.stopPropagation();tpSlipEdit('${esc(p.id)}')">${u.length?'แก้ไขสลิป':'＋ แนบสลิป'}</button>`;
+  if(!u.length)return `<div class="tp-slips tm">ไม่ได้แนบสลิป ${bt}</div>`;
+  return `<div class="tp-slips"><span class="tm">สลิป${u.length>1?` ${u.length} ไฟล์`:''}</span>${u.map((x,i)=>`<span class="mf-th" data-u="${esc(p.slip_url)}" onclick="event.stopPropagation();mfView(mfUrls(this.dataset.u),${i})" title="กดดูสลิป">${mfIsPdf(x)?'<b>PDF</b>':`<img src="${esc(x)}" alt="สลิป" onerror="this.replaceWith('สลิป')">`}</span>`).join('')}${bt}</div>`;
+}
+// แนบ/แก้สลิปหลังบันทึกจ่ายแล้ว — แก้เฉพาะ slip_url ไม่แตะยอดหรือเลขเอกสาร
+let tpSlipCur={id:'',base:''};
+function tpSlipEdit(id){
+  if(!guardEdit())return;const p=(techPay.payouts||[]).find(x=>x.id===id);if(!p)return;
+  tpSlipCur={id,base:mfUrls(p.slip_url).join('\n')};
+  document.getElementById('tps2-sum').innerHTML=`<b>${esc(p.doc_no||'')}</b> · ${esc(p.team||'')} · โอน ${tpThaiDate(p.paid_at)} · <b>฿${money(p.net)}</b>`;
+  mfReset('tps2-slip',p.slip_url||'');openM('m-tp-slip');
+}
+async function tpSlipSave(){
+  if(!guardEdit())return;
+  const {id,base}=tpSlipCur,p=(techPay.payouts||[]).find(x=>x.id===id),btn=document.getElementById('tps2-save'),st=mfState['tps2-slip'];if(!p||!st||btn.disabled)return;
+  if(!st.files.length&&st.urls.join('\n')===base){closeM('m-tp-slip');return;}
+  btn.disabled=true;btn.textContent='กำลังบันทึก...';
+  try{
+    // อีกเครื่องแก้สลิปใบเดียวกัน หรือยกเลิกใบไปแล้ว → ไม่ทับ
+    const now=(await sbFetchJson('tech_payouts',`?select=id,slip_url,status&id=eq.${encodeURIComponent(id)}`)||[])[0];
+    if(!now||now.status!=='paid')throw new Error('ใบนี้ถูกยกเลิกไปแล้ว — รีเฟรชหน้าแล้วตรวจอีกครั้ง');
+    const cur=mfUrls(now.slip_url).join('\n');
+    if(cur!==base){st.urls=mfUrls(cur);tpSlipCur.base=cur;mfRender('tps2-slip');throw new Error('มีคนแก้สลิปใบนี้ไปก่อนหน้า — ดึงสลิปล่าสุดมาให้แล้ว ตรวจแล้วกดบันทึกใหม่');}
+    const url=await mfUpload('tps2-slip','TPAY-'+p.period_key,(i,n)=>{btn.textContent=n>1?`กำลังอัปสลิป ${i}/${n}...`:'กำลังอัปสลิป...';});
+    const patch={slip_url:url,updated_at:new Date().toISOString(),updated_by:getActorName()};
+    const r=await fetch(splitUrl('tech_payouts',`?id=eq.${encodeURIComponent(id)}&status=eq.paid&select=id`),{method:'PATCH',headers:sbHeaders({'Prefer':'return=representation'}),body:JSON.stringify(patch)});
+    if(!r.ok)throw new Error(await r.text());
+    if(!(await r.json()).length)throw new Error('ไม่มีสิทธิ์แก้ หรือใบนี้ถูกยกเลิกไปแล้ว');
+    writeAuditLog('tech_payout_slip','tech_payout',id,{slip_url:base},{slip_url:url},{...p,...patch});
+    const live=(techPay.payouts||[]).find(x=>x.id===id);if(live)Object.assign(live,patch);
+    closeM('m-tp-slip');
+    // ค่าที่พิมพ์ค้างในแผงงาน (ยังไม่กดบันทึก) ต้องไม่หายตอนวาดใหม่
+    const typed=[...document.querySelectorAll('#tp-dw input[id],#tp-dw textarea[id]')].filter(x=>x.type!=='checkbox'&&!x.disabled&&x.value!==x.defaultValue).map(x=>[x.id,x.value]);
+    renderTP();typed.forEach(([k,v])=>{const x=document.getElementById(k);if(x)x.value=v;});broadcastDataChanged('techpay');
+  }catch(e){alert('บันทึกสลิปไม่สำเร็จ: '+e.message);}
+  finally{btn.disabled=false;btn.textContent='บันทึกสลิป';}
+}
+// หน้าสลิปต่อท้ายใบสำคัญ: รูป 1–2 ใบเต็มหน้า · 3 ใบขึ้นไป หน้าละ 4 · PDF แปลงเป็นภาพ หน้าละ 1
+async function tpSlipSheets(p){
+  const imgs=[],full=[];
+  for(const u of mfUrls(p.slip_url)){
+    if(!mfIsPdf(u)){imgs.push(u);continue;}
+    try{full.push(...(await bundlePdfPages(u)).map(x=>x.img));}catch(e){console.warn('slip pdf',e);full.push('!'+u);}
+  }
+  const cell=s=>s[0]==='!'?`<div><a href="${esc(s.slice(1))}" target="_blank" rel="noopener">แสดงไฟล์ PDF นี้ในเอกสารไม่ได้ — กดเปิดไฟล์</a></div>`:`<div><img src="${esc(s)}" alt="สลิป" onerror="this.parentNode.textContent='แสดงรูปสลิปนี้ไม่ได้'"></div>`;
+  const pages=[...imageChunks(imgs,imgs.length>2?4:2),...full.map(x=>[x])];
+  return pages.map((g,i)=>`<div class="sheet"><div class="hd"><div class="co"><b>สลิปการโอนเงิน</b><div>แนบใบสำคัญรับเงินเลขที่ ${esc(p.doc_no||'-')} · ${esc(p.payee_name||p.team||'')} · โอน ${tpThaiDate(p.paid_at)} · ฿${money(p.net)}</div></div>${pages.length>1?`<div>${i+1} / ${pages.length}</div>`:''}</div><div class="slg n${g.length>2?4:g.length}">${g.map(cell).join('')}</div></div>`).join('');
+}
+async function tpPrintVoucher(payoutId,team){
   const D=tpDocData(payoutId,team);if(!D)return;
   const {p,rows,payee,period,payer}=D;
   const body=`<div class="sheet">${D.draft?'<div class="draft">ร่าง · ยังไม่ได้บันทึกจ่าย</div>':''}
@@ -13260,7 +13320,13 @@ function tpPrintVoucher(payoutId,team){
   <div class="words">(${esc(thaiBahtText(p.net))})</div>
   <div class="box">ชำระโดย ☒ โอนเงิน ${payee.bank?'เข้าบัญชี '+esc(payee.bank):''}${p.transfer_ref?' · อ้างอิง '+esc(p.transfer_ref):''} &nbsp;&nbsp; ☐ เงินสด</div>
   <div class="sig"><div>ผู้รับเงิน<br>(${esc(payee.name)})</div>${tpSigCell('ผู้จ่ายเงิน',tpSigOf(p.payer_company||payer.id,'payer'))}${tpSigCell('ผู้อนุมัติ',tpSigOf(p.payer_company||payer.id,'approver'))}</div></div>`;
-  generateDocWindow(tpDocShell('ใบสำคัญรับเงิน '+(p.doc_no||p.team),body));
+  const title='ใบสำคัญรับเงิน '+(p.doc_no||p.team),su=D.draft?[]:mfUrls(p.slip_url);
+  if(!su.some(mfIsPdf)){generateDocWindow(tpDocShell(title,body+(su.length?await tpSlipSheets(p):'')));return;}
+  // มีสลิป PDF ต้องแปลงเป็นภาพก่อน → เปิดแท็บรอไว้ตั้งแต่ตอนกด กัน browser บล็อก popup
+  const w=window.open('','_blank');if(!w){alert('Browser บล็อก popup อยู่ กรุณาอนุญาต popup แล้วลองใหม่');return;}
+  try{w.document.write('<!doctype html><meta charset="utf-8"><title>กำลังเตรียมเอกสาร</title><body style="font-family:sans-serif;padding:32px;color:#333">กำลังเตรียมใบสำคัญและสลิป…</body>');}catch(e){}
+  const html=tpDocShell(title,body+await tpSlipSheets(p));if(w.closed)return;
+  const url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));w.location.href=url;setTimeout(()=>URL.revokeObjectURL(url),120000);
 }
 function tpTaxBoxes(id){const s=String(id||'').replace(/\D/g,'').padEnd(13,' ').slice(0,13);const g=[1,4,5,2,1];let i=0;return g.map(n=>{const part=s.slice(i,i+n);i+=n;return [...part].map(ch=>`<span class="tb">${ch.trim()?esc(ch):'&nbsp;'}</span>`).join('');}).join('<span class="dash">-</span>');}
 // 50 ทวิ — วางตามแบบฟอร์มของกรมสรรพากร (ฉบับที่ 1 / ฉบับที่ 2 · ผู้มีหน้าที่หัก / ผู้ถูกหัก · ตารางประเภทเงินได้ครบทุกข้อ)
