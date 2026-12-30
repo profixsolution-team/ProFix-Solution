@@ -889,6 +889,14 @@ select.fj-pm-auto{border-color:var(--green)!important;box-shadow:0 0 0 3px rgba(
 .tp-paybar{position:sticky;bottom:12px;z-index:4;margin-top:12px;background:#0b1220;color:#fff;border-radius:16px;padding:12px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;box-shadow:0 12px 34px rgba(15,23,42,.25)}
 .tp-paybar .tp-pbx{font-size:12px;color:#94a3b8}
 .tp-paybar .tp-pb-ghost{background:transparent!important;color:#fff!important;border-color:#334155!important}
+/* ค้นหาเลข PR ในหน้าจ่ายช่าง (2026-12-30 · ต่อ 82) */
+.tp-find{display:inline-block;flex:none}.tp-qwrap{position:relative;height:0}.tp-find .search-input{width:210px;flex:none}
+.tp-qr{position:absolute;top:-6px;left:0;width:440px;max-width:100%;max-height:60vh;overflow:auto;background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:0 16px 40px rgba(15,23,42,.18);z-index:60;padding:6px}
+.tp-qi{display:flex;gap:10px;align-items:center;width:100%;border:0;background:none;font:inherit;color:var(--text);text-align:left;padding:8px 10px;border-radius:10px;cursor:pointer}
+.tp-qi:hover,.tp-qi:focus-visible{background:var(--surface2)}.tp-qi[disabled]{cursor:default;opacity:.7}
+.tp-qi>span:first-child{flex:1;min-width:0}.tp-qi small{display:block;color:var(--text3);font-size:12px}.tp-qi .st{text-align:right;flex:none}
+.tp-qm{padding:10px;color:var(--text3);font-size:12.5px}
+.tp-jt .tp-jr.tp-hit td{background:var(--accent-dim)}.tp-jt .tp-jr.tp-hit td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
 .tp-dw-ov{position:fixed;inset:0;background:rgba(15,23,42,.25);opacity:0;pointer-events:none;transition:opacity .15s;z-index:900}
 .tp-dw-ov.on{opacity:1;pointer-events:auto}
 .tp-dw{position:fixed;top:0;right:0;bottom:0;width:460px;max-width:100%;background:var(--surface);box-shadow:-10px 0 40px rgba(15,23,42,.18);transform:translateX(105%);transition:transform .2s;z-index:901;display:flex;flex-direction:column}
@@ -2377,8 +2385,9 @@ body.pfpv-lock{overflow:hidden;}
 <div class="page" id="page-tech-pay">
   <div class="page-header"><div><div class="page-title">การเงิน & จ่ายช่าง</div><div class="page-sub">ทุกงานที่ช่างเข้า แยกตามเดือน · กดที่งานเพื่อกรอกค่าแรง / ค่าของ · หัก ณ ที่จ่าย · ใบสำคัญรับเงิน / 50 ทวิ</div></div>
     <div class="flex g8 tp-hbar" style="align-items:center;flex-wrap:wrap"><div class="d2-seg" id="tp-tabs"><button type="button" class="on" data-t="pay" onclick="tpSetTab('pay')">จ่ายช่าง</button><button type="button" data-t="ov" onclick="tpSetTab('ov')">ภาพรวมการเงิน</button></div>
+      <span class="tp-paybtns tp-find"><input type="search" class="search-input" id="tp-q" placeholder="🔍 ค้นหาเลข PR" aria-label="ค้นหาเลข PR ในหน้าจ่ายช่าง" autocomplete="off" spellcheck="false" oninput="tpFind()" onfocus="tpFind()" onkeydown="tpFindKey(event)"></span>
       <span class="tp-paybtns flex g8"><button class="btn btn-ghost btn-sm" onclick="tpExportPeriodXlsx()" title="Excel ของเดือนที่ดูอยู่">⬇ Excel</button><button class="btn btn-ghost btn-sm" onclick="tpPrintPeriodSummary()" title="สรุปจ่ายช่างของเดือนที่ดูอยู่">🖨 สรุป (PDF)</button><button class="btn btn-ghost btn-sm" onclick="tpOpenSettings()" title="ตั้งค่าจ่ายช่าง">⚙</button></span></div></div>
-  <div class="content"><div id="techpay-list"></div><div id="tp-ov-wrap" style="display:none"></div></div>
+  <div class="content"><div class="tp-qwrap"><div class="tp-qr" id="tp-qr" hidden></div></div><div id="techpay-list"></div><div id="tp-ov-wrap" style="display:none"></div></div>
 </div>
 <div class="page" id="page-clear">
   <div class="page-header"><div><div class="page-title">🧹 เคลียร์ยอด</div><div class="page-sub">เลือกเดือน → ทำตามรายการทีละข้อ · กดปุ่มแล้วระบบพาไปหน้าที่ต้องแก้</div></div>
@@ -12343,7 +12352,47 @@ function renderTP(){
   // 2026-12-16 (ต่อ 47): เลื่อนเฉพาะแถบเดือนแนวนอน — เดิม scrollIntoView ดึงทั้งหน้าขึ้นบนทุกครั้งที่ติ๊กเลือก
   const on=c.querySelector('.tp-mchip.on'),bar=on&&on.parentElement;if(bar&&bar.scrollWidth>bar.clientWidth)bar.scrollLeft=on.offsetLeft-bar.offsetLeft-(bar.clientWidth-on.offsetWidth)/2;
   if(tpState.open&&document.getElementById('tp-dw')?.classList.contains('on'))tpDrawer(tpState.open,true);
+  if(document.getElementById('tp-qr')?.hidden===false)tpFind();
 }
+// ===== ค้นหาเลข PR (2026-12-30 · ต่อ 82) — หาทุกเดือน ทุกทีม ทุกบริษัท แล้วพาไปที่แถวของงาน =====
+// ช่องอยู่ในหัวหน้า (ไม่อยู่ใน #techpay-list) → รีเฟรชอัตโนมัติไม่ล้างคำที่พิมพ์
+const tpFindNorm=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9ก-๙]/g,'');
+function tpFindList(v){
+  const q=tpFindNorm(v);if(q.length<2)return null;
+  const rank=j=>{const k=tpFindNorm(j.id);return k===q||k==='PR'+q?0:k.endsWith(q)?1:2;};
+  return liveJobs().filter(j=>tpFindNorm(j.id).includes(q)).map(j=>[rank(j),tpJobDate(j),j]).sort((a,b)=>a[0]-b[0]||b[1].localeCompare(a[1])).map(x=>x[2]);
+}
+// เหตุผลที่งานนี้ไม่มีแถวในหน้าจ่ายช่าง ('' = มี)
+function tpFindWhy(j){return !tpHasTeam(j)?'ยังไม่ระบุทีมช่าง':!/^\d{4}-\d{2}/.test(tpJobDate(j))?'ยังไม่มีวันที่เข้างาน':'';}
+function tpFind(){
+  const box=document.getElementById('tp-qr'),l=tpFindList(document.getElementById('tp-q').value);
+  if(!l){box.hidden=true;box.innerHTML='';return;}
+  // กล่องอยู่นอกแถบปุ่ม (มือถือแถบปุ่มเลื่อนแนวนอน จะตัดกล่องทิ้ง) → จัดให้ตรงกับช่องพิมพ์
+  box.hidden=false;const w=box.parentNode.getBoundingClientRect();box.style.left=Math.max(0,Math.min(document.getElementById('tp-q').getBoundingClientRect().left-w.left,w.width-box.offsetWidth))+'px';
+  if(!techPay.loaded){box.innerHTML='<div class="tp-qm">กำลังโหลดข้อมูลจ่ายช่าง...</div>';return;}
+  const paid=tpPaidMap(),MAX=20;
+  box.innerHTML=l.slice(0,MAX).map(j=>{
+    const why=tpFindWhy(j),d=tpJobDate(j),s=tpPayState(j,paid),po=s==='paid'?paid.get(tpKey(j.id)):null;
+    return `<button type="button" class="tp-qi" data-id="${esc(j.id)}" ${why?'disabled':''} onclick="tpFindGo(this.dataset.id)"><span><b class="mono ta">${esc(j.id)}</b> ${esc(j.branch||'')}<small>${why?`ไม่อยู่ในหน้านี้ — ${why}`:`${esc(j.team)} · เข้า ${tpThaiDate(d.slice(0,10))} · ${esc(tpCoLabel(tpCoOf(j)))}`}</small></span>${why?'':`<span class="st"><span class="tp-pill ${TP_PS[s][1]}">${TP_PS[s][0]}</span>${po?`<small>${esc(po.doc_no||'')}</small>`:''}</span>`}</button>`;}).join('')
+    +(l.length>MAX?`<div class="tp-qm">มีอีก ${l.length-MAX} งาน — พิมพ์เลขให้ยาวขึ้น</div>`:'')||'<div class="tp-qm">ไม่พบงานที่มีเลข PR นี้</div>';
+}
+function tpFindClose(){const b=document.getElementById('tp-qr');if(b)b.hidden=true;}
+function tpFindKey(e){
+  if(e.key==='Escape'){e.stopPropagation();tpFindClose();return;}
+  if(e.key!=='Enter')return;
+  e.preventDefault();const j=techPay.loaded&&(tpFindList(e.target.value)||[]).find(x=>!tpFindWhy(x));if(j)tpFindGo(j.id);
+}
+function tpFindGo(id){
+  const j=liveJobs().find(x=>x.id===id);if(!j||tpFindWhy(j))return;
+  const co=tpCoOf(j),d=tpJobDate(j),ym=d.slice(0,7),h=tpState.half;
+  // อยู่มุมมองเดิม → งานที่ติ๊กเลือกไว้ไม่หาย · เปลี่ยนบริษัท/เดือน/ทีม → ล้างเหมือนกดเปลี่ยนเอง
+  if(co!==tpCo()){tpState.co=co;tpState.adjust={};tpState.adjustNote={};tpState.sel.clear();}
+  if(ym!==tpState.ym||j.team!==tpState.team)tpState.sel.clear();
+  if(h&&((+d.slice(8,10)<=15)!==(h===1)))tpState.half=0;
+  Object.assign(tpState,{ym,team:j.team,f:'all',hit:j.id});tpFindClose();document.getElementById('tp-q').blur();renderTP();
+  document.querySelector('#techpay-list .tp-hit')?.scrollIntoView({block:'center'});
+}
+document.addEventListener('pointerdown',e=>{if(!e.target.closest?.('.tp-find,.tp-qr'))tpFindClose();});
 // ===== ตรวจเอกสารก่อนจ่าย (2026-11-30 · mockups/techpay-qt-review-v3.html) =====
 // ใบเสนอราคาทุกใบของงาน + นับ/ไม่นับ (j.tpQt) + เช็กลิสต์ + ✓ ตรวจแล้ว (j.tpReviewed = {at,by})
 function tpQtNo(q){return q.doc_no||q.sales_invoice_no||String(q.id).slice(0,8);}
@@ -12539,7 +12588,7 @@ function tpTeamPanelHtml(team,tjs,st,paid){
   const unk=tpCo()==='?';
   const row=j=>{const s=st.get(j.id),P=TP_PS[s],k=tpKey(j.id),pl=tpPurLines(j),pn=pl?pl.filter(l=>!l.used&&l.as!=='skip').length:0,po=s==='paid'?paid.get(k):null,d=tpJobDate(j);
     const need=chkSet.has(j.id),src=tpPtSrcShort(j),ask=finReady()?jobQtList(j).filter(x=>x.st==='ask').length:0;
-    return `<tr class="tp-jr${tpState.open===j.id?' sel':''}${need?' tp-need':''}" data-id="${esc(j.id)}" onclick="tpDrawer(this.dataset.id)">
+    return `<tr class="tp-jr${tpState.open===j.id?' sel':''}${tpState.hit===j.id?' tp-hit':''}${need?' tp-need':''}" data-id="${esc(j.id)}" onclick="tpDrawer(this.dataset.id)">
       <td onclick="event.stopPropagation()">${unk?(s==='paid'?'':`<select class="tp-cosel" data-id="${esc(j.id)}" onchange="tpSetJobCo(this.dataset.id,this.value)" title="เลือกบริษัทที่รับงานนี้"><option value="">บริษัท?</option>${TP_COS.map(([k,l])=>`<option value="${k}">${esc(l)}</option>`).join('')}</select>`):tpCanPay(j,s)?`<input type="checkbox" ${tpState.sel.has(k)?'checked':''} data-id="${esc(j.id)}" onchange="tpSelJob(this.dataset.id,this.checked)" title="${s==='ready'?'เลือกจ่ายงานนี้':s==='pre'?'งานก่อนวันเริ่มใช้ระบบ — เลือกจ่ายได้ถ้ายังไม่เคยจ่าย':'งานยังไม่เสร็จ — เลือกจ่ายได้ถ้าตกลงจ่ายก่อน'}">`:s==='miss'?'<input type="checkbox" disabled title="กรอกค่าแรงช่างก่อน (กดที่แถว)">':''}</td>
       <td style="white-space:nowrap">${+d.slice(8,10)} ${TP_TH_MONTH[+d.slice(5,7)-1]}</td>
       <td><span class="mono ta fw7">${esc(j.id)}</span>${finNoteText(j)?`<span class="tp-fnote" title="${esc(finNoteText(j))}">💰 โน้ต</span>`:''}${pl&&pl.length?`<span class="tp-clip${pn&&s!=='paid'?' new':''}" title="บิลซื้อที่ระบุ PR นี้">📎 บิลซื้อ ${pl.length}${pn&&s!=='paid'?' · ยังไม่ดึง':''}</span>`:''}<div class="tm" style="font-size:12px">${esc(j.branch||'-')}</div>${tpDocChips(j,s)}</td>
