@@ -1046,13 +1046,20 @@ function meProfile(P){
   return h;
 }
 function byYear(list){const g={};list.forEach(p=>{const y=String(p.paid_at||'').slice(0,4)||'—';(g[y]||(g[y]=[])).push(p);});return Object.keys(g).sort().reverse().map(y=>[y,g[y]]);}
+// ป้ายบนการ์ดใบสำคัญ = เดือนของงานในใบ (1 ใบรวมได้หลายเดือน · period_key ยึดงานสุดท้ายงานเดียวจึงไม่ตรง)
+function payMonths(p){
+  const ms=(p.items||[]).map(x=>String(x.done||'').slice(0,7)).filter(m=>/^\d{4}-(0[1-9]|1[0-2])$/.test(m)).sort();
+  if(!ms.length)return tpPeriodRange(p.period_key).label;
+  const a=ms[0],b=ms[ms.length-1],mo=m=>TP_TH_MONTH[+m.slice(5)-1],yr=m=>+m.slice(0,4)+543;
+  return 'งาน '+(a===b?`${mo(a)} ${yr(a)}`:yr(a)===yr(b)?`${mo(a)} – ${mo(b)} ${yr(b)}`:`${mo(a)} ${yr(a)} – ${mo(b)} ${yr(b)}`);
+}
 function meVouchers(P){
   const list=P.payouts||[];
   if(!list.length)return `<div class="empty">ยังไม่มีใบสำคัญรับเงิน<br><small>จะขึ้นที่นี่หลังแอดมินบันทึกจ่ายเงินงวดแรก</small></div>`;
   return byYear(list).map(([y,L])=>`<div class="sec">${I('cal')} ปี ${y==='—'?'—':+y+543} <span class="n">${L.length}</span></div>`+L.map(p=>{
-    const n=(p.items||[]).length,pr=tpPeriodRange(p.period_key);
+    const n=(p.items||[]).length;
     return `<button class="pcard" onclick="openDoc('v','${esc(p.id)}')"><div class="r1"><b>${esc(p.doc_no||'-')}</b><span class="amt">${baht(p.net)}</span></div>
-      <div class="r2"><span>${esc(pr.label)}</span><span>รับสุทธิ</span></div>
+      <div class="r2"><span>${esc(payMonths(p))}</span><span>รับสุทธิ</span></div>
       <div class="r3">จ่าย ${tpThaiDate(String(p.paid_at||'').slice(0,10))} · ${n} งาน · ค่าแรง ${baht(p.gross)} · หัก ${baht(p.wht_amount)}${Number(p.adjust_amount)?` · ปรับยอด ${Number(p.adjust_amount)>0?'+':'−'}${baht(Math.abs(p.adjust_amount))}`:''}</div>
       <div class="r4">${I('file')} ดูใบสำคัญรับเงิน ${I('chev')}</div></button>`;}).join('')).join('');
 }

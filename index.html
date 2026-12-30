@@ -1230,7 +1230,16 @@ html.doc-mode .topbar2{display:none !important;}
 /* ===== หมายเหตุจากแอดมิน (จากรายงานช่าง) ===== */
 :root{--an:#f5b400;}
 .fin-note-b,.fin-note-p{--an:#0d9488;} /* โน้ตการเงิน (สีเขียวอมฟ้า แยกจากหมายเหตุแอดมิน) */
-.wb-note{display:block;font-size:11.5px;font-weight:700;color:#b45309;margin-top:3px;white-space:nowrap;}body[data-theme="dark"] .wb-note{color:#fbbf24;}.dw-status .wb-note{margin-top:0;}
+.tpb-steps{margin-bottom:12px;max-width:100%;overflow-x:auto}.tpb-steps button{white-space:nowrap;padding:8px 15px}
+.tpb-rounds{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 8px;margin-bottom:8px}.tpb-r{flex:none;min-width:168px;display:flex;flex-direction:column;gap:2px;text-align:left;font:inherit;color:var(--text);background:var(--surface);border:2px solid transparent;border-radius:14px;padding:11px 14px;cursor:pointer;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.tpb-r:hover{border-color:var(--border2)}.tpb-r.on{border-color:var(--accent)}.tpb-r small{font-size:12px;color:var(--text2)}.tpb-r .d{font-size:16px}.tpb-r .a{font-size:15px;font-variant-numeric:tabular-nums}
+.tpb-t .n{text-align:right}.tpb-m{cursor:pointer}.tpb-m:hover td{background:var(--surface2)}.tpb-t tr.tp-hit td{background:var(--accent-dim)}.tpb-acts{display:flex;gap:6px;justify-content:flex-end;align-items:center;white-space:nowrap}
+.tpb-cr{width:100%;font:inherit;font-size:12px;padding:4px 8px;border-radius:9px;border:1px solid var(--border2);background:var(--surface);color:var(--text2)}
+input.tpb-date{width:auto;font:inherit;font-size:13px;padding:5px 8px;border-radius:9px;border:1px solid var(--border2);background:var(--surface);color:var(--text)}
+.tpb-tot{display:flex;justify-content:space-between;gap:12px;padding:13px 16px;font-weight:700}
+.sl-cj{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)}.sl-cj small{display:block;color:var(--text2);font-size:12px}.sl-close,.sl-closed{white-space:nowrap;margin-right:6px}
+.tp-grid>*{min-width:0}
+@media(max-width:768px){.tpb-t{min-width:660px}.tp-sigbox .tp-sigf select{flex:none;height:auto}}
 .claim-pill{display:inline-flex;align-items:center;gap:3px;margin-left:6px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:#ede9fe;color:#5b21b6;border:1px solid #c4b5fd;white-space:nowrap;}
 body[data-theme="dark"] .claim-pill{background:#2e1065;color:#ddd6fe;border-color:#5b21b6;}
 .tp-fnote{display:inline-block;margin-left:6px;font-size:11px;color:#0d9488;font-weight:700;}
@@ -2384,10 +2393,10 @@ body.pfpv-lock{overflow:hidden;}
 </div>
 <!-- TECH PAY -->
 <div class="page" id="page-tech-pay">
-  <div class="page-header"><div><div class="page-title">การเงิน & จ่ายช่าง</div><div class="page-sub">ทุกงานที่ช่างเข้า แยกตามเดือน · กดที่งานเพื่อกรอกค่าแรง / ค่าของ · หัก ณ ที่จ่าย · ใบสำคัญรับเงิน / 50 ทวิ</div></div>
+  <div class="page-header"><div><div class="page-title">การเงิน & จ่ายช่าง</div><div class="page-sub">รับวางบิล → ออกใบสำคัญรับตามรอบ → แนบสลิป = จ่ายแล้ว · กดที่งานเพื่อกรอกค่าแรง / ค่าของ</div></div>
     <div class="flex g8 tp-hbar" style="align-items:center;flex-wrap:wrap"><div class="d2-seg" id="tp-tabs"><button type="button" class="on" data-t="pay" onclick="tpSetTab('pay')">จ่ายช่าง</button><button type="button" data-t="ov" onclick="tpSetTab('ov')">ภาพรวมการเงิน</button></div>
       <span class="tp-paybtns tp-find"><input type="search" class="search-input" id="tp-q" placeholder="🔍 ค้นหาเลข PR" aria-label="ค้นหาเลข PR ในหน้าจ่ายช่าง" autocomplete="off" spellcheck="false" oninput="tpFind()" onfocus="tpFind()" onkeydown="tpFindKey(event)"></span>
-      <span class="tp-paybtns flex g8"><button class="btn btn-ghost btn-sm" onclick="tpExportPeriodXlsx()" title="Excel ของเดือนที่ดูอยู่">⬇ Excel</button><button class="btn btn-ghost btn-sm" onclick="tpPrintPeriodSummary()" title="สรุปจ่ายช่างของเดือนที่ดูอยู่">🖨 สรุป (PDF)</button><button class="btn btn-ghost btn-sm" onclick="tpOpenSettings()" title="ตั้งค่าจ่ายช่าง">⚙</button></span></div></div>
+      <span class="tp-paybtns flex g8"><span id="tp-mx" class="flex g8"><button class="btn btn-ghost btn-sm" onclick="tpExportPeriodXlsx()" title="Excel ของเดือนที่ดูอยู่">⬇ Excel</button><button class="btn btn-ghost btn-sm" onclick="tpPrintPeriodSummary()" title="สรุปจ่ายช่างของเดือนที่ดูอยู่">🖨 สรุป (PDF)</button></span><button class="btn btn-ghost btn-sm" onclick="tpOpenSettings()" title="ตั้งค่าจ่ายช่าง">⚙</button></span></div></div>
   <div class="content"><div class="tp-qwrap"><div class="tp-qr" id="tp-qr" hidden></div></div><div id="techpay-list"></div><div id="tp-ov-wrap" style="display:none"></div></div>
 </div>
 <div class="page" id="page-clear">
@@ -3100,21 +3109,21 @@ body.pfpv-lock{overflow:hidden;}
 </div>
 <div class="modal-overlay" id="m-tp-pay">
   <div class="modal" style="max-width:520px;">
-    <div class="modal-header"><div class="modal-title">ยืนยันโอนเงินช่าง</div><button class="close-btn" onclick="closeM('m-tp-pay')">×</button></div>
+    <div class="modal-header"><div class="modal-title">ออกใบสำคัญรับ</div><button class="close-btn" onclick="closeM('m-tp-pay')">×</button></div>
     <div class="modal-body"><input type="hidden" id="tpm-team">
       <div class="tp-note" id="tpm-summary"></div>
       <div id="tpm-adv" style="display:none;margin:10px 0;padding:10px 12px;border:1px solid var(--border);border-radius:10px;"></div>
-      <div class="form-row"><div class="form-group"><label>วันที่โอน</label><input id="tpm-date" type="date"></div><div class="form-group"><label>เลขอ้างอิงการโอน</label><input id="tpm-ref" placeholder="เช่น เลขท้ายสลิป"></div></div>
-      <div class="form-group"><label>แนบสลิป (ไม่บังคับ)</label><div id="tpm-slip"></div></div>
+      <div class="form-row"><div class="form-group"><label>วันที่จ่าย</label><input id="tpm-date" type="date"></div><div class="form-group"><label>เลขอ้างอิงการโอน</label><input id="tpm-ref" placeholder="เช่น เลขท้ายสลิป"></div></div>
+      <div class="form-group"><label>แนบสลิป (ยังไม่มีก็บันทึกได้ → ขึ้น "รอแนบสลิป")</label><div id="tpm-slip"></div></div>
       <div class="form-group"><label>หมายเหตุ</label><input id="tpm-note"></div>
     </div>
-    <div class="modal-footer"><button class="btn btn-ghost" onclick="closeM('m-tp-pay')">ยกเลิก</button><button class="btn btn-primary" id="tpm-save" onclick="tpConfirmPay()">บันทึกจ่าย</button></div>
+    <div class="modal-footer"><button class="btn btn-ghost" onclick="closeM('m-tp-pay')">ยกเลิก</button><button class="btn btn-primary" id="tpm-save" onclick="tpConfirmPay()">ออกใบสำคัญรับ</button></div>
   </div>
 </div>
 <div class="modal-overlay" id="m-tp-slip">
   <div class="modal" style="max-width:480px;">
     <div class="modal-header"><div class="modal-title">สลิปโอนเงินช่าง</div><button class="close-btn" onclick="closeM('m-tp-slip')">×</button></div>
-    <div class="modal-body"><div class="tp-note" id="tps2-sum" style="margin-bottom:12px"></div><div class="form-group"><label>สลิป</label><div id="tps2-slip"></div></div></div>
+    <div class="modal-body"><div class="tp-note" id="tps2-sum" style="margin-bottom:12px"></div><div class="form-group"><label>วันที่โอน</label><input id="tps2-date" type="date"></div><div class="form-group"><label>สลิป</label><div id="tps2-slip"></div></div></div>
     <div class="modal-footer"><button class="btn btn-ghost" onclick="closeM('m-tp-slip')">ยกเลิก</button><button class="btn btn-primary" id="tps2-save" onclick="tpSlipSave()">บันทึกสลิป</button></div>
   </div>
 </div>
@@ -3336,7 +3345,7 @@ function statusBadge(item,status){
   // สถานะเร่งด่วน (b-urgent เช่น รอขออนุมัติ/รอช่างส่งงาน) ให้ badge แดงชัดชนะเสมอ แม้มี tech-update — แต่ยังคงจุดแจ้งอัปเดตไว้
   // 2026-12-17: สีตามสถานะชุดเดียวกับ dropdown (pfStatusColor) ทุกหน้า — เดิมมีอัปเดตจากช่างแล้วป้ายเปลี่ยนสีเป็นสีอัปเดต ทำให้สถานะเดียวกันคนละสี
   const urgent=SB[status]==='b-urgent';
-  return `<span class="${urgent?'badge b-urgent':'pf-chip'}"${urgent?'':` style="--c:${pfStatusColor(status)}"`}>${on?`<span class="tech-update-dot${techUpdateClass(item)}"></span>`:''}${esc(status||'-')}</span>${waitBillNote(item)}`;
+  return `<span class="${urgent?'badge b-urgent':'pf-chip'}"${urgent?'':` style="--c:${pfStatusColor(status)}"`}>${on?`<span class="tech-update-dot${techUpdateClass(item)}"></span>`:''}${esc(status||'-')}</span>`;
 }
 // ===== ระดับงาน (Level) จากใบ PR/work order =====
 function parseLevelValue(v){const m=String(v||'').match(/(?:level\s*)?\b([1-3])\b/i);return m?m[1]:'';}
@@ -5748,7 +5757,7 @@ function renderAdmin(){
     const mid='am-'+t.id;
     const stBadge=statusBadge(t,t.status||'-');
     const _opts=A_ST.concat(A_ST.includes(t.status)?[]:[t.status]).filter(Boolean);
-    return `<tr class="task-row${techUpdateRowClass(t)}" onclick="openAdminDetail('${t.id}')"><td class="at-pri-td">${mobileCard(pr||'ยังไม่เปิด PR',t.type,t.assign,t.due,stBadge,'',billTypeBadge(t))}<span class="at-dk">${atPriDot(t)}</span></td><td class="at-task"><div class="jq-two"><b>${esc(t.detail||t.type||'-')}</b><small>${esc(t.type||'')}${t.phone?' · '+esc(t.phone):''} · ${esc(t.id)}</small>${linked?adminNotePill(linked):''}</div></td><td class="jq-pr"><div class="jq-prid">${billTypeBadge(t)}${pr?`<button class="link-btn" onclick="event.stopPropagation();${linked?`openDet('${pr}')`:`openJobFromAdmin('${t.id}')`}">${techUpdateMark(t)}${esc(pr)}</button>`:`<button class="btn btn-ghost btn-xs" onclick="event.stopPropagation();openJobFromAdmin('${t.id}')">＋ เปิดคิว</button>`}</div>${adminNeedsQueueBadge(t)||techUpdatePill(t)||pmJobChip(pr)?`<div class="jq-badges">${adminNeedsQueueBadge(t)?'<span class="queue-pill">รอจัดคิวช่าง</span>':''}${techUpdatePill(t)}${pmJobChip(pr)}</div>`:''}</td><td><div class="jq-two"><span>${esc(taskSiteText(t)||'-')}</span></div></td><td>${t.assign?`<span class="jq-team">${jqTeamAvatar(t.assign)}<span>${esc(t.assign)}</span></span>`:'<span class="tm">—</span>'}</td><td>${atDueHtml(t)}</td><td><select class="status-select" onclick="event.stopPropagation()" onchange="setAS('${t.id}',this.value)" style="color:${pfStatusColor(t.status)}">${_opts.map(s=>`<option${s===t.status?' selected':''}>${s}</option>`).join('')}</select>${waitBillNote(t)}</td><td class="action-cell"><button class="icon-btn" onclick="toggleMenu('${mid}',event)">...</button><div class="action-menu" id="${mid}"><button onclick="openAdminDetail('${t.id}')">ดูรายละเอียด</button><button onclick="editAdminTask('${t.id}')">แก้ไข</button><button onclick="openJobFromAdmin('${t.id}')">เปิดคิวช่างจาก PR</button><button onclick="deleteAdminTask('${t.id}')">ลบงาน</button></div></td></tr>`;
+    return `<tr class="task-row${techUpdateRowClass(t)}" onclick="openAdminDetail('${t.id}')"><td class="at-pri-td">${mobileCard(pr||'ยังไม่เปิด PR',t.type,t.assign,t.due,stBadge,'',billTypeBadge(t))}<span class="at-dk">${atPriDot(t)}</span></td><td class="at-task"><div class="jq-two"><b>${esc(t.detail||t.type||'-')}</b><small>${esc(t.type||'')}${t.phone?' · '+esc(t.phone):''} · ${esc(t.id)}</small>${linked?adminNotePill(linked):''}</div></td><td class="jq-pr"><div class="jq-prid">${billTypeBadge(t)}${pr?`<button class="link-btn" onclick="event.stopPropagation();${linked?`openDet('${pr}')`:`openJobFromAdmin('${t.id}')`}">${techUpdateMark(t)}${esc(pr)}</button>`:`<button class="btn btn-ghost btn-xs" onclick="event.stopPropagation();openJobFromAdmin('${t.id}')">＋ เปิดคิว</button>`}</div>${adminNeedsQueueBadge(t)||techUpdatePill(t)||pmJobChip(pr)?`<div class="jq-badges">${adminNeedsQueueBadge(t)?'<span class="queue-pill">รอจัดคิวช่าง</span>':''}${techUpdatePill(t)}${pmJobChip(pr)}</div>`:''}</td><td><div class="jq-two"><span>${esc(taskSiteText(t)||'-')}</span></div></td><td>${t.assign?`<span class="jq-team">${jqTeamAvatar(t.assign)}<span>${esc(t.assign)}</span></span>`:'<span class="tm">—</span>'}</td><td>${atDueHtml(t)}</td><td><select class="status-select" onclick="event.stopPropagation()" onchange="setAS('${t.id}',this.value)" style="color:${pfStatusColor(t.status)}">${_opts.map(s=>`<option${s===t.status?' selected':''}>${s}</option>`).join('')}</select></td><td class="action-cell"><button class="icon-btn" onclick="toggleMenu('${mid}',event)">...</button><div class="action-menu" id="${mid}"><button onclick="openAdminDetail('${t.id}')">ดูรายละเอียด</button><button onclick="editAdminTask('${t.id}')">แก้ไข</button><button onclick="openJobFromAdmin('${t.id}')">เปิดคิวช่างจาก PR</button><button onclick="deleteAdminTask('${t.id}')">ลบงาน</button></div></td></tr>`;
   }).join('');
 }
 async function setAS(id,s){
@@ -6568,7 +6577,7 @@ function renderJobs(){
   window.__jobQueueFil=fil;try{jqRenderTags(fil,scoped);}catch(e){}
   const tb=document.getElementById('job-tbody');
   if(!fil.length){tb.innerHTML=trackerEmptyHtml('jobs',allJobs.length,8);return;}
-  tb.innerHTML=fil.map(j=>{const mid='jm-'+j.id;const stBadge=statusBadge(j,j.status||'-');const _b=`${claimPill(j)}${techUpdatePill(j)}${level1Badge(j)}${techAcceptPill(j)}${pmJobChip(j.id)}`;const _late=jqLateDays(j);return `<tr class="task-row${techUpdateRowClass(j)}" onclick="openDet('${j.id}')"><td class="jq-pr">${mobileCard(j.id,j.type,j.team,j.date,stBadge,'',billTypeBadge(j))}<div class="jq-prid">${billTypeBadge(j)}${techUpdateMark(j)}${esc(j.id)}</div>${_b?`<div class="jq-badges">${_b}</div>`:''}</td><td><div class="jq-two"><b>${esc(j.branch||'-')}</b><small>${esc(j.client||'')}${j.ref&&j.ref!=='N/A'?' · '+esc(j.ref):''}</small>${adminNotePill(j)}</div></td><td>${esc(j.type||'-')}</td><td><span class="jq-team">${jqTeamAvatar(j.team)}<span>${esc(j.team||'-')}</span></span></td><td><div class="jq-two"><span class="${_late?'jq-late':''}">${esc(jqThDate(j.date))}${_late?` · เลย ${_late} วัน`:''}</span><small>Assign ${esc(jqThDate(j.assignedAt)||'-')}</small></div></td><td><select class="status-select${SB[j.status]==='b-urgent'?' su-urgent':''}" onclick="event.stopPropagation()" onchange="setJS('${j.id}',this.value)" style="${SB[j.status]==='b-urgent'?'':'color:'+pfStatusColor(j.status)}">${J_ST.map(s=>`<option${s===j.status?' selected':''}>${s}</option>`).join('')}</select>${waitBillNote(j)}</td><td class="jq-upd">${esc(jqRelTime(j.modifiedAt||j.techUpdateAt||''))}</td><td class="action-cell"><button class="icon-btn" onclick="toggleMenu('${mid}',event)">...</button><div class="action-menu" id="${mid}"><button onclick="openReportModal('${j.id}')">ตรวจรายงานช่าง</button><button onclick="openDet('${j.id}')">ดูรายละเอียด</button><button onclick="editJob('${j.id}')">แก้ไขงาน</button><button onclick="renumberJob('${j.id}')">เปลี่ยนเลขงาน</button><button onclick="goFinanceForJob('${j.id}')">ไปหน้าการเงิน</button><button onclick="deleteJob('${j.id}')">ลบงาน</button></div></td></tr>`;}).join('');
+  tb.innerHTML=fil.map(j=>{const mid='jm-'+j.id;const stBadge=statusBadge(j,j.status||'-');const _b=`${claimPill(j)}${techUpdatePill(j)}${level1Badge(j)}${techAcceptPill(j)}${pmJobChip(j.id)}`;const _late=jqLateDays(j);return `<tr class="task-row${techUpdateRowClass(j)}" onclick="openDet('${j.id}')"><td class="jq-pr">${mobileCard(j.id,j.type,j.team,j.date,stBadge,'',billTypeBadge(j))}<div class="jq-prid">${billTypeBadge(j)}${techUpdateMark(j)}${esc(j.id)}</div>${_b?`<div class="jq-badges">${_b}</div>`:''}</td><td><div class="jq-two"><b>${esc(j.branch||'-')}</b><small>${esc(j.client||'')}${j.ref&&j.ref!=='N/A'?' · '+esc(j.ref):''}</small>${adminNotePill(j)}</div></td><td>${esc(j.type||'-')}</td><td><span class="jq-team">${jqTeamAvatar(j.team)}<span>${esc(j.team||'-')}</span></span></td><td><div class="jq-two"><span class="${_late?'jq-late':''}">${esc(jqThDate(j.date))}${_late?` · เลย ${_late} วัน`:''}</span><small>Assign ${esc(jqThDate(j.assignedAt)||'-')}</small></div></td><td><select class="status-select${SB[j.status]==='b-urgent'?' su-urgent':''}" onclick="event.stopPropagation()" onchange="setJS('${j.id}',this.value)" style="${SB[j.status]==='b-urgent'?'':'color:'+pfStatusColor(j.status)}">${J_ST.map(s=>`<option${s===j.status?' selected':''}>${s}</option>`).join('')}</select></td><td class="jq-upd">${esc(jqRelTime(j.modifiedAt||j.techUpdateAt||''))}</td><td class="action-cell"><button class="icon-btn" onclick="toggleMenu('${mid}',event)">...</button><div class="action-menu" id="${mid}"><button onclick="openReportModal('${j.id}')">ตรวจรายงานช่าง</button><button onclick="openDet('${j.id}')">ดูรายละเอียด</button><button onclick="editJob('${j.id}')">แก้ไขงาน</button><button onclick="renumberJob('${j.id}')">เปลี่ยนเลขงาน</button><button onclick="goFinanceForJob('${j.id}')">ไปหน้าการเงิน</button><button onclick="deleteJob('${j.id}')">ลบงาน</button></div></td></tr>`;}).join('');
 }
 async function setJS(id,s,opt){if(!guardEdit())return; // opt.stay = เรียกจากหน้าการเงิน → ไม่เด้งไปหน้าการเงินอีก
   const j=jobs.find(x=>x.id===id&&!isDeletedRecord(x));if(!j)return;
@@ -8305,9 +8314,37 @@ function renderSalesTax(){
     const nextType=SALES_DOC_NEXT[dt];const nextMeta=nextType&&nextType!==dt?SALES_DOC_META[nextType]:null;
     const card=docMobileCard({no:inv.doc_no||inv.sales_invoice_no,type:dmeta.title,total:inv.total_amount,pay:docPayBadge(inv,'sale'),party:salesInvoiceBranchText(inv)||inv.customer_name||'-',
       sub:inv.customer_name&&salesInvoiceBranchText(inv)!==inv.customer_name?esc(inv.customer_name):'',chips:`<div class="pr-chips" onclick="event.stopPropagation()">${prBtns}</div>`,editor:docEditorHtml(inv),date:inv.invoice_date,
-      actions:`<button class="btn btn-ghost btn-sm" onclick="openSalesInNewTab('${esc(inv.id)}')">✏️ แก้ไข</button><button class="btn btn-ghost btn-sm" onclick="printSalesDoc('${esc(inv.id)}')">🖨️ พิมพ์</button><label class="btn btn-ghost btn-sm dc-pick"><input type="checkbox" ${salesPicked.has(inv.id)?'checked':''} onchange="toggleSalesDocPick('${esc(inv.id)}',this.checked);renderSalesTax();"> เลือก</label><button class="btn btn-ghost btn-sm" onclick="toggleMenu('sale-${esc(inv.id)}',event)">⋯</button>`});
-    return `<tr style="cursor:pointer;" onclick="openSalesDocPreview('${esc(inv.id)}')"><td class="m-card-cell">${card}</td><td onclick="event.stopPropagation()"><input type="checkbox" class="sale-pick" value="${esc(inv.id)}" ${salesPicked.has(inv.id)?'checked':''} onchange="toggleSalesDocPick('${esc(inv.id)}',this.checked)"></td><td><div class="sl-no">${esc(inv.doc_no||inv.sales_invoice_no)}</div><span class="sl-type sl-${esc(dt)}">${esc(dmeta.title)}</span></td><td onclick="event.stopPropagation()"><div class="pr-chips">${prBtns}</div></td><td><div class="jq-two"><b>${esc(salesInvoiceBranchText(inv)||inv.customer_name||'-')}</b>${inv.customer_name&&salesInvoiceBranchText(inv)!==inv.customer_name?`<small>${esc(inv.customer_name)}</small>`:''}</div></td><td><span class="sl-date">${esc(inv.invoice_date?jqThDate(inv.invoice_date):'-')}</span></td><td class="sl-amt">฿${money(saleDocTotal(inv))}</td><td>${docPayBadge(inv,'sale')}</td><td>${docEditorHtml(inv)}</td><td class="action-cell" onclick="event.stopPropagation()"><button class="icon-btn" onclick="toggleMenu('sale-${esc(inv.id)}',event)">...</button><div class="action-menu" id="sale-${esc(inv.id)}"><button onclick="openSalesInNewTab('${esc(inv.id)}')">แก้ไขเอกสาร</button><button onclick="printSalesDoc('${esc(inv.id)}')">พิมพ์ / Save PDF</button>${dt==='quotation'?`<button onclick="openSalesDupInNewTab('${esc(inv.id)}')">➕ ทำสำเนาเป็นใบเสนอราคาเพิ่มของงานนี้</button>`:''}${nextMeta?`<button onclick="convertSalesDoc('${esc(inv.id)}','${nextType}')">แปลงเป็น${esc(nextMeta.title)}</button>`:''}${inv.file_url?`<button onclick="window.open('${esc(inv.file_url)}','_blank')">เปิดไฟล์แนบ</button>`:''}<button onclick="openVoidSalesDoc('${esc(inv.id)}')" style="color:var(--red);">🚫 ยกเลิกเอกสาร (คงเลขที่)</button><button onclick="deleteSalesInvoice('${esc(inv.id)}')" style="color:var(--red);">ลบเอกสาร (เลขว่างใช้ใหม่ได้)</button></div></td></tr>`;
+      actions:`${salesCloseBtn(inv)}<button class="btn btn-ghost btn-sm" onclick="openSalesInNewTab('${esc(inv.id)}')">✏️ แก้ไข</button><button class="btn btn-ghost btn-sm" onclick="printSalesDoc('${esc(inv.id)}')">🖨️ พิมพ์</button><label class="btn btn-ghost btn-sm dc-pick"><input type="checkbox" ${salesPicked.has(inv.id)?'checked':''} onchange="toggleSalesDocPick('${esc(inv.id)}',this.checked);renderSalesTax();"> เลือก</label><button class="btn btn-ghost btn-sm" onclick="toggleMenu('sale-${esc(inv.id)}',event)">⋯</button>`});
+    return `<tr style="cursor:pointer;" onclick="openSalesDocPreview('${esc(inv.id)}')"><td class="m-card-cell">${card}</td><td onclick="event.stopPropagation()"><input type="checkbox" class="sale-pick" value="${esc(inv.id)}" ${salesPicked.has(inv.id)?'checked':''} onchange="toggleSalesDocPick('${esc(inv.id)}',this.checked)"></td><td><div class="sl-no">${esc(inv.doc_no||inv.sales_invoice_no)}</div><span class="sl-type sl-${esc(dt)}">${esc(dmeta.title)}</span></td><td onclick="event.stopPropagation()"><div class="pr-chips">${prBtns}</div></td><td><div class="jq-two"><b>${esc(salesInvoiceBranchText(inv)||inv.customer_name||'-')}</b>${inv.customer_name&&salesInvoiceBranchText(inv)!==inv.customer_name?`<small>${esc(inv.customer_name)}</small>`:''}</div></td><td><span class="sl-date">${esc(inv.invoice_date?jqThDate(inv.invoice_date):'-')}</span></td><td class="sl-amt">฿${money(saleDocTotal(inv))}</td><td>${docPayBadge(inv,'sale')}</td><td>${docEditorHtml(inv)}</td><td class="action-cell" style="white-space:nowrap" onclick="event.stopPropagation()">${salesCloseBtn(inv)}<button class="icon-btn" onclick="toggleMenu('sale-${esc(inv.id)}',event)">...</button><div class="action-menu" id="sale-${esc(inv.id)}">${(c=>c&&!c.left.length&&c.closed.length?`<button onclick="salesSetClosed('${esc(inv.id)}',false)">↩ เปิดงานคืน</button>`:'')(salesCloseInfo(inv))}<button onclick="openSalesInNewTab('${esc(inv.id)}')">แก้ไขเอกสาร</button><button onclick="printSalesDoc('${esc(inv.id)}')">พิมพ์ / Save PDF</button>${dt==='quotation'?`<button onclick="openSalesDupInNewTab('${esc(inv.id)}')">➕ ทำสำเนาเป็นใบเสนอราคาเพิ่มของงานนี้</button>`:''}${nextMeta?`<button onclick="convertSalesDoc('${esc(inv.id)}','${nextType}')">แปลงเป็น${esc(nextMeta.title)}</button>`:''}${inv.file_url?`<button onclick="window.open('${esc(inv.file_url)}','_blank')">เปิดไฟล์แนบ</button>`:''}<button onclick="openVoidSalesDoc('${esc(inv.id)}')" style="color:var(--red);">🚫 ยกเลิกเอกสาร (คงเลขที่)</button><button onclick="deleteSalesInvoice('${esc(inv.id)}')" style="color:var(--red);">ลบเอกสาร (เลขว่างใช้ใหม่ได้)</button></div></td></tr>`;
   }).join('');
+}
+// ===== ปิดงานจากเอกสารขาย (2026-12-30 · ต่อ 84) — ใบกำกับภาษี / ใบแจ้งหนี้ → ทุกงานในใบเป็น "ปิดงาน" ทั้งคิวช่าง Admin Tracker รายงาน =====
+function salesCloseInfo(inv){
+  const dt=inv.doc_type||'tax_invoice';if(!['tax_invoice','invoice'].includes(dt)||(inv.status&&inv.status!=='active'))return null;
+  const js=[...new Set(salesInvoiceJobs(inv).map(p=>jobs.find(x=>sameJob(x.id,p)&&!isDeletedRecord(x))).filter(Boolean))];if(!js.length)return null;
+  return {js,left:js.filter(j=>!TP_CLOSED_ST.has(String(j.status||'').trim())),closed:js.filter(j=>j.status==='ปิดงาน')};
+}
+function salesCloseBtn(inv){const c=salesCloseInfo(inv);if(!c)return '';return c.left.length?`<button type="button" class="btn btn-primary btn-sm sl-close" onclick="event.stopPropagation();openSalesClose('${esc(inv.id)}')" title="เปลี่ยนสถานะงานในเอกสารนี้เป็น ปิดงาน">ปิดงาน</button>`:'<span class="tp-pill ok sl-closed">✓ ปิดงานแล้ว</span>';}
+function openSalesClose(id){
+  const inv=(salesInvoices||[]).find(x=>x.id===id),c=inv&&salesCloseInfo(inv);if(!c||!c.left.length)return;
+  const late=c.left.filter(j=>!isJobAfterSubmit(j.status)).length,meta=SALES_DOC_META[inv.doc_type||'tax_invoice'];
+  document.getElementById('m-sales-close')?.remove();
+  document.body.insertAdjacentHTML('beforeend',`<div class="modal-overlay open" id="m-sales-close" style="z-index:1200"><div class="modal" style="max-width:480px"><div class="modal-header"><div><div class="modal-title">ปิดงาน ${c.left.length} งาน?</div><div class="tm" style="font-size:12px;margin-top:2px">${esc(meta.title)} ${esc(inv.doc_no||inv.sales_invoice_no||'')}</div></div><button class="close-btn" onclick="document.getElementById('m-sales-close').remove()">×</button></div>
+    <div class="modal-body">${c.left.map(j=>`<div class="sl-cj"><div><b>${esc(j.id)}</b><small>${esc(j.branch||'')}</small></div><span class="pf-chip" style="--c:${pfStatusColor(j.status)}">${esc(j.status||'-')}</span></div>`).join('')}${late?`<div class="tp-note warn" style="margin:12px 0 0">มี ${late} งานที่ช่างยังไม่ส่งงาน</div>`:''}</div>
+    <div class="modal-footer"><button class="btn btn-ghost" onclick="document.getElementById('m-sales-close').remove()">ยกเลิก</button><button class="btn btn-primary" id="sl-close-ok" onclick="salesSetClosed('${esc(id)}',true,this)">ปิดงาน</button></div></div></div>`);
+}
+async function salesSetClosed(id,on,btn){
+  const inv=(salesInvoices||[]).find(x=>x.id===id),c=inv&&salesCloseInfo(inv);if(!c||!guardEdit())return;
+  const list=on?c.left:c.closed,no=inv.doc_no||inv.sales_invoice_no||'';if(!list.length)return;
+  if(!on&&!confirm(`เปิดงานคืน ${list.length} งานใน ${no}?\nสถานะจะกลับเป็น "รอวางบิล"`))return;
+  if(btn){if(btn.disabled)return;btn.disabled=true;btn.textContent='กำลังบันทึก...';}
+  const bad=[];
+  for(const j of list){try{await tpSetJobStatusAll(j,on?'ปิดงาน':'รอวางบิล',on?'job_close_from_doc':'job_reopen_from_doc',`${on?'กดปิดงานจาก':'เปิดงานคืนจาก'} ${no}`);}catch(e){bad.push(`${j.id}: ${e.message||e}`);}}
+  document.getElementById('m-sales-close')?.remove();
+  try{renderJobs();renderAdmin();renderReports();renderDash();}catch(e){}
+  renderSalesTax();broadcastDataChanged('jobs');
+  if(document.getElementById('m-doc-preview')?.classList.contains('open')&&window.__lastPreviewSalesId===id)openSalesDocPreview(id);
+  if(bad.length)alert(`เปลี่ยนสถานะไม่สำเร็จ ${bad.length} งาน — ลองกดใหม่\n${bad.join('\n')}`);
 }
 // ===== ยกเลิกเอกสารขาย (ต่อ 50) — คงเอกสาร+เลขที่ไว้ มีตรา "ยกเลิกแล้ว" ไม่นับยอด · SQL: console_sales_void.sql =====
 function toggleSalesVoided(){salesShowVoided=!salesShowVoided;localStorage.setItem('svc_sales_show_void',salesShowVoided?'1':'0');renderSalesTax();}
@@ -8591,6 +8628,7 @@ function openSalesDocPreview(id){
     document.getElementById('doc-preview-frame').srcdoc=salesDocHtmlFor(inv,items);openM('m-doc-preview');return;}
   document.getElementById('doc-preview-actions').innerHTML=
     `<button class="btn btn-primary btn-sm" onclick="closeM('m-doc-preview');openSalesInNewTab('${esc(id)}')">✏️ แก้ไขเอกสาร</button>`
+    +salesCloseBtn(inv)
     +`<button class="btn btn-ghost btn-sm" style="color:var(--red)" onclick="openVoidSalesDoc('${esc(id)}')">🚫 ยกเลิกเอกสาร</button>`
     +(firstPr?`<button class="btn btn-ghost btn-sm" onclick="openFinanceEdit('${esc(firstPr)}')" title="ยอดการเงินคำนวณจากเอกสารอัตโนมัติ">💰 การเงินของงาน</button>`:'')
     +`<button class="btn btn-success btn-sm" style="margin-left:auto;" onclick="printSalesDoc('${esc(id)}')">🖨️ พิมพ์ / Save PDF</button>`
@@ -11207,10 +11245,9 @@ async function saveSalesInvoice(){if(!guardEdit())return;
     }
     // ออกใบเสนอราคา/BOQ ใหม่ → สถานะงาน (คิวช่าง/รายงาน) + งาน Admin = "ออกใบเสนอราคาแล้ว"
     if(docType==='tax_invoice'&&isNewDoc){try{await markJobsQuoted(jobList,statusAfterTaxInvoice,'ออกใบกำกับภาษี '+(inv.sales_invoice_no||''));}catch(e){console.warn('อัปเดตสถานะรอวางบิลไม่สำเร็จ',e);}}
-    // ใบแจ้งหนี้/ใบวางบิล (ใหม่ หรือเพิ่ม PR ภายหลัง) → งานที่ยังรอวางบิล/ใบกำกับ = "รอจ่ายช่าง"
+    // ใบแจ้งหนี้/ใบวางบิล (ใหม่ หรือเพิ่ม PR ภายหลัง) → "รอวางบิล" จนกว่าแอดมินกด "ปิดงาน" ในหน้าเอกสารขาย (ต่อ 84)
     if(docType==='invoice'){const _had=_prevInv?salesInvoiceJobs(_prevInv):[],_add=jobList.filter(pr=>!_had.some(x=>sameJob(x,pr))); // เฉพาะ PR ที่เพิ่งเข้าเอกสาร — เปิดใบเดิมมาแก้ไม่เปลี่ยนสถานะงานซ้ำ
-      try{const _cl=await tpCloseAfterBilling(_add,'ออกใบแจ้งหนี้ '+(inv.sales_invoice_no||''));await markJobsQuoted(_add.filter(p=>!_cl.includes(p)),statusAfterBilling,'ออกใบแจ้งหนี้ '+(inv.sales_invoice_no||''));}catch(e){console.warn('อัปเดตสถานะรอจ่ายช่างไม่สำเร็จ',e);}}
-    if((docType==='receipt'&&isNewDoc)||(docType==='tax_invoice'&&inv.payment_status==='paid'&&(!_prevInv||_prevInv.payment_status!=='paid'))){try{await tpCloseAfterBilling(jobList,(docType==='receipt'?'ออกใบเสร็จ ':'รับเงินแล้ว ใบกำกับภาษี ')+(inv.sales_invoice_no||''));}catch(e){console.warn('ปิดงานหลังรับเงินไม่สำเร็จ',e);}}
+      try{await markJobsQuoted(_add,statusAfterBilling,'ออกใบแจ้งหนี้ '+(inv.sales_invoice_no||''));}catch(e){console.warn('อัปเดตสถานะรอวางบิลไม่สำเร็จ',e);}}
     if(docType==='quotation'&&isNewDoc){try{await markJobsQuoted(jobList,statusAfterQuotation,'ออกใบเสนอราคา '+(inv.sales_invoice_no||''));}catch(e){console.warn('อัปเดตสถานะออกใบเสนอราคาไม่สำเร็จ',e);}}
     if(docType==='quotation'){try{await syncSummaryTaxInvoicesForQuotation(id,subtotal,jobList);}catch(e){console.warn('ซิงก์ใบกำกับจากใบเสนอราคาไม่สำเร็จ',e);}}
     let jobTouched=false;
@@ -11357,16 +11394,16 @@ function statusAfterTaxInvoice(j){
   const st=String(j&&j.status||'');
   return TAXINV_FROM.has(st)?'รอวางบิล':'';
 }
-// ออกใบแจ้งหนี้/ใบวางบิล (doc_type invoice) → "รอจ่ายช่าง" (2026-11-24) · เดินหน้าอย่างเดียว ไม่ถอยงานที่ปิด/จ่ายแล้ว
-const BILLING_FROM=new Set([...TAXINV_FROM,'รอวางบิล','รอทำใบกำกับภาษี']);
+// ออกใบแจ้งหนี้/ใบวางบิล (doc_type invoice) → "รอวางบิล" แล้วรอแอดมินกด "ปิดงาน" (ต่อ 84 · เดิม "รอจ่ายช่าง" เลิกใช้ เพราะจ่ายช่างแยกจากสถานะงาน) · เดินหน้าอย่างเดียว
+const BILLING_FROM=new Set([...TAXINV_FROM,'รอทำใบกำกับภาษี']);
 function statusAfterBilling(j){
   const st=String(j&&j.status||'');
-  return BILLING_FROM.has(st)?'รอจ่ายช่าง':'';
+  return BILLING_FROM.has(st)?'รอวางบิล':'';
 }
 // ลำดับขั้นของงาน Admin — ไม่ถอยหลัง (เช่น งาน Admin ที่ "รอวางบิล" แล้ว จะไม่ถูกเปลี่ยนกลับเป็น "รอออกใบกำกับภาษี")
 const TASK_BILLING_RANK={'รอออกใบกำกับภาษี':1,'รอวางบิล':2,'รอจ่ายช่าง':3};
 async function markJobsQuoted(jobList,decide=statusAfterQuotation,reason=''){
-  ['รออนุมัติอะไหล่','รอออกใบกำกับภาษี','รอวางบิล','รอจ่ายช่าง'].forEach(s=>{ensureJobStatus(s);ensureAdminStatus(s);});
+  ['รออนุมัติอะไหล่','รอออกใบกำกับภาษี','รอวางบิล'].forEach(s=>{ensureJobStatus(s);ensureAdminStatus(s);});
   for(const pr of (jobList||[])){
     const j=jobs.find(x=>sameJob(x.id,pr)&&!isDeletedRecord(x));
     if(!j)continue;
@@ -11755,6 +11792,7 @@ function renderJobAccountingSection(jobId){
   el.innerHTML=`<div class="table-wrap" style="margin-top:14px;">
     <div class="table-header"><div class="table-title">จับคู่อะไหล่และต้นทุน</div><span class="mono tm" style="font-size:11px;">ขาย ฿${money(salesTotal)} | ต้นทุนจริง ฿${money(totalCost)} | VAT ซื้อ ฿${money(totalVat)} | pending ${pending}</span></div>
     <div class="form-group"><label>บิลขาย / ภาษีขาย</label>${sales.length?`<table><thead><tr><th>เลขบิล</th><th>วันที่</th><th>ก่อน VAT</th><th>VAT</th><th>รวม</th><th>รับเงิน</th></tr></thead><tbody>${sales.map(s=>`<tr class="jas-row" onclick="openSalesDocPreview('${esc(s.id)}')" title="กดเพื่อดูเอกสาร"><td><button type="button" class="link-btn mono" onclick="event.stopPropagation();openSalesDocPreview('${esc(s.id)}')">${esc(s.sales_invoice_no)}</button></td><td>${esc(s.invoice_date||'-')}</td><td class="mono tr">฿${money(s.subtotal)}</td><td class="mono tr">฿${money(s.vat_amount)}</td><td class="mono tg">฿${money(s.total_amount)}</td><td><span class="badge ${s.payment_status==='paid'?'b-paid':'b-unpaid'}">${esc(s.payment_status||'unpaid')}</span></td></tr>`).join('')}</tbody></table>`:`<div class="text-box">ยังไม่มีบิลขายของ PR นี้<br><button class="btn btn-primary btn-sm" style="margin-top:8px;" onclick="openSalesForJob('${esc(jobId)}')">ออกบิลขาย</button></div>`}</div>
+    ${jobPayDocsHtml(jobId)}
     <div class="form-group"><label>อะไหล่ที่ช่างแจ้ง</label>${techRows.length?techRows.map(r=>`<div class="text-box" style="margin-bottom:8px;"><b>${esc(r.part_name_text)}</b> ${esc(r.quantity||'')} ${esc(r.unit||'')}<br><span class="tm">${esc(r.note||'')} | ${esc(r.matched_status)}</span>${r.matched_status==='pending'?`<div class="form-row" style="margin-top:8px;"><button class="btn btn-primary btn-sm" onclick="openCostMatchModal('${esc(jobId)}','${esc(r.id)}')">จับคู่เป็นต้นทุน</button><button class="btn btn-ghost btn-sm" onclick="ignoreTechnicianPart('${esc(jobId)}','${esc(r.id)}')">ไม่คิดต้นทุน</button></div>`:''}</div>`).join(''):'<div class="text-box">ยังไม่มีอะไหล่ที่ช่างแจ้ง</div>'}</div>
     <div class="form-group"><label>ต้นทุนจริงของงาน</label>${costs.length?`<table><thead><tr><th>ประเภท</th><th>รายละเอียด</th><th>จำนวน</th><th>ต้นทุน</th><th>VAT</th></tr></thead><tbody>${costs.map(c=>`<tr><td>${esc(c.cost_type)}</td><td>${esc(c.description)}</td><td>${esc(c.quantity)} ${esc(c.unit||'')}</td><td class="mono tr">฿${money(c.cost_amount)}</td><td class="mono tr">฿${money(c.vat_amount)}</td></tr>`).join('')}</tbody></table>`:'<div class="text-box">ยังไม่มีต้นทุนจริงที่แอดมินยืนยัน</div>'}</div>
     <div class="form-group"><label>เบิกอะไหล่จาก Stock เข้างานนี้</label>${stockMoves.length?`<table><thead><tr><th>เวลา</th><th>สินค้า</th><th>จำนวน</th><th>ต้นทุน</th><th>โดย</th></tr></thead><tbody>${stockMoves.map(m=>{const it=stockItemById(m.stock_item_id);return `<tr><td class="tm" style="font-size:11px;">${esc((m.created_at||'').replace('T',' ').slice(0,16))}</td><td>${esc(it?it.item_name:m.stock_item_id)}</td><td class="mono tr">${esc(Math.abs(Number(m.quantity||0)))} ${esc(it?.unit||'')}</td><td class="mono tr">฿${money(m.total_cost)}</td><td class="tm" style="font-size:11px;">${esc(m.created_by||'-')}</td></tr>`;}).join('')}</tbody></table><div style="margin-top:8px;"><button class="btn btn-ghost btn-sm" onclick="openStockOutModal('','${esc(jobId)}')">+ เบิก stock อีก</button></div>`:`<div class="text-box">ยังไม่มีการเบิก stock เข้างานนี้<br><button class="btn btn-primary btn-sm" style="margin-top:8px;" onclick="openStockOutModal('','${esc(jobId)}')">เบิก stock เข้างานนี้</button></div>`}</div>
@@ -12086,8 +12124,8 @@ function deleteFixedExpense(i){if(confirm('ลบรายจ่าย Fixed น
 
 // TECH PAY
 // ===== จ่ายช่าง: งวดครึ่งเดือน + หัก ณ ที่จ่าย (ตาราง tech_payouts / tech_payout_items / tech_payees / tech_pay_settings) =====
-// สถานะ "จ่ายแล้ว" ดูจากรายการในงวดจ่ายที่ยังไม่ยกเลิก · บันทึกจ่าย → งานที่เสร็จแล้วเปลี่ยนเป็น "ปิดงาน" (tpCloseJobsPaid) · ยกเลิกจ่าย → คืนสถานะเดิม
-var techPay={loaded:false,loading:null,missing:false,error:'',payouts:[],items:[],payees:{},settings:{start_date:'2026-10-16',wht_rate:3,payer_company:'profix'}};
+// สถานะ "จ่ายแล้ว" = อยู่ในใบสำคัญที่ยังไม่ยกเลิก และใบนั้นแนบสลิปแล้ว (ไม่มีสลิป = "รอแนบสลิป") · การจ่ายช่างไม่แตะสถานะงาน (ต่อ 84)
+var techPay={loaded:false,loading:null,missing:false,error:'',payouts:[],items:[],bills:[],billItems:[],billsMissing:false,payees:{},settings:{start_date:'2026-10-16',wht_rate:3,payer_company:'profix'}};
 var tpState={period:'',team:'',excluded:new Set(),adjust:{},adjustNote:{}};
 // สถานะที่ถือว่าช่างทำงานเสร็จแล้ว (จ่ายค่าแรงได้) — งานที่ยังรออนุมัติอะไหล่/รอ PO/ยังไม่ส่งงาน ยังไม่เข้างวด
 const TP_DONE_STATUSES=new Set(['ช่างส่งงานแล้ว','แอดมินตรวจแล้ว','เสร็จงาน','รอออกใบกำกับภาษี','รอทำใบกำกับภาษี','รอวางบิล','รอจ่าย','รอจ่ายช่าง','ปิดงาน','ดำเนินการแล้ว','ปิดงานสำรวจ']);
@@ -12116,12 +12154,16 @@ async function ensureTechPayLoaded(force=false){
   if(techPay.loading)return techPay.loading;
   techPay.loading=(async()=>{
     try{
-      const [payouts,items,payees,settings]=await Promise.all([
+      const bill=q=>sbFetchAll(...q).catch(e=>{if(/find the table|does not exist|42P01|PGRST205|schema cache|relation/i.test(e?.message||String(e)))return null;throw e;}); // null = ยังไม่รัน console_tech_bills.sql
+      const [payouts,items,payees,settings,bills,billItems]=await Promise.all([
         sbFetchAll('tech_payouts','?select=*&order=created_at.desc'),
         sbFetchAll('tech_payout_items','?select=*'),
         sbFetchAll('tech_payees','?select=*'),
-        sbFetchAll('tech_pay_settings','?select=*&id=eq.main')
+        sbFetchAll('tech_pay_settings','?select=*&id=eq.main'),
+        bill(['tech_bills','?select=*&status=eq.active&order=id']),
+        bill(['tech_bill_items','?select=bill_id,job_id&status=eq.active&order=bill_id,job_id'])
       ]);
+      techPay.bills=bills||[];techPay.billItems=billItems||[];techPay.billsMissing=!bills||!billItems;
       techPay.payouts=payouts||[];techPay.items=items||[];
       techPay.payees={};(payees||[]).forEach(p=>{techPay.payees[p.team]=p;});
       if(settings&&settings[0])techPay.settings={...techPay.settings,...settings[0]};
@@ -12169,7 +12211,7 @@ function tpCo(){if(!tpState.co){let v='';try{v=localStorage.getItem('svc_tp_co')
 function tpCoOk(j){return tpCoOf(j)===tpCo();}
 function tpPayCo(){const c=tpState.co?tpCo():'';return c==='?'?'':c;}
 function tpCoLabel(c){const x=TP_COS.find(y=>y[0]===c);return x?x[1]:'ไม่ระบุบริษัท';}
-function tpSetCo(c){tpState.co=c;try{localStorage.setItem('svc_tp_co',c);}catch(e){}tpState.sel.clear();tpState.adjust={};tpState.adjustNote={};renderTP();}
+function tpSetCo(c){tpState.co=c;try{localStorage.setItem('svc_tp_co',c);}catch(e){}tpState.sel.clear();tpState.payKeys=null;tpState.hit='';tpState.adjust={};tpState.adjustNote={};renderTP();}
 function tpSetJobCo(id,c){if(!c)return;tpSaveJob(id,{company:c});}
 var tpSig={loaded:false,loading:false,map:{}};
 async function tpSigLoad(){
@@ -12209,9 +12251,9 @@ function tpSigCell(label,name,sub){const img=tpSigImg(name);return `<div>${img?`
 // ===== การเงิน & จ่ายช่าง (รวม 2 หน้า) =====
 // แท็บ "จ่ายช่าง": ทุกงานที่แต่ละทีมเข้า แยกตามเดือน (ย้อนหลังได้ทุกเดือน) · กดงาน → กรอกค่าแรง/ค่าของ/รายรับ + ดึงจากบิลซื้อที่ระบุ PR
 // แท็บ "ภาพรวมการเงิน": หน้าการเงินเดิม (ย้าย DOM มาไว้ในหน้านี้ ฟังก์ชัน renderFin เดิมทำงานตามปกติ)
-// สถานะจ่ายของงาน: จ่ายแล้ว (อยู่ในเอกสารจ่าย) / งานยังไม่เสร็จ / ก่อนเริ่มใช้ระบบ (เสร็จก่อนวันเริ่มในตั้งค่า = จ่ายนอกระบบ) / ยังไม่กรอกค่าแรง / รอจ่าย
-Object.assign(tpState,{tab:'pay',ym:'',half:0,f:'all',sel:new Set(),open:'',purAs:{}});
-const TP_PS={claim:['งานเคลม (ไม่จ่าย)',''],paid:['จ่ายแล้ว','ok'],ready:['รอจ่าย','warn'],miss:['ยังไม่กรอกค่าแรง','bad'],open:['งานยังไม่เสร็จ',''],pre:['ก่อนเริ่มใช้ระบบ','']};
+// สถานะจ่ายของงาน: จ่ายแล้ว (อยู่ในใบสำคัญ + มีสลิป) / รอแนบสลิป (มีใบสำคัญ ยังไม่มีสลิป) / งานยังไม่เสร็จ / ก่อนเริ่มใช้ระบบ (เสร็จก่อนวันเริ่มในตั้งค่า = จ่ายนอกระบบ) / ยังไม่กรอกค่าแรง / รอจ่าย
+Object.assign(tpState,{v:1,bDate:'',rd:'',rOpen:'',late:false,payKeys:null,more:0,tab:'pay',ym:'',half:0,f:'all',sel:new Set(),open:'',purAs:{}});
+const TP_PS={claim:['งานเคลม (ไม่จ่าย)',''],paid:['จ่ายแล้ว','ok'],slip:['รอแนบสลิป','warn'],ready:['รอจ่าย','warn'],miss:['ยังไม่กรอกค่าแรง','bad'],open:['งานยังไม่เสร็จ',''],pre:['ก่อนเริ่มใช้ระบบ','']};
 function tpJobDate(j){return String(j.dateIn||j.date||j.assignedAt||'').slice(0,10);}
 function tpHasTeam(j){return !!(j.team&&j.team!=='ระบุทีมช่าง');}
 function tpPaidMap(){
@@ -12219,14 +12261,14 @@ function tpPaidMap(){
   const m=new Map();(techPay.items||[]).forEach(it=>{if(it.status==='cancelled')return;const p=live.get(it.payout_id);if(p)m.set(tpKey(it.job_id),p);});return m;
 }
 function tpPayState(j,paid){
-  if((paid||tpPaidMap()).has(tpKey(j.id)))return 'paid';
+  const po=(paid||tpPaidMap()).get(tpKey(j.id));if(po)return tpHasSlip(po)?'paid':'slip';
   if(!TP_DONE_STATUSES.has(j.status))return 'open';
   const start=String(techPay.settings.start_date||'').slice(0,10),d=tpDoneDate(j);
   if(start&&d&&d<start)return 'pre';
   if(finOf(j).pt<=0&&isClaimJob(j))return 'claim'; // งานเคลมไม่มีค่าแรง = ไม่ค้างจ่าย
   return finOf(j).pt>0?'ready':'miss';
 }
-function tpCanPay(j,s){return s!=='paid'&&finOf(j).pt>0;}
+function tpCanPay(j,s){return !tpInPay(s)&&finOf(j).pt>0;}
 // 2026-12-16 (ต่อ 51): ค่าเดินทางช่าง (j.tpTravel) = ส่วนหนึ่งของค่าจ้าง → รวมในฐานหัก ณ ที่จ่าย 3% และ 50 ทวิ (แบบ ก ที่ผู้ใช้เลือก)
 function tpTravelOf(j){return tpRound(Number(j&&j.tpTravel||0));}
 function tpLabor(j){return tpRound(finOf(j).pt+tpTravelOf(j));} // ค่าจ้างช่าง = ค่าแรง + ค่าเดินทางช่าง
@@ -12305,10 +12347,15 @@ function renderTP(){
     return;
   }
   if(!accountingLoaded&&!tpState.accWait){tpState.accWait=true;ensureAccountingLoaded().then(()=>{if(document.getElementById('page-tech-pay')?.classList.contains('active'))renderTP();}).catch(()=>{});}
-  const paid=tpPaidMap();
-  // เดือนทั้งหมดที่มีงาน (ย้อนหลังได้ทุกเดือน) + เดือนปัจจุบัน
-  const curYm=todayISO().slice(0,7);
+  const paid=tpPaidMap(),mx=document.getElementById('tp-mx');if(mx)mx.style.display=tpState.v===5?'':'none';
   tpCo();if(!tpSig.loaded)tpSigLoad();
+  const after=()=>{if(tpState.open&&document.getElementById('tp-dw')?.classList.contains('on'))tpDrawer(tpState.open,true);if(document.getElementById('tp-qr')?.hidden===false)tpFind();};
+  if(tpState.v!==5){
+    const sx=['.tpb-steps','.tpb-rounds','.table-scroll'].map(q=>[q,c.querySelector(q)?.scrollLeft||0]);
+    c.innerHTML=tpStepsHtml()+tpbHtml();sx.forEach(([q,x])=>{const e=c.querySelector(q);if(e&&x)e.scrollLeft=x;});after();return;
+  }
+  // ----- 5 ดูตามเดือน (หน้าเดิม) — เดือนทั้งหมดที่มีงาน (ย้อนหลังได้ทุกเดือน) + เดือนปัจจุบัน
+  const curYm=todayISO().slice(0,7);
   const all=liveJobs().filter(j=>tpHasTeam(j)&&tpJobDate(j)&&tpCoOk(j));
   const yms=[...new Set([curYm,...all.map(j=>tpJobDate(j).slice(0,7))])].filter(x=>/^\d{4}-\d{2}$/.test(x)).sort();
   if(!tpState.ym||!yms.includes(tpState.ym))tpState.ym=curYm;
@@ -12319,20 +12366,19 @@ function renderTP(){
     return `<button type="button" class="tp-mchip${k===ym?' on':''}" data-ym="${k}" onclick="tpState.ym=this.dataset.ym;tpState.sel.clear();renderTP()"><b>${TP_TH_MONTH[+k.slice(5)-1]} ${(+k.slice(0,4)+543)%100}${wait?'<i class="tp-dot" title="มีงานรอจ่าย / ยังไม่กรอกค่าแรง"></i>':''}</b><small>${js.length} งาน${wait?` · ค้าง ${wait}`:''}</small></button>`;}).join('');
   const js=tpViewJobs(),st=new Map(js.map(j=>[j.id,tpPayState(j,paid)])),S=(arr,f)=>tpRound(arr.reduce((s,j)=>s+f(j),0));
   const inc=S(js,j=>jobIncome(j)),cost=S(js,j=>finOf(j).pt+finOf(j).partC+tpTravelOf(j));
-  const ready=js.filter(j=>st.get(j.id)==='ready'),miss=js.filter(j=>st.get(j.id)==='miss'),paidJ=js.filter(j=>st.get(j.id)==='paid');
+  const ready=js.filter(j=>st.get(j.id)==='ready'),miss=js.filter(j=>st.get(j.id)==='miss'),slipJ=js.filter(j=>st.get(j.id)==='slip'),paidJ=js.filter(j=>st.get(j.id)==='paid');
   // ทีม (เรียงตามลำดับในตั้งค่าทีม)
   const order=(teams||[]).map(t=>t.name);
   const tnames=[...new Set(js.map(j=>j.team))].sort((a,b)=>{const ia=order.indexOf(a),ib=order.indexOf(b);return (ia<0?999:ia)-(ib<0?999:ib)||a.localeCompare(b,'th');});
   if(!tnames.includes(tpState.team))tpState.team=tnames.find(t=>js.some(j=>j.team===t&&['ready','miss'].includes(st.get(j.id))))||tnames[0]||'';
-  const tstat=t=>{const x=js.filter(j=>j.team===t),c=k=>x.filter(j=>st.get(j.id)===k).length;return {x,paid:c('paid'),ready:c('ready'),miss:c('miss'),open:c('open')+c('pre'),owe:S(x.filter(j=>st.get(j.id)==='ready'),tpTechTotal),paidAmt:S(x.filter(j=>st.get(j.id)==='paid'),tpTechTotal)};};
+  const tstat=t=>{const x=js.filter(j=>j.team===t),c=k=>x.filter(j=>st.get(j.id)===k).length;return {x,paid:c('paid'),ready:c('ready')+c('slip'),miss:c('miss'),open:c('open')+c('pre'),owe:S(x.filter(j=>st.get(j.id)==='ready'),tpTechTotal),paidAmt:S(x.filter(j=>st.get(j.id)==='paid'),tpTechTotal)};};
   const teamCards=tnames.map(t=>{const s=tstat(t),n=s.x.length||1,T=esc(t);
     return `<div class="tp-tcard${t===tpState.team?' on':''}" data-t="${T}" onclick="tpState.team=this.dataset.t;tpState.sel.clear();tpState.f='all';renderTP()">
       <div class="tp-trow">${jqTeamAvatar(t)}<div style="flex:1;min-width:0"><div class="nm">${T}</div><div class="tm" style="font-size:12px">${s.x.length} งานในเดือนนี้</div></div>${s.miss?`<span class="tp-pill bad" title="ยังไม่กรอกค่าแรง">${s.miss}</span>`:''}</div>
       <div class="tp-sbar"><i style="width:${s.paid/n*100}%;background:var(--green)"></i><i style="width:${s.ready/n*100}%;background:#f59e0b"></i><i style="width:${s.miss/n*100}%;background:var(--red)"></i><i style="width:${s.open/n*100}%;background:var(--border2)"></i></div>
       <div class="tp-trow2"><span>ค้างจ่าย <b>฿${money(s.owe)}</b></span><span>จ่ายแล้ว ฿${money(s.paidAmt)}</span></div></div>`;}).join('');
   const lab=tpMonthLabel(ym,tpState.half);
-  const stale=tpPaidNotClosed().length;
-  c.innerHTML=`${stale?`<div class="tp-note warn" id="tp-stale-close" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px"><span style="flex:1;min-width:200px">มี <b>${stale} งาน</b> ที่จ่ายช่างแล้ว แต่สถานะยังไม่ใช่ "ปิดงาน" (วางบิลแล้ว ไม่รวมงานที่ยังรอวางบิล)</span><button class="btn btn-primary btn-sm" onclick="tpCloseBackfill(this)">ดูรายการ + ปิดงานทั้งหมด</button></div>`:''}
+  c.innerHTML=`${tpStepsHtml()}
   ${(()=>{const aj=tpViewJobsAllCo(),n=c=>aj.filter(j=>tpCoOf(j)===c).length,un=n('?');
     return `<div class="tp-cobar"><span class="tm" style="font-size:12px">บริษัท</span><div class="d2-seg">${TP_COS.map(([k,l])=>`<button type="button" class="${tpCo()===k?'on':''}" onclick="tpSetCo('${k}')">${esc(l)} <small>${n(k)}</small></button>`).join('')}${un||tpCo()==='?'?`<button type="button" class="${tpCo()==='?'?'on':''} tp-cowarn" onclick="tpSetCo('?')">⚠ ไม่ระบุบริษัท <small>${un}</small></button>`:''}</div><span class="tm" style="font-size:12px">${tpCo()==='?'?'งานที่ยังไม่รู้ว่าเป็นของบริษัทไหน — เลือกบริษัทให้งานก่อนจึงจะจ่ายได้':`แสดงเฉพาะงานของ ${esc(tpCoLabel(tpCo()))} · จ่าย/พิมพ์เอกสารในนาม ${esc(tpCoLabel(tpCo()))}`}</span></div>`;})()}
   <div class="tp-mbar">
@@ -12345,15 +12391,153 @@ function renderTP(){
     <div class="tp-kpi"><div class="l">รายรับ (เก็บลูกค้า)</div><div class="v tg">฿${money(inc)}</div><div class="d">ค่าแรง + อะไหล่ + เดินทาง</div></div>
     <div class="tp-kpi"><div class="l">ต้นทุน (ค่าแรงช่าง + ค่าของ)</div><div class="v tr">฿${money(cost)}</div><div class="d">กำไรขั้นต้น ฿${money(inc-cost)}${inc?` · ${Math.round((inc-cost)/inc*100)}%`:''}</div></div>
     <div class="tp-kpi" style="cursor:pointer" onclick="tpState.f='miss';renderTP()"><div class="l">ยังไม่กรอกค่าแรง</div><div class="v ${miss.length?'tr':''}">${miss.length} งาน</div><div class="d">งานเสร็จแล้ว แต่ค่าแรงช่าง = 0</div></div>
-    <div class="tp-kpi dark"><div class="l">ค้างจ่ายช่าง (เดือนนี้)</div><div class="v">฿${money(S(ready,tpTechTotal))}</div><div class="d">${ready.length} งาน · จ่ายแล้ว ฿${money(S(paidJ,tpTechTotal))}</div></div>
+    <div class="tp-kpi dark"><div class="l">ค้างจ่ายช่าง (เดือนนี้)</div><div class="v">฿${money(S(ready,tpTechTotal))}</div><div class="d">${ready.length} งาน${slipJ.length?` · รอแนบสลิป ฿${money(S(slipJ,tpTechTotal))}`:''} · จ่ายแล้ว ฿${money(S(paidJ,tpTechTotal))}</div></div>
   </div>
-  ${tnames.length?`<div class="tp-grid"><div class="tp-teams">${teamCards}<div class="tm" style="font-size:11.5px;line-height:1.8;padding:2px 4px"><span style="color:var(--green)">■</span> จ่ายแล้ว <span style="color:#f59e0b">■</span> รอจ่าย <span style="color:var(--red)">■</span> ยังไม่กรอก <span style="color:var(--border2)">■</span> ยังไม่เสร็จ/ก่อนเริ่มระบบ</div></div>
+  ${tnames.length?`<div class="tp-grid"><div class="tp-teams">${teamCards}<div class="tm" style="font-size:11.5px;line-height:1.8;padding:2px 4px"><span style="color:var(--green)">■</span> จ่ายแล้ว <span style="color:#f59e0b">■</span> ยังไม่จ่าย / รอแนบสลิป <span style="color:var(--red)">■</span> ยังไม่กรอก <span style="color:var(--border2)">■</span> ยังไม่เสร็จ/ก่อนเริ่มระบบ</div></div>
     <div>${tpTeamPanelHtml(tpState.team,js.filter(j=>j.team===tpState.team),st,paid)}</div></div>`
   :`<div class="empty"><div class="empty-icon">📭</div><div>ไม่มีงานที่ระบุทีมช่างในเดือน ${esc(lab)}</div></div>`}`;
   // 2026-12-16 (ต่อ 47): เลื่อนเฉพาะแถบเดือนแนวนอน — เดิม scrollIntoView ดึงทั้งหน้าขึ้นบนทุกครั้งที่ติ๊กเลือก
   const on=c.querySelector('.tp-mchip.on'),bar=on&&on.parentElement;if(bar&&bar.scrollWidth>bar.clientWidth)bar.scrollLeft=on.offsetLeft-bar.offsetLeft-(bar.clientWidth-on.offsetWidth)/2;
-  if(tpState.open&&document.getElementById('tp-dw')?.classList.contains('on'))tpDrawer(tpState.open,true);
-  if(document.getElementById('tp-qr')?.hidden===false)tpFind();
+  after();
+}
+// ===== จ่ายช่างเป็นรอบวางบิล (2026-12-30 · ต่อ 84 · mockups/techpay-rounds-v2.html · SQL console_tech_bills.sql) =====
+// ยังไม่วางบิล → รับวางบิล (tech_bills) → รอจ่ายตามรอบ → ออกใบสำคัญรับ (tech_payouts) → รอแนบสลิป → มีสลิป = จ่ายแล้ว
+// การจ่ายช่างไม่เปลี่ยนสถานะงาน · ยอดเงินไม่ถูกล็อกตอนวางบิล คิดจากค่าแรงล่าสุดตอนออกใบสำคัญ
+const TPB_DAY=['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];
+const tpbDay=iso=>TPB_DAY[new Date(iso+'T00:00:00').getDay()];
+const tpbAdd=(iso,n)=>{const d=new Date(iso+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
+const tpbShort=iso=>`${+iso.slice(8,10)} ${TP_TH_MONTH[+iso.slice(5,7)-1]}`;
+function tpCredit(team){return Number(tpPayee(team).credit_days)===7?7:15;}
+// เครดิต 15 วัน: วางวันที่ 2–16 → ออก 30 เดือนเดียวกัน (ก.พ. = วันสุดท้าย) · วางวันที่ 17 ถึงวันที่ 1 → ออก 16 · เครดิต 7 วัน: ศุกร์แรกที่ครบ 7 วัน
+function tpbDue(iso,credit){
+  if(credit===7){let d=tpbAdd(iso,7);while(new Date(d+'T00:00:00Z').getUTCDay()!==5)d=tpbAdd(d,1);return d;}
+  let y=+iso.slice(0,4),m=+iso.slice(5,7);const k=+iso.slice(8,10),p=n=>String(n).padStart(2,'0');
+  if(k>=2&&k<=16)return `${y}-${p(m)}-${p(Math.min(30,new Date(y,m,0).getDate()))}`;
+  if(k>16&&++m>12){m=1;y++;}
+  return `${y}-${p(m)}-16`;
+}
+let tpbMemo={src:null,map:new Map()};
+// บิลที่งานนี้อยู่ · งานย้ายทีม/บริษัทหลังวางบิล = ไม่นับอยู่ในบิลเดิม ต้องวางใหม่
+function tpBillOf(j){
+  if(tpbMemo.src!==techPay.billItems){const b=new Map((techPay.bills||[]).map(x=>[x.id,x])),map=new Map();(techPay.billItems||[]).forEach(i=>{const x=b.get(i.bill_id);if(x)map.set(tpKey(i.job_id),x);});tpbMemo={src:techPay.billItems,map};}
+  const x=tpbMemo.map.get(tpKey(j.id));return x&&x.team===j.team&&x.payer_company===tpCoOf(j)?x:null;
+}
+function tpHasSlip(p){return !!(p&&mfUrls(p.slip_url).length);}
+function tpPsOf(j,s){ // ป้ายสถานะจ่ายของงาน
+  if(s!=='ready')return TP_PS[s];const b=tpBillOf(j);return techPay.billsMissing?TP_PS.ready:b?['รอจ่าย '+tpbShort(b.due_date),'warn']:['ยังไม่วางบิล',''];
+}
+const tpInPay=s=>s==='paid'||s==='slip'; // อยู่ในใบสำคัญรับแล้ว
+function tpSetV(v){Object.assign(tpState,{v,open:'',hit:v===tpState.v?tpState.hit:'',payKeys:null});tpState.sel.clear();tpCloseDrawer();renderTP();}
+function tpCoBar(n){return `<div class="tp-cobar"><span class="tm" style="font-size:12px">บริษัท</span><div class="d2-seg">${TP_COS.map(([k,l])=>`<button type="button" class="${tpCo()===k?'on':''}" onclick="tpSetCo('${k}')">${esc(l)}</button>`).join('')}${n||tpCo()==='?'?`<button type="button" class="${tpCo()==='?'?'on':''} tp-cowarn" onclick="tpSetCo('?')">⚠ ไม่ระบุบริษัท <small>${n}</small></button>`:''}</div></div>`;}
+// งานที่ยังไม่วางบิล: ช่างส่งงานแล้ว (รวมยังไม่กรอกค่าแรง) · กดแสดงเพิ่ม = งานที่ช่างยังไม่ส่ง แต่ถึงวันเข้าแล้ว
+function tpbOpenJobs(co=tpCo()){
+  const paid=tpPaidMap(),today=todayISO();
+  return liveJobs().filter(j=>tpHasTeam(j)&&tpCoOf(j)===co&&tpJobDate(j)&&!paid.has(tpKey(j.id))&&!tpBillOf(j)).map(j=>({j,s:tpPayState(j,paid),d:tpJobDate(j)}))
+    .filter(x=>x.s==='ready'||x.s==='miss'||(x.s==='open'&&x.d<=today&&!CLR_SKIP_ST.has(String(x.j.status||'').trim())));
+}
+function tpbWaiting(){ // [{bill,jobs}] ของบริษัทที่เลือก เฉพาะที่ยังไม่ออกใบสำคัญ
+  const paid=tpPaidMap(),m=new Map();
+  liveJobs().forEach(j=>{const b=tpBillOf(j);if(!b||b.payer_company!==tpCo()||paid.has(tpKey(j.id)))return;if(!m.has(b.id))m.set(b.id,{b,jobs:[]});m.get(b.id).jobs.push(j);});
+  return [...m.values()].map(x=>({b:x.b,jobs:x.jobs.sort((a,c)=>tpJobDate(a).localeCompare(tpJobDate(c)))}));
+}
+function tpbPayouts(slip){return (techPay.payouts||[]).filter(p=>p.status!=='cancelled'&&(p.payer_company||'profix')===tpCo()&&tpHasSlip(p)===slip).sort((a,b)=>String(b.paid_at||'').localeCompare(String(a.paid_at||''))||String(b.doc_no||'').localeCompare(String(a.doc_no||'')));}
+const tpbMonths=ds=>{const m={};ds.forEach(d=>{const k=String(d||'').slice(0,7);if(k)m[k]=(m[k]||0)+1;});return Object.keys(m).sort().map(k=>`${TP_TH_MONTH[+k.slice(5)-1]} ${m[k]}`).join(' · ');};
+function tpStepsHtml(){
+  const un=tpbOpenJobs().filter(x=>x.s!=='open').length,w=new Set(tpbWaiting().map(x=>x.b.team+'|'+x.b.due_date)).size,t=(v,l,c)=>`<button type="button" class="${tpState.v===v?'on':''}" onclick="tpSetV(${v})">${l}${c===''?'':` <small>${c}</small>`}</button>`;
+  return `<div class="d2-seg tpb-steps">${t(1,'ยังไม่วางบิล',un)}${t(2,'รอจ่าย',w)}${t(3,'รอแนบสลิป',tpbPayouts(false).length)}${t(4,'จ่ายแล้ว',tpbPayouts(true).length)}${t(5,'ดูตามเดือน (หน้าเดิม)','')}</div>`;
+}
+function tpbHtml(){
+  const noCo=tpbOpenJobs('?').filter(x=>x.s!=='open').length,bar=tpCoBar(noCo);
+  if(tpState.v>2)return bar+tpbPaidHtml(tpState.v===4);
+  if(techPay.billsMissing)return bar+'<div class="tp-note warn"><b>ยังไม่ได้สร้างตารางวางบิล</b><br>รันไฟล์ <code>console_tech_bills.sql</code> ใน Supabase → SQL Editor แล้วรีเฟรชหน้านี้ · ระหว่างนี้จ่ายช่างได้จาก "ดูตามเดือน (หน้าเดิม)"</div>';
+  return bar+(tpState.v===1?tpbBillHtml():tpbRoundHtml());
+}
+// ----- 1 ยังไม่วางบิล -----
+function tpbBillHtml(){
+  const all=tpbOpenJobs(),unk=tpCo()==='?',show=all.filter(x=>x.s!=='open'||tpState.late),order=(teams||[]).map(t=>t.name),ix=t=>{const i=order.indexOf(t);return i<0?999:i;};
+  const ts=[...new Set(all.map(x=>x.j.team))].sort((a,b)=>ix(a)-ix(b)||a.localeCompare(b,'th'));
+  if(!ts.length)return '<div class="empty"><div class="empty-icon">✅</div><div>ไม่มีงานที่รอวางบิล</div></div>';
+  if(!ts.includes(tpState.team))tpState.team=ts.find(t=>all.some(x=>x.j.team===t&&x.s!=='open'))||ts[0];
+  const team=tpState.team,mine=show.filter(x=>x.j.team===team).sort((a,b)=>a.d.localeCompare(b.d)||String(a.j.id).localeCompare(String(b.j.id))),nLate=all.filter(x=>x.j.team===team&&x.s==='open').length;
+  const can=mine.filter(x=>finOf(x.j).pt>0),sel=can.filter(x=>tpState.sel.has(tpKey(x.j.id))),ready=can.filter(x=>x.s==='ready');
+  const cards=ts.map(t=>{const l=all.filter(x=>x.j.team===t&&x.s!=='open'),T=esc(t);return `<div class="tp-tcard${t===team?' on':''}" data-t="${T}" onclick="tpState.team=this.dataset.t;tpState.sel.clear();renderTP()"><div class="tp-trow">${jqTeamAvatar(t)}<div style="flex:1;min-width:0"><div class="nm">${T}</div></div></div><div class="tp-trow2" style="margin:8px 0"><span>${l.length} งาน</span><b>฿${money(l.reduce((s,x)=>s+tpLabor(x.j),0))}</b></div>
+    <select class="tpb-cr" data-t="${T}" onclick="event.stopPropagation()" onchange="tpSetCredit(this.dataset.t,+this.value)" title="เครดิตของทีมนี้"><option value="15"${tpCredit(t)===15?' selected':''}>เครดิต 15 วัน · วางถึง 1 / 16</option><option value="7"${tpCredit(t)===7?' selected':''}>เครดิต 7 วัน · ออกทุกศุกร์</option></select></div>`;}).join('');
+  const row=({j,s,d})=>{const k=tpKey(j.id),I=esc(j.id),pt=finOf(j).pt;return `<tr class="tp-jr${tpState.open===j.id?' sel':''}${tpState.hit===j.id?' tp-hit':''}" data-id="${I}" onclick="tpDrawer(this.dataset.id)"><td onclick="event.stopPropagation()">${unk?`<select class="tp-cosel" data-id="${I}" onchange="tpSetJobCo(this.dataset.id,this.value)" title="เลือกบริษัทที่รับงานนี้"><option value="">บริษัท?</option>${TP_COS.map(([c,l])=>`<option value="${c}">${esc(l)}</option>`).join('')}</select>`:`<input type="checkbox" data-id="${I}" ${pt>0?'':'disabled title="กรอกค่าแรงช่างก่อน (กดที่แถว)"'} ${pt>0&&tpState.sel.has(k)?'checked':''} onchange="tpSelJob(this.dataset.id,this.checked)">`}</td>
+    <td style="white-space:nowrap">${tpbShort(d)}</td><td><span class="mono ta fw7">${I}</span><div class="tm" style="font-size:12px">${esc(j.branch||'-')}</div>${tpDocChips(j,s)}</td><td style="font-size:12.5px">${esc(j.type||'-')}</td><td><span class="pf-chip" style="--c:${pfStatusColor(j.status)}">${esc(j.status||'-')}</span></td><td class="mono" style="text-align:right">${pt?money(tpLabor(j)):'<span class="tr fw7">+ กรอก</span>'}</td></tr>`;};
+  const yms=[...new Set(mine.map(x=>x.d.slice(0,7)))],date=tpState.bDate||(tpState.bDate=todayISO()),due=tpbDue(date,tpCredit(team)),same=tpbWaiting().some(x=>x.b.team===team&&x.b.due_date===due);
+  return `<div class="tp-grid"><div class="tp-teams">${cards}</div><div><div class="tp-card"><div class="tp-card-h"><div class="tp-card-t" style="flex:1">${esc(team)} · งานที่ยังไม่วางบิล</div>${nLate?`<button type="button" class="btn btn-ghost btn-sm" onclick="tpState.late=!tpState.late;renderTP()">${tpState.late?'ซ่อน':'แสดง'}งานที่ช่างยังไม่ส่ง (${nLate})</button>`:''}</div>
+    <div class="table-scroll"><table class="tp-jt"><thead><tr><th style="width:${unk?78:32}px">${unk?'บริษัท':ready.length?`<input type="checkbox" id="tpb-all" title="เลือกทุกงานที่ช่างส่งแล้ว" ${ready.every(x=>tpState.sel.has(tpKey(x.j.id)))?'checked':''} onchange="tpbSelAll(this.checked)">`:''}</th><th>วันที่เข้า</th><th>PR / สาขา</th><th>ประเภท</th><th>สถานะงาน</th><th style="text-align:right">ค่าแรงช่าง</th></tr></thead><tbody>${yms.map(m=>`<tr class="tp-gh"><td colspan="6">งานเดือน ${tpMonthLabel(m,0)}</td></tr>`+mine.filter(x=>x.d.startsWith(m)).map(row).join('')).join('')||'<tr><td colspan="6" class="tm" style="text-align:center;padding:26px">ไม่มีงานที่รอวางบิล</td></tr>'}</tbody></table></div></div>
+    ${unk?'<div class="tp-note warn" style="margin-top:10px">เลือกบริษัทในช่องหน้าแถวก่อน แล้วงานจะย้ายไปอยู่ใต้บริษัทนั้นให้รับวางบิลได้</div>':mine.length?`<div class="tp-paybar"><div><div class="tp-pbx">เลือก ${sel.length} งาน${sel.length?` (${tpbMonths(sel.map(x=>x.d))})`:''}</div><b>ค่าแรง ฿${money(sel.reduce((s,x)=>s+tpLabor(x.j),0))}</b></div><div><div class="tp-pbx">วันที่ช่างมาวางบิล</div><input type="date" class="tpb-date" id="tpb-date" value="${date}" onchange="if(this.value){tpState.bDate=this.value;renderTP();}"></div><div style="flex:1;min-width:190px"><div class="tp-pbx">เงินออก</div><b style="font-size:18px" id="tpb-due">${tpbDay(due)} ${tpThaiDate(due)}</b>${same?'<div class="tp-pbx">รวมกับบิลเดิมในรอบนี้ จ่ายใบเดียว</div>':''}</div><button class="btn btn-primary" id="tpb-save" ${sel.length?'':'disabled'} onclick="tpbReceive(this)">รับวางบิล</button></div>`:''}</div></div>`;
+}
+function tpbSelAll(on){tpbOpenJobs().filter(x=>x.j.team===tpState.team&&finOf(x.j).pt>0&&(!on||x.s==='ready')).forEach(x=>tpState.sel[on?'add':'delete'](tpKey(x.j.id)));renderTP();}
+async function tpSetCredit(team,n){
+  if(!guardEdit()){renderTP();return;}
+  const row={team,credit_days:n,updated_at:new Date().toISOString(),updated_by:getActorName()};
+  try{const r=await fetch(splitUrl('tech_payees','?on_conflict=team'),{method:'POST',headers:sbHeaders({'Prefer':'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify(row)});if(!r.ok)throw new Error(await r.text());
+    techPay.payees[team]={...tpPayee(team),...row};broadcastDataChanged('techpay');}
+  catch(e){alert('บันทึกเครดิตไม่สำเร็จ: '+e.message);}
+  renderTP();
+}
+async function tpbRpc(fn,body){const r=await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`,{method:'POST',headers:sbHeaders(),body:JSON.stringify(body)});if(!r.ok){const t=await r.text();let m=t;try{m=JSON.parse(t).message||t;}catch(e){}if(/tech_bills_due_ck/.test(m))m='วันเงินออกต้องไม่ก่อนวันที่วางบิล';if(/tech_bill_items_job_uq/.test(m))m='มีบางงานถูกวางบิลไปแล้ว';throw new Error(m);}}
+async function tpbReceive(btn){
+  if(!guardEdit()||btn.disabled)return;
+  const team=tpState.team,date=tpState.bDate,js=tpbOpenJobs().map(x=>x.j).filter(j=>j.team===team&&finOf(j).pt>0&&tpState.sel.has(tpKey(j.id)));if(!js.length)return;
+  btn.disabled=true;btn.textContent='กำลังบันทึก...';
+  const credit=tpCredit(team),bill={id:newAccountingId('TBILL'),team,payer_company:tpPayCo(),bill_date:date,credit_days:credit,due_date:tpbDue(date,credit),created_by:getActorName()},ids=js.map(j=>String(j.id).trim());
+  try{await tpbRpc('tech_bill_create',{p_bill:bill,p_job_ids:ids});
+    writeAuditLog('tech_bill_create','tech_bill',bill.id,null,bill,{...bill,items:ids});
+    await ensureTechPayLoaded(true);Object.assign(tpState,{rd:bill.due_date,rOpen:team});tpSetV(2);broadcastDataChanged('techpay');
+  }catch(e){await ensureTechPayLoaded(true).catch(()=>{});renderTP();alert('รับวางบิลไม่สำเร็จ: '+e.message);}
+}
+// ----- 2 รอจ่ายตามรอบ -----
+const tpbAk=(team,due)=>team+'|'+due; // ปรับยอดแยกตามรอบ
+function tpbRoundHtml(){
+  const w=tpbWaiting(),ds=[...new Set(w.map(x=>x.b.due_date))].sort();
+  if(!ds.length)return '<div class="empty"><div class="empty-icon">📭</div><div>ไม่มีบิลที่รอจ่าย</div></div>';
+  if(!ds.includes(tpState.rd))tpState.rd=ds[0];
+  const today=todayISO(),rate=Number(techPay.settings.wht_rate??3);
+  const group=d=>{const l=w.filter(x=>x.b.due_date===d);return [...new Set(l.map(x=>x.b.team))].map(team=>{const bs=l.filter(x=>x.b.team===team).sort((a,b)=>a.b.bill_date.localeCompare(b.b.bill_date)),jobs=bs.flatMap(x=>x.jobs);return {team,bs,jobs,dr:tpSelDraft(team,new Set(jobs.map(j=>tpKey(j.id))),tpbAk(team,d))};});};
+  const G=new Map(ds.map(d=>[d,group(d)])),cur=G.get(tpState.rd),net=g=>tpRound(g.reduce((s,x)=>s+x.dr.net,0));
+  return `<div class="tpb-rounds">${ds.map(d=>{const g=G.get(d);return `<button type="button" class="tpb-r${d===tpState.rd?' on':''}" onclick="tpState.rd='${d}';tpState.rOpen='';renderTP()"><small>${d<today?'<b class="tr">เลยกำหนด</b>':d===today?'<b style="color:var(--yellow)">วันนี้</b>':tpbDay(d)}</small><b class="d">${tpThaiDate(d)}</b><b class="a">฿${money(net(g))}</b><small>${g.length} ทีม · ${g.reduce((s,x)=>s+x.jobs.length,0)} งาน</small></button>`;}).join('')}</div>
+  <div class="tp-card"><div class="tp-card-h"><div class="tp-card-t">รอบจ่าย ${tpbDay(tpState.rd)} ${tpThaiDate(tpState.rd)}</div></div><div class="table-scroll"><table class="tp-jt tpb-t"><thead><tr><th>ทีม</th><th>วางบิลเมื่อ</th><th>งาน (ตามเดือนที่เข้า)</th><th class="n">ค่าแรง</th><th class="n">หัก ${rate}%</th><th class="n">โอนสุทธิ</th><th></th></tr></thead><tbody>
+  ${cur.map(({team,bs,jobs,dr})=>{const T=esc(team),o=tpState.rOpen===team,bad=jobs.length-dr.picked.length;
+    return `<tr class="tpb-m" data-t="${T}" onclick="tpState.rOpen=${o?"''":'this.dataset.t'};renderTP()"><td><b>${o?'▾':'▸'} ${T}</b><div class="tm" style="font-size:12px">เครดิต ${bs[0].b.credit_days} วัน</div></td><td>${bs.map(x=>tpbShort(x.b.bill_date)).join(', ')}</td><td>${jobs.length} งาน<div class="tm" style="font-size:12px">${tpbMonths(jobs.map(tpJobDate))}</div>${bad?`<div class="tr" style="font-size:12px">${bad} งานยังไม่กรอกค่าแรง ไม่รวมในใบนี้</div>`:''}</td><td class="n mono">${money(dr.gross)}</td><td class="n mono">${money(dr.wht)}</td><td class="n mono"><b>${money(dr.net)}</b>${dr.adjust?`<div class="tm" style="font-size:11px">รวมปรับ ${dr.adjust>0?'+':'−'}${money(Math.abs(dr.adjust))}</div>`:''}</td><td class="n"><button class="btn btn-primary btn-sm" ${dr.picked.length?'':'disabled'} data-t="${T}" onclick="event.stopPropagation();tpbPay(this.dataset.t)">ออกใบสำคัญรับ</button></td></tr>`
+    +(o?bs.map(x=>`<tr class="tp-gh"><td colspan="4">บิลที่วาง ${tpThaiDate(x.b.bill_date)}</td><td colspan="3" class="n">เงินออก <input type="date" class="tpb-date" value="${x.b.due_date}" min="${x.b.bill_date}" data-b="${esc(x.b.id)}" onchange="tpbSetDue(this.dataset.b,this.value)"> <button type="button" class="link-btn" style="color:var(--red)" data-b="${esc(x.b.id)}" onclick="tpbCancel(this.dataset.b)">ยกเลิกวางบิล</button></td></tr>`
+      +x.jobs.map(j=>`<tr class="tp-jr${tpState.open===j.id?' sel':''}${tpState.hit===j.id?' tp-hit':''}" data-id="${esc(j.id)}" onclick="tpDrawer(this.dataset.id)"><td style="padding-left:26px"><span class="mono ta fw7">${esc(j.id)}</span></td><td>${tpbShort(tpJobDate(j))}</td><td>${esc(j.branch||'-')} · ${esc(j.type||'-')}</td><td class="n mono">${finOf(j).pt?money(tpLabor(j)):'<span class="tr fw7">+ กรอก</span>'}</td><td colspan="3"></td></tr>`).join('')).join('')
+      +`<tr class="tp-gh"><td colspan="7" class="n"><button class="btn btn-ghost btn-xs" data-t="${T}" onclick="tpAskAdjust(this.dataset.t,tpbAk(this.dataset.t,tpState.rd))">± ปรับยอด</button> <button class="btn btn-ghost btn-xs" data-t="${T}" onclick="tpbDraft(this.dataset.t,tpPrintVoucher)">🧾 ดูร่างใบสำคัญ</button> <button class="btn btn-ghost btn-xs" data-t="${T}" onclick="tpbDraft(this.dataset.t,tpPrint50Tawi)">📄 ดูร่าง 50 ทวิ</button></td></tr>`:'');}).join('')}
+  </tbody></table></div><div class="tpb-tot"><span>รวมรอบนี้ ${cur.length} ทีม</span><span>โอนสุทธิ ฿${money(net(cur))}</span></div></div>${tpSigBoxHtml()}`;
+}
+// ให้หน้าต่างบันทึก/เอกสารร่างใช้เฉพาะงานในรอบนี้ (ไม่ใช่งานที่ติ๊กไว้หน้าอื่น)
+function tpbKeys(team){const js=tpbWaiting().filter(x=>x.b.team===team&&x.b.due_date===tpState.rd).flatMap(x=>x.jobs);tpState.payKeys={keys:new Set(js.map(j=>tpKey(j.id))),ak:tpbAk(team,tpState.rd),due:tpState.rd};}
+function tpbPay(team){tpbKeys(team);tpOpenPay(team);}
+function tpbDraft(team,fn){tpbKeys(team);fn(null,team);}
+async function tpbSetDue(id,v){
+  const b=(techPay.bills||[]).find(x=>x.id===id);if(!b||!v||v===b.due_date||!guardEdit()){renderTP();return;}
+  try{await tpbRpc('tech_bill_set_due',{p_id:id,p_due:v,p_by:getActorName()});writeAuditLog('tech_bill_due','tech_bill',id,{due_date:b.due_date},{due_date:v},{...b,due_date:v});
+    await ensureTechPayLoaded(true);tpState.rd=v;tpState.rOpen=b.team;broadcastDataChanged('techpay');}
+  catch(e){alert('แก้วันเงินออกไม่สำเร็จ: '+e.message);}
+  renderTP();
+}
+async function tpbCancel(id){
+  const b=(techPay.bills||[]).find(x=>x.id===id);if(!b||!guardEdit())return;
+  if(!confirm(`ยกเลิกวางบิลของ ${b.team} (วาง ${tpThaiDate(b.bill_date)})?\nงานในบิลนี้จะกลับไปที่ "ยังไม่วางบิล"`))return;
+  try{await tpbRpc('tech_bill_cancel',{p_id:id,p_by:getActorName()});writeAuditLog('tech_bill_cancel','tech_bill',id,b,{status:'cancelled'},{...b,status:'cancelled'});await ensureTechPayLoaded(true);broadcastDataChanged('techpay');}
+  catch(e){alert('ยกเลิกไม่สำเร็จ: '+e.message);}
+  renderTP();
+}
+// ----- 3 รอแนบสลิป / 4 จ่ายแล้ว -----
+function tpbPaidHtml(ok){
+  const l=tpbPayouts(ok),max=tpState.more||50;
+  return `<div class="tp-card"><div class="table-scroll"><table class="tp-jt tpb-t"><thead><tr><th>ใบสำคัญรับ</th><th>ทีม</th><th>งาน (ตามเดือนที่เสร็จ)</th><th>${ok?'วันที่โอน':'วันที่จ่าย'}</th><th class="n">โอนสุทธิ</th><th></th></tr></thead><tbody>${l.slice(0,max).map(p=>{const I=esc(p.id),its=tpItemsOf(p.id),mid='tpb-'+I;
+    return `<tr class="${tpState.hit===p.id?'tp-jr tp-hit':''}"><td><b>${esc(p.doc_no||p.id)}</b></td><td>${esc(p.team)}</td><td>${its.length} งาน<div class="tm" style="font-size:12px">${tpbMonths(its.map(i=>i.job_done_date))}</div></td><td style="white-space:nowrap">${tpThaiDate(p.paid_at)}</td><td class="n mono"><b>${money(p.net)}</b></td><td class="n"><div class="tpb-acts"><button class="btn btn-ghost btn-sm" onclick="tpPrintVoucher('${I}')">🧾 ใบสำคัญ</button><button class="btn btn-ghost btn-sm" onclick="tpPrint50Tawi('${I}')">50 ทวิ</button>${ok?`<button class="btn btn-ghost btn-sm" onclick="mfView(mfUrls(techPay.payouts.find(x=>x.id==='${I}').slip_url),0)">ดูสลิป</button>`:`<button class="btn btn-primary btn-sm" onclick="tpSlipEdit('${I}')">แนบสลิป</button>`}<span class="action-cell"><button class="icon-btn" onclick="toggleMenu('${mid}',event)">...</button><div class="action-menu" id="${mid}">${ok?`<button onclick="tpSlipEdit('${I}')">แก้ไขสลิป / วันที่โอน</button>`:''}<button onclick="tpExportTeamXlsx('${I}')">⬇ Excel</button><button onclick="tpCancelPayout('${I}')" style="color:var(--red)">ยกเลิกใบสำคัญ</button></div></span></div></td></tr>`;}).join('')||`<tr><td colspan="6" class="tm" style="text-align:center;padding:30px">${ok?'ยังไม่มีรายการที่จ่ายแล้ว':'ไม่มีใบที่รอแนบสลิป'}</td></tr>`}</tbody></table></div>${l.length>max?`<div style="text-align:center;padding:12px"><button class="btn btn-ghost btn-sm" onclick="tpState.more=${max+50};renderTP()">แสดงเพิ่ม (อีก ${l.length-max} ใบ)</button></div>`:''}</div>`;
+}
+// ----- เอกสารจ่ายช่างในรายละเอียดงาน (คิวช่าง → เอกสาร & การเงิน) -----
+function jobPayDocsHtml(jobId){
+  if(!canSeeFinance())return '';
+  if(!techPay.loaded)return techPay.missing?'':techPay.error?'<div class="form-group"><label>จ่ายช่าง</label><div class="text-box">โหลดข้อมูลจ่ายช่างไม่สำเร็จ — เปิดงานนี้ใหม่อีกครั้ง</div></div>':'<div class="form-group"><label>จ่ายช่าง</label><div class="text-box">กำลังโหลด...</div></div>';
+  const j=jobs.find(x=>sameJob(x.id,jobId)&&!isDeletedRecord(x));if(!j||!tpHasTeam(j))return '';
+  const paid=tpPaidMap(),p=paid.get(tpKey(j.id)),s=tpPayState(j,paid),P=tpPsOf(j,s),b=p?null:tpBillOf(j),I=p?esc(p.id):'',it=p?tpItemsOf(p.id).find(x=>tpKey(x.job_id)===tpKey(j.id)):null;
+  return `<div class="form-group" id="job-pay-docs"><label>จ่ายช่าง <span class="tp-pill ${P[1]}">${P[0]}</span></label>${p?`<table><tbody><tr class="jas-row" onclick="tpPrintVoucher('${I}')" title="กดเพื่อดูเอกสาร"><td><button type="button" class="link-btn mono">${esc(p.doc_no||'-')}</button></td><td>ใบสำคัญรับเงิน · ${esc(p.team)}</td><td class="mono tr">ค่าจ้างงานนี้ ฿${money(it&&it.amount)}</td></tr><tr class="jas-row" onclick="tpPrint50Tawi('${I}')" title="กดเพื่อดูเอกสาร"><td><button type="button" class="link-btn">50 ทวิ</button></td><td>หัก ณ ที่จ่าย ${Number(p.wht_rate)}%</td><td></td></tr></tbody></table>${tpSlipHtml(p)}`:`<div class="text-box">${b?`วางบิล ${tpThaiDate(b.bill_date)} · เงินออก ${tpThaiDate(b.due_date)}`:'ยังไม่มีใบสำคัญ'}</div>`}</div>`;
 }
 // ===== ค้นหาเลข PR (2026-12-30 · ต่อ 82) — หาทุกเดือน ทุกทีม ทุกบริษัท แล้วพาไปที่แถวของงาน =====
 // ช่องอยู่ในหัวหน้า (ไม่อยู่ใน #techpay-list) → รีเฟรชอัตโนมัติไม่ล้างคำที่พิมพ์
@@ -12373,8 +12557,8 @@ function tpFind(){
   if(!techPay.loaded){box.innerHTML='<div class="tp-qm">กำลังโหลดข้อมูลจ่ายช่าง...</div>';return;}
   const paid=tpPaidMap(),MAX=20;
   box.innerHTML=l.slice(0,MAX).map(j=>{
-    const why=tpFindWhy(j),d=tpJobDate(j),s=tpPayState(j,paid),po=s==='paid'?paid.get(tpKey(j.id)):null;
-    return `<button type="button" class="tp-qi" data-id="${esc(j.id)}" ${why?'disabled':''} onclick="tpFindGo(this.dataset.id)"><span><b class="mono ta">${esc(j.id)}</b> ${esc(j.branch||'')}<small>${why?`ไม่อยู่ในหน้านี้ — ${why}`:`${esc(j.team)} · เข้า ${tpThaiDate(d.slice(0,10))} · ${esc(tpCoLabel(tpCoOf(j)))}`}</small></span>${why?'':`<span class="st"><span class="tp-pill ${TP_PS[s][1]}">${TP_PS[s][0]}</span>${po?`<small>${esc(po.doc_no||'')}</small>`:''}</span>`}</button>`;}).join('')
+    const why=tpFindWhy(j),d=tpJobDate(j),s=tpPayState(j,paid),po=tpInPay(s)?paid.get(tpKey(j.id)):null,P=tpPsOf(j,s);
+    return `<button type="button" class="tp-qi" data-id="${esc(j.id)}" ${why?'disabled':''} onclick="tpFindGo(this.dataset.id)"><span><b class="mono ta">${esc(j.id)}</b> ${esc(j.branch||'')}<small>${why?`ไม่อยู่ในหน้านี้ — ${why}`:`${esc(j.team)} · เข้า ${tpThaiDate(d.slice(0,10))} · ${esc(tpCoLabel(tpCoOf(j)))}`}</small></span>${why?'':`<span class="st"><span class="tp-pill ${P[1]}">${P[0]}</span>${po?`<small>${esc(po.doc_no||'')}</small>`:''}</span>`}</button>`;}).join('')
     +(l.length>MAX?`<div class="tp-qm">มีอีก ${l.length-MAX} งาน — พิมพ์เลขให้ยาวขึ้น</div>`:'')||'<div class="tp-qm">ไม่พบงานที่มีเลข PR นี้</div>';
 }
 function tpFindClose(){const b=document.getElementById('tp-qr');if(b)b.hidden=true;}
@@ -12386,6 +12570,16 @@ function tpFindKey(e){
 function tpFindGo(id){
   const j=liveJobs().find(x=>x.id===id);if(!j||tpFindWhy(j))return;
   const co=tpCoOf(j),d=tpJobDate(j),ym=d.slice(0,7),h=tpState.half;
+  if(tpState.v!==5||tpState.tab==='ov'){ // พาไปแท็บที่งานนี้อยู่ · ไม่อยู่ในรอบไหน (เคลม / ก่อนเริ่มระบบ / ยังไม่ถึงวันเข้า) → ดูตามเดือน
+    tpState.co=co;tpState.sel.clear();tpState.payKeys=null;tpState.open='';
+    const p=tpPaidMap().get(tpKey(j.id)),b=p||techPay.billsMissing?null:tpBillOf(j),o=p||b||techPay.billsMissing?null:tpbOpenJobs(co).find(x=>x.j===j);
+    tpState.tab='pay';tpState.v=p?(tpHasSlip(p)?4:3):b?2:o?1:5;
+    if(p&&(p.payer_company||'profix')!==co)tpState.co=p.payer_company||'profix';
+    if(p)tpState.more=Math.max(50,tpbPayouts(tpHasSlip(p)).indexOf(p)+1);
+    if(b)Object.assign(tpState,{rd:b.due_date,rOpen:b.team});
+    if(o&&o.s==='open')tpState.late=true;
+    if(tpState.v!==5){Object.assign(tpState,{team:j.team,hit:p?p.id:j.id});tpFindClose();document.getElementById('tp-q').blur();renderTP();document.querySelector('#techpay-list .tp-hit')?.scrollIntoView({block:'center'});return;}
+  }
   // อยู่มุมมองเดิม → งานที่ติ๊กเลือกไว้ไม่หาย · เปลี่ยนบริษัท/เดือน/ทีม → ล้างเหมือนกดเปลี่ยนเอง
   if(co!==tpCo()){tpState.co=co;tpState.adjust={};tpState.adjustNote={};tpState.sel.clear();}
   if(ym!==tpState.ym||j.team!==tpState.team)tpState.sel.clear();
@@ -12491,7 +12685,7 @@ function tpDocChips(j,s){
     :(TP_DONE_STATUSES.has(j.status)&&!isClaimJob(j)?'<span class="tp-dchip none">✕ ไม่มีใบเสนอราคา</span>':'');
   if(ask)h+=`<span class="tp-dchip miss">⚠ นับ ${on.length}/${ql.length} ใบ</span>`;
   if(tc&&tc.s==='warn')h+='<span class="tp-dchip miss">⚠ ใบกำกับไม่ครบ</span>';
-  if(j.tpReviewed&&s!=='paid')h+=`<span class="tp-dchip rv" title="${esc((j.tpReviewed.by||'')+' · '+tpThaiDate(String(j.tpReviewed.at||'').slice(0,10)))}">✓ ตรวจแล้ว</span>`;
+  if(j.tpReviewed&&!tpInPay(s))h+=`<span class="tp-dchip rv" title="${esc((j.tpReviewed.by||'')+' · '+tpThaiDate(String(j.tpReviewed.at||'').slice(0,10)))}">✓ ตรวจแล้ว</span>`;
   return h?`<div class="tp-dchips">${h}</div>`:'';
 }
 function tpQtCardsHtml(j,lock){
@@ -12511,7 +12705,7 @@ function tpQtActs(j,x,lock){
 }
 function tpQtSet(id,qid,st){
   if(!guardEdit())return;const j=jobs.find(x=>x.id===id&&!isDeletedRecord(x));if(!j)return;
-  if(tpPayState(j)==='paid'){alert('งานนี้จ่ายช่างแล้ว — ต้องยกเลิกเอกสารจ่ายก่อน');return;}
+  if(tpInPay(tpPayState(j))){alert('งานนี้ออกใบสำคัญรับแล้ว — ต้องยกเลิกใบสำคัญก่อน');return;}
   const before=clonePlain(j),fields={tpQt:{...(j.tpQt||{}),[qid]:st},tpReviewed:null};
   patchJobFieldsOnServer(j.id,fields).then(()=>{finInvalidate();writeAuditLog('update_job_finance','job',j.id,before,fields,clonePlain(j));renderTP();if(tpState.open===j.id)tpDrawer(j.id,true);if(tpQv.id===j.id)tpQtRender();try{renderDash();}catch(e){}}).catch(e=>alert('บันทึกไม่สำเร็จ: '+e.message));
 }
@@ -12521,7 +12715,7 @@ function tpMarkReviewed(){
   if(ask&&!confirm(`ยังมีใบเสนอราคา ${ask} ใบที่ยังไม่ได้เลือกว่านับหรือไม่\nยืนยันว่าตรวจแล้ว?`))return;
   const v=k=>{const el=document.getElementById('tpd-'+k);return el?(parseFloat(el.value)||0):Number(j[k]||0);};
   const patch={pc:v('pc'),partR:v('partR'),fuel:v('fuel'),tpReviewed:{at:new Date().toISOString(),by:getActorName()}};
-  if(tpPayState(j)!=='paid'){patch.pt=v('pt');patch.partC=v('partC');patch.tpPartOwn=!!document.getElementById('tpd-own')?.checked;{const te=document.getElementById('tpd-travel');if(te){const tv=Math.max(0,tpRound(parseFloat(te.value)||0));if(tv||j.tpTravel)patch.tpTravel=tv;}}}
+  if(!tpInPay(tpPayState(j))){patch.pt=v('pt');patch.partC=v('partC');patch.tpPartOwn=!!document.getElementById('tpd-own')?.checked;{const te=document.getElementById('tpd-travel');if(te){const tv=Math.max(0,tpRound(parseFloat(te.value)||0));if(tv||j.tpTravel)patch.tpTravel=tv;}}}
   {const ne=document.getElementById('tpd-note');const nf=ne?finNoteFields(j,ne.value):null;if(nf)Object.assign(patch,nf);}
   const ids=tpVisibleIds(),nx=ids[ids.indexOf(id)+1];
   if(!tpSaveJob(id,patch))return;
@@ -12546,7 +12740,7 @@ function tpQtRender(){
   const j=jobs.find(x=>x.id===tpQv.id&&!isDeletedRecord(x));if(!j)return tpQtClose();
   const ql=jobQtList(j);if(!ql.length)return tpQtClose();
   if(tpQv.i>=ql.length)tpQv.i=ql.length-1;
-  const x=ql[tpQv.i],q=x.q,c=tpQtCost(q),lock=tpPayState(j)==='paid',fm=v=>money(v);
+  const x=ql[tpQv.i],q=x.q,c=tpQtCost(q),lock=tpInPay(tpPayState(j)),fm=v=>money(v);
   document.getElementById('tpqv-t').textContent=`${j.id} · ใบเสนอราคา ${tpQv.i+1}/${ql.length}`;
   const dot=y=>y.st==='on'?'var(--green)':y.st==='rev'?'var(--text3)':'var(--yellow)';
   document.getElementById('tpqv-tabs').innerHTML=ql.map((y,k)=>`<button type="button" class="${k===tpQv.i?'on':''}" onclick="tpQv.i=${k};tpQtRender()"><i style="background:${dot(y)}"></i>${esc(tpQtShort(y.q))}</button>`).join('');
@@ -12580,25 +12774,25 @@ function tpTeamPanelHtml(team,tjs,st,paid){
   const chkJ=all.filter(j=>tpNeedReview(j,st.get(j.id))),chkSet=new Set(chkJ.map(j=>j.id));
   const cnt=k=>k==='all'?all.length:k==='chk'?chkJ.length:all.filter(j=>st.get(j.id)===k||(k==='open'&&st.get(j.id)==='pre')).length;
   const f=tpState.f,list=f==='all'?all:f==='chk'?chkJ:all.filter(j=>st.get(j.id)===f||(f==='open'&&st.get(j.id)==='pre'));
-  const pullN=all.filter(j=>st.get(j.id)!=='paid'&&tpPurNew(j).length).length;
+  const pullN=all.filter(j=>!tpInPay(st.get(j.id))&&tpPurNew(j).length).length;
   const ym=tpState.ym,m=+ym.slice(5),last=new Date(+ym.slice(0,4),m,0).getDate();
   const grp=tpState.half?[[tpState.half,list]]:[[1,list.filter(j=>+tpJobDate(j).slice(8,10)<=15)],[2,list.filter(j=>+tpJobDate(j).slice(8,10)>15)]];
   const readyIds=all.filter(j=>st.get(j.id)==='ready').map(j=>tpKey(j.id));
   const payIds=list.filter(j=>tpCanPay(j,st.get(j.id))).map(j=>tpKey(j.id)); // เลือกได้ในตัวกรองที่ดูอยู่
   const allSel=payIds.length&&payIds.every(k=>tpState.sel.has(k));
   const unk=tpCo()==='?';
-  const row=j=>{const s=st.get(j.id),P=TP_PS[s],k=tpKey(j.id),pl=tpPurLines(j),pn=pl?pl.filter(l=>!l.used&&l.as!=='skip').length:0,po=s==='paid'?paid.get(k):null,d=tpJobDate(j);
+  const row=j=>{const s=st.get(j.id),P=tpPsOf(j,s),k=tpKey(j.id),pl=tpPurLines(j),pn=pl?pl.filter(l=>!l.used&&l.as!=='skip').length:0,po=tpInPay(s)?paid.get(k):null,d=tpJobDate(j);
     const need=chkSet.has(j.id),src=tpPtSrcShort(j),ask=finReady()?jobQtList(j).filter(x=>x.st==='ask').length:0;
     return `<tr class="tp-jr${tpState.open===j.id?' sel':''}${tpState.hit===j.id?' tp-hit':''}${need?' tp-need':''}" data-id="${esc(j.id)}" onclick="tpDrawer(this.dataset.id)">
-      <td onclick="event.stopPropagation()">${unk?(s==='paid'?'':`<select class="tp-cosel" data-id="${esc(j.id)}" onchange="tpSetJobCo(this.dataset.id,this.value)" title="เลือกบริษัทที่รับงานนี้"><option value="">บริษัท?</option>${TP_COS.map(([k,l])=>`<option value="${k}">${esc(l)}</option>`).join('')}</select>`):tpCanPay(j,s)?`<input type="checkbox" ${tpState.sel.has(k)?'checked':''} data-id="${esc(j.id)}" onchange="tpSelJob(this.dataset.id,this.checked)" title="${s==='ready'?'เลือกจ่ายงานนี้':s==='pre'?'งานก่อนวันเริ่มใช้ระบบ — เลือกจ่ายได้ถ้ายังไม่เคยจ่าย':'งานยังไม่เสร็จ — เลือกจ่ายได้ถ้าตกลงจ่ายก่อน'}">`:s==='miss'?'<input type="checkbox" disabled title="กรอกค่าแรงช่างก่อน (กดที่แถว)">':''}</td>
+      <td onclick="event.stopPropagation()">${unk?(tpInPay(s)?'':`<select class="tp-cosel" data-id="${esc(j.id)}" onchange="tpSetJobCo(this.dataset.id,this.value)" title="เลือกบริษัทที่รับงานนี้"><option value="">บริษัท?</option>${TP_COS.map(([k,l])=>`<option value="${k}">${esc(l)}</option>`).join('')}</select>`):tpCanPay(j,s)?`<input type="checkbox" ${tpState.sel.has(k)?'checked':''} data-id="${esc(j.id)}" onchange="tpSelJob(this.dataset.id,this.checked)" title="${s==='ready'?'เลือกจ่ายงานนี้':s==='pre'?'งานก่อนวันเริ่มใช้ระบบ — เลือกจ่ายได้ถ้ายังไม่เคยจ่าย':'งานยังไม่เสร็จ — เลือกจ่ายได้ถ้าตกลงจ่ายก่อน'}">`:s==='miss'?'<input type="checkbox" disabled title="กรอกค่าแรงช่างก่อน (กดที่แถว)">':''}</td>
       <td style="white-space:nowrap">${+d.slice(8,10)} ${TP_TH_MONTH[+d.slice(5,7)-1]}</td>
-      <td><span class="mono ta fw7">${esc(j.id)}</span>${finNoteText(j)?`<span class="tp-fnote" title="${esc(finNoteText(j))}">💰 โน้ต</span>`:''}${pl&&pl.length?`<span class="tp-clip${pn&&s!=='paid'?' new':''}" title="บิลซื้อที่ระบุ PR นี้">📎 บิลซื้อ ${pl.length}${pn&&s!=='paid'?' · ยังไม่ดึง':''}</span>`:''}<div class="tm" style="font-size:12px">${esc(j.branch||'-')}</div>${tpDocChips(j,s)}</td>
+      <td><span class="mono ta fw7">${esc(j.id)}</span>${finNoteText(j)?`<span class="tp-fnote" title="${esc(finNoteText(j))}">💰 โน้ต</span>`:''}${pl&&pl.length?`<span class="tp-clip${pn&&!tpInPay(s)?' new':''}" title="บิลซื้อที่ระบุ PR นี้">📎 บิลซื้อ ${pl.length}${pn&&!tpInPay(s)?' · ยังไม่ดึง':''}</span>`:''}<div class="tm" style="font-size:12px">${esc(j.branch||'-')}</div>${tpDocChips(j,s)}</td>
       <td style="font-size:12.5px">${esc(j.type||'-')}</td>
-      <td onclick="event.stopPropagation()">${finJobStatusSel(j)}${claimPill(j)}${waitBillNote(j)}</td>
+      <td onclick="event.stopPropagation()">${finJobStatusSel(j)}${claimPill(j)}</td>
       <td class="mono" style="text-align:right">${finOf(j).pt?money(finOf(j).pt):`<span class="${s==='miss'?'tr fw7':'tm'}">${s==='miss'?'+ กรอก':'—'}</span>`}${src&&finOf(j).pt?`<div class="tp-src">${esc(src)}</div>`:''}${tpTravelOf(j)?`<div class="tm" style="font-size:11px">+ เดินทาง ${money(tpTravelOf(j))}</div>`:''}${ask?`<div class="tp-src w">ขาด ${ask} ใบ</div>`:''}</td>
       <td class="mono" style="text-align:right">${finOf(j).partC?money(finOf(j).partC)+(j.tpPartOwn?'<div class="tm" style="font-size:11px">ช่างออกเงิน</div>':''):'<span class="tm">—</span>'}</td>
       <td>${need&&s==='ready'?'<span class="tp-pill warn">รอตรวจ</span>':`<span class="tp-pill ${P[1]}">${P[0]}</span>`}${po?`<div class="tm" style="font-size:11px">${esc(po.doc_no||'')}</div>`:''}</td></tr>`;};
-  const fl=[['all','ทั้งหมด'],['chk','⚠ ต้องตรวจเอกสาร'],['miss','ยังไม่กรอกค่าแรง'],['ready','รอจ่าย'],['paid','จ่ายแล้ว'],['open','ยังไม่เสร็จ / ก่อนเริ่มระบบ']];
+  const fl=[['all','ทั้งหมด'],['chk','⚠ ต้องตรวจเอกสาร'],['miss','ยังไม่กรอกค่าแรง'],['ready','ยังไม่จ่าย'],['slip','รอแนบสลิป'],['paid','จ่ายแล้ว'],['open','ยังไม่เสร็จ / ก่อนเริ่มระบบ']];
   let html=`<div class="tp-card">
     <div class="tp-card-h">${jqTeamAvatar(team)}<div style="flex:1;min-width:0"><div class="tp-card-t">${T}</div><div class="tm" style="font-size:12px;">${payeeLine} <button class="btn btn-ghost btn-xs" data-t="${T}" onclick="tpOpenPayee(this.dataset.t)">แก้ไขผู้รับเงิน</button></div></div>
       </div>
@@ -12610,36 +12804,36 @@ function tpTeamPanelHtml(team,tjs,st,paid){
   // เอกสารจ่ายที่มีงานของเดือนนี้
   const pays=[...new Set(all.map(j=>paid.get(tpKey(j.id))).filter(Boolean))];
   if(pays.length){
-    html+=`<div class="tp-sub" style="padding:14px 16px 6px;">เอกสารจ่ายที่มีงานของเดือนนี้</div>${pays.map(p=>{const its=tpItemsOf(p.id);return `<div class="tp-paid"><div><b>${esc(p.doc_no||p.id)}</b> · โอน ${tpThaiDate(p.paid_at)}${p.transfer_ref?' · อ้างอิง '+esc(p.transfer_ref):''}<div class="tm" style="font-size:12px;">${its.length} งาน · ค่าแรง ฿${money(p.gross)} · หัก ${money(p.wht_amount)}${Number(p.adjust_amount)?` · ปรับ ${money(p.adjust_amount)}${p.adjust_note?' ('+esc(p.adjust_note)+')':''}`:''} · บันทึกโดย ${esc(p.created_by||'-')}</div></div>
+    html+=`<div class="tp-sub" style="padding:14px 16px 6px;">เอกสารจ่ายที่มีงานของเดือนนี้</div>${pays.map(p=>{const its=tpItemsOf(p.id);return `<div class="tp-paid"><div><b>${esc(p.doc_no||p.id)}</b> · ${tpHasSlip(p)?'โอน':'วันที่จ่าย'} ${tpThaiDate(p.paid_at)}${p.transfer_ref?' · อ้างอิง '+esc(p.transfer_ref):''}<div class="tm" style="font-size:12px;">${its.length} งาน · ค่าแรง ฿${money(p.gross)} · หัก ${money(p.wht_amount)}${Number(p.adjust_amount)?` · ปรับ ${money(p.adjust_amount)}${p.adjust_note?' ('+esc(p.adjust_note)+')':''}`:''} · บันทึกโดย ${esc(p.created_by||'-')}</div></div>
       <div class="tp-paid-net mono">฿${money(p.net)}</div>
       <div class="flex g8" style="flex-wrap:wrap;justify-content:flex-end"><button class="btn btn-ghost btn-sm" onclick="tpPrintVoucher('${esc(p.id)}')">🧾 ใบสำคัญรับเงิน</button><button class="btn btn-ghost btn-sm" onclick="tpPrint50Tawi('${esc(p.id)}')">📄 50 ทวิ</button><button class="btn btn-ghost btn-sm" onclick="tpExportTeamXlsx('${esc(p.id)}')">⬇ Excel</button><button class="btn btn-ghost btn-sm" style="color:var(--red)" onclick="tpCancelPayout('${esc(p.id)}')">ยกเลิก</button></div>${tpSlipHtml(p)}</div>`;}).join('')}`;
   }
   html+='</div>';
   // แถบบันทึกจ่าย (เลือกงานที่รอจ่าย)
   // แถบจ่าย: แสดงตลอด — ติ๊กงานในตาราง แล้วพิมพ์ร่างเอกสาร / บันทึกจ่าย
-  const unpaid=all.filter(j=>st.get(j.id)!=='paid');
+  const unpaid=all.filter(j=>!tpInPay(st.get(j.id)));
   if(unpaid.length&&unk){html+=`<div class="tp-note warn" style="margin-top:10px">งานเหล่านี้ยังไม่รู้ว่าเป็นของบริษัทไหน — เลือกบริษัทในช่องหน้าแถว (หรือแก้งาน → บริษัทที่รับงาน) แล้วงานจะย้ายไปอยู่ใต้บริษัทนั้นให้จ่ายได้</div>`;}
   else if(unpaid.length){
     const d=tpSelDraft(team),dis=d.picked.length?'':'disabled',hint='ติ๊ก ☑ หน้างานที่จะจ่ายก่อน';
     const warn=d.picked.filter(j=>st.get(j.id)!=='ready').length;
-    html+=`<div class="tp-paybar"><div style="min-width:0"><div class="tp-pbx">${T} · ${d.picked.length?`เลือก ${d.picked.length} งาน${warn?` (ยังไม่ส่งงาน/ก่อนเริ่มระบบ ${warn})`:''}`:`ยังไม่ได้เลือกงาน — ติ๊ก ☑ หน้างานที่จะจ่าย (รอจ่าย ${readyIds.length} งาน)`}</div><div>${d.picked.length?`ค่าแรง ฿${money(d.gross)}${d.own?` + คืนค่าของ ฿${money(d.own)}`:''} − หัก ${Number(techPay.settings.wht_rate??3)}% ฿${money(d.wht)}${tpState.adjust[team]?` ${tpState.adjust[team]>0?'+':'−'} ปรับ ฿${money(Math.abs(tpState.adjust[team]))}`:''}`:'งานที่ยังไม่กรอกค่าแรง เลือกไม่ได้ — กดที่แถวเพื่อกรอกก่อน'}</div></div>
+    html+=`<div class="tp-paybar"><div style="min-width:0"><div class="tp-pbx">${T} · ${d.picked.length?`เลือก ${d.picked.length} งาน${warn?` (ยังไม่ส่งงาน/ก่อนเริ่มระบบ ${warn})`:''}`:`ยังไม่ได้เลือกงาน — ติ๊ก ☑ หน้างานที่จะจ่าย (ยังไม่จ่าย ${readyIds.length} งาน)`}</div><div>${d.picked.length?`ค่าแรง ฿${money(d.gross)}${d.own?` + คืนค่าของ ฿${money(d.own)}`:''} − หัก ${Number(techPay.settings.wht_rate??3)}% ฿${money(d.wht)}${tpState.adjust[team]?` ${tpState.adjust[team]>0?'+':'−'} ปรับ ฿${money(Math.abs(tpState.adjust[team]))}`:''}`:'งานที่ยังไม่กรอกค่าแรง เลือกไม่ได้ — กดที่แถวเพื่อกรอกก่อน'}</div></div>
       <span style="flex:1"></span><div style="text-align:right"><div class="tp-pbx">โอนสุทธิ · ในนาม ${esc(tpCoLabel(tpPayCo()))}</div><b style="font-size:18px">฿${money(d.net)}</b></div>
       <div class="flex g8" style="flex-wrap:wrap;justify-content:flex-end">
-      ${readyIds.length?`<button class="btn btn-sm tp-pb-ghost" onclick="tpSelReady(${readyIds.every(k=>tpState.sel.has(k))?'false':'true'})">${readyIds.every(k=>tpState.sel.has(k))?'ล้างที่เลือก':`เลือกที่รอจ่ายทั้งหมด (${readyIds.length})`}</button>`:''}
+      ${readyIds.length?`<button class="btn btn-sm tp-pb-ghost" onclick="tpSelReady(${readyIds.every(k=>tpState.sel.has(k))?'false':'true'})">${readyIds.every(k=>tpState.sel.has(k))?'ล้างที่เลือก':`เลือกที่ยังไม่จ่ายทั้งหมด (${readyIds.length})`}</button>`:''}
       <button class="btn btn-sm tp-pb-ghost" data-t="${T}" onclick="tpAskAdjust(this.dataset.t)" title="เพิ่ม/หักยอด เช่น หักเบิกล่วงหน้า">± ปรับยอด</button>
       <button class="btn btn-sm tp-pb-ghost" ${dis} title="${d.picked.length?'ใบสำคัญรับเงิน (ร่าง) ของงานที่เลือก':hint}" data-t="${T}" onclick="tpPrintVoucher(null,this.dataset.t)">🧾 ใบสำคัญรับเงิน</button>
       <button class="btn btn-sm tp-pb-ghost" ${dis} title="${d.picked.length?'50 ทวิ (ร่าง) ของงานที่เลือก':hint}" data-t="${T}" onclick="tpPrint50Tawi(null,this.dataset.t)">📄 50 ทวิ</button>
       <button class="btn btn-sm tp-pb-ghost" ${dis} title="${d.picked.length?'Excel รายการงานที่เลือก':hint}" data-t="${T}" onclick="tpExportTeamXlsx(null,this.dataset.t)">⬇ Excel</button>
-      <button class="btn btn-primary" ${dis} title="${d.picked.length?'':hint}" data-t="${T}" onclick="tpOpenPay(this.dataset.t)">ยืนยันโอน + บันทึกจ่าย</button></div></div>
-    ${tpSigBoxHtml()}<div class="tm" style="font-size:11.5px;margin-top:6px">ร่างเอกสารพิมพ์ได้ก่อนโอน (มีลายน้ำ "ร่าง") · กด "ยืนยันโอน + บันทึกจ่าย" แล้วจะได้เลขเอกสาร และพิมพ์ฉบับจริงได้ที่ "เอกสารจ่ายที่มีงานของเดือนนี้"</div>`;
+      <button class="btn btn-primary" ${dis} title="${d.picked.length?'':hint}" data-t="${T}" onclick="tpOpenPay(this.dataset.t)">ออกใบสำคัญรับ</button></div></div>
+    ${tpSigBoxHtml()}<div class="tm" style="font-size:11.5px;margin-top:6px">ร่างเอกสารพิมพ์ได้ก่อนโอน (มีลายน้ำ "ร่าง") · กด "ออกใบสำคัญรับ" แล้วจะได้เลขเอกสาร และพิมพ์ฉบับจริงได้ที่ "เอกสารจ่ายที่มีงานของเดือนนี้"</div>`;
   }
   return html;
 }
-function tpAskAdjust(team){
-  const a=prompt(`ปรับยอดจ่าย ${team} (บาท)\nบวก = จ่ายเพิ่ม · ลบ = หัก เช่น -500\nเว้นว่าง = ไม่ปรับ`,tpState.adjust[team]||'');if(a===null)return;
-  const v=parseFloat(a)||0;if(!v){delete tpState.adjust[team];delete tpState.adjustNote[team];renderTP();return;}
-  const n=prompt('เหตุผลปรับยอด (แสดงในใบสำคัญรับเงิน)',tpState.adjustNote[team]||'');if(n===null)return;
-  tpState.adjust[team]=v;tpState.adjustNote[team]=n.trim();renderTP();
+function tpAskAdjust(team,ak=team){
+  const a=prompt(`ปรับยอดจ่าย ${team} (บาท)\nบวก = จ่ายเพิ่ม · ลบ = หัก เช่น -500\nเว้นว่าง = ไม่ปรับ`,tpState.adjust[ak]||'');if(a===null)return;
+  const v=parseFloat(a)||0;if(!v){delete tpState.adjust[ak];delete tpState.adjustNote[ak];renderTP();return;}
+  const n=prompt('เหตุผลปรับยอด (แสดงในใบสำคัญรับเงิน)',tpState.adjustNote[ak]||'');if(n===null)return;
+  tpState.adjust[ak]=v;tpState.adjustNote[ak]=n.trim();renderTP();
 }
 function tpPickYear(y){tpState.ym=(tpState.yms||[]).filter(k=>k.startsWith(y)).pop()||tpState.ym;tpState.sel.clear();renderTP();}
 function tpSelJob(id,on){const k=tpKey(id);on?tpState.sel.add(k):tpState.sel.delete(k);renderTP();}
@@ -12647,14 +12841,15 @@ function tpSelJob(id,on){const k=tpKey(id);on?tpState.sel.add(k):tpState.sel.del
 function tpSelAll(on){const paid=tpPaidMap(),f=tpState.f;tpViewJobs().filter(j=>{if(j.team!==tpState.team)return false;const s=tpPayState(j,paid);return tpCanPay(j,s)&&(f==='all'||s===f||(f==='open'&&s==='pre')||(f==='chk'&&tpNeedReview(j,s)));}).forEach(j=>{const k=tpKey(j.id);on?tpState.sel.add(k):tpState.sel.delete(k);});renderTP();}
 function tpSelReady(on){const paid=tpPaidMap();tpViewJobs().filter(j=>j.team===tpState.team&&tpPayState(j,paid)==='ready').forEach(j=>{const k=tpKey(j.id);on?tpState.sel.add(k):tpState.sel.delete(k);});renderTP();}
 // ร่างจ่ายจากงานที่เลือก (ค่าแรง − หัก ณ ที่จ่าย + คืนค่าของที่ช่างสำรองจ่าย + ปรับยอด)
-function tpSelDraft(team){
+// keys/ak: งานและยอดปรับของรอบ · ไม่ส่งมา = รอบที่กดออกใบสำคัญอยู่ (payKeys) หรืองานที่ติ๊กในหน้าดูตามเดือน
+function tpSelDraft(team,keys=tpState.payKeys?tpState.payKeys.keys:tpState.sel,ak=tpState.payKeys?tpState.payKeys.ak:team){
   const paid=tpPaidMap();
-  const picked=liveJobs().filter(j=>j.team===team&&tpCoOk(j)&&tpPayCo()&&tpState.sel.has(tpKey(j.id))&&tpCanPay(j,tpPayState(j,paid))).sort((a,b)=>tpDoneDate(a).localeCompare(tpDoneDate(b)));
+  const picked=liveJobs().filter(j=>j.team===team&&tpCoOk(j)&&tpPayCo()&&keys.has(tpKey(j.id))&&tpCanPay(j,tpPayState(j,paid))).sort((a,b)=>tpDoneDate(a).localeCompare(tpDoneDate(b)));
   const gross=tpRound(picked.reduce((s,j)=>s+tpLabor(j),0)),own=tpRound(picked.reduce((s,j)=>s+(j.tpPartOwn?finOf(j).partC:0),0));
-  const adj=tpRound(tpState.adjust[team]||0),wht=tpWht(gross);
+  const adj=tpRound(tpState.adjust[ak]||0),wht=tpWht(gross);
   const last=picked.length?tpDoneDate(picked[picked.length-1])||todayISO():todayISO();
-  const periodKey=tpState.half?`${tpState.ym}-${tpState.half}`:tpPeriodOf(last);
-  const notes=[own?`คืนค่าของที่ช่างสำรองจ่าย ฿${money(own)}`:'',adj?(tpState.adjustNote[team]||'ปรับยอด'):''].filter(Boolean).join(' · ');
+  const periodKey=tpState.v===5&&tpState.half?`${tpState.ym}-${tpState.half}`:tpPeriodOf(last);
+  const notes=[own?`คืนค่าของที่ช่างสำรองจ่าย ฿${money(own)}`:'',adj?(tpState.adjustNote[ak]||'ปรับยอด'):''].filter(Boolean).join(' · ');
   return {team,jobs:picked,picked,gross,own,wht,adjust:tpRound(adj+own),adjustNote:notes,net:tpRound(gross-wht+adj+own),periodKey};
 }
 // ----- แผงกรอกค่าแรง/ค่าของของงาน -----
@@ -12669,7 +12864,7 @@ function tpDrawer(id,keepFocus){
   tpEnsureDrawer();
   const j=jobs.find(x=>x.id===id&&!isDeletedRecord(x));if(!j)return;
   tpState.open=id;document.querySelectorAll('.tp-jr').forEach(r=>r.classList.toggle('sel',r.dataset.id===id));
-  const paid=tpPaidMap(),s=tpPayState(j,paid),P=TP_PS[s],po=paid.get(tpKey(j.id)),lock=s==='paid';
+  const paid=tpPaidMap(),s=tpPayState(j,paid),P=tpPsOf(j,s),po=paid.get(tpKey(j.id)),lock=tpInPay(s);
   const n=v=>Number(v||0)?Number(v):'',d=tpJobDate(j),I=esc(j.id);
   const gpv=jobIncome(j)-finOf(j).pt-finOf(j).partC-tpTravelOf(j);
   const pl=tpPurLines(j),ql=finReady()?jobQtList(j):[],rv=j.tpReviewed;
@@ -12688,10 +12883,10 @@ function tpDrawer(id,keepFocus){
   dw.innerHTML=`<div class="tp-dw-h"><div class="flex g8" style="align-items:center"><b style="font-size:18px">${I}</b><span class="tp-pill ${P[1]}">${P[0]}</span><span style="flex:1"></span>
       <button class="btn btn-ghost btn-sm" title="งานก่อนหน้า" onclick="tpStep(-1)">‹</button><button class="btn btn-ghost btn-sm" title="งานถัดไป" onclick="tpStep(1)">›</button><button class="btn btn-ghost btn-sm" onclick="tpCloseDrawer()">✕</button></div>
     <div class="fw7" style="margin-top:6px">${esc(j.branch||'-')}</div><div class="tm" style="font-size:12px">${esc(j.team||'')} · ${esc(j.type||'-')} · เข้า ${tpThaiDate(d)}</div>
-    <div class="flex g8" style="margin-top:8px;flex-wrap:wrap;align-items:center"><span class="tm" style="font-size:12px">สถานะงาน</span>${finJobStatusSel(j)}${waitBillNote(j)}${claimBtn(j)}</div>
+    <div class="flex g8" style="margin-top:8px;flex-wrap:wrap;align-items:center"><span class="tm" style="font-size:12px">สถานะงาน</span>${finJobStatusSel(j)}${claimBtn(j)}</div>
     <div class="tp-dw-two"><button class="btn btn-ghost btn-sm" data-id="${I}" onclick="openDet(this.dataset.id)">📋 ดูข้อมูลงาน</button><button class="btn btn-ghost btn-sm" data-id="${I}" onclick="openReportModal(this.dataset.id)">📷 รายงานช่าง</button></div></div>
   <div class="tp-dw-b">
-    ${lock?`<div class="tp-note warn">จ่ายช่างแล้วในเอกสาร <b>${esc(po&&po.doc_no||'')}</b> — แก้ค่าแรง/ค่าของไม่ได้ ต้องยกเลิกเอกสารจ่ายก่อน${po?`<div style="margin-top:8px"><button class="btn btn-ghost btn-sm" onclick="tpPrintVoucher('${esc(po.id)}')">🧾 ใบสำคัญรับเงิน</button></div>${tpSlipHtml(po)}`:''}</div>`:s==='open'?'<div class="tp-note">งานยังไม่เสร็จ — กรอกค่าแรงไว้ก่อนได้ จะขึ้นเป็น "รอจ่าย" เมื่อช่างส่งงานแล้ว</div>':s==='pre'?`<div class="tp-note">งานเสร็จก่อนวันเริ่มใช้ระบบจ่ายช่าง (${tpThaiDate(techPay.settings.start_date)}) — ถือว่าจ่ายนอกระบบแล้ว (เปลี่ยนวันเริ่มได้ที่ ⚙)</div>`:''}
+    ${lock?`<div class="tp-note warn">ออกใบสำคัญรับแล้ว <b>${esc(po&&po.doc_no||'')}</b> — แก้ค่าแรง/ค่าของไม่ได้ ต้องยกเลิกใบสำคัญก่อน${po?`<div style="margin-top:8px"><button class="btn btn-ghost btn-sm" onclick="tpPrintVoucher('${esc(po.id)}')">🧾 ใบสำคัญรับเงิน</button></div>${tpSlipHtml(po)}`:''}</div>`:s==='open'?'<div class="tp-note">งานยังไม่เสร็จ — กรอกค่าแรงไว้ก่อนได้ จะขึ้นให้รับวางบิลเมื่อช่างส่งงานแล้ว</div>':s==='pre'?`<div class="tp-note">งานเสร็จก่อนวันเริ่มใช้ระบบจ่ายช่าง (${tpThaiDate(techPay.settings.start_date)}) — ถือว่าจ่ายนอกระบบแล้ว (เปลี่ยนวันเริ่มได้ที่ ⚙)</div>`:''}
     ${finReady()?`<div class="tp-grp tp-sec"><div class="tp-sec-h"><h4>✅ ตรวจทานก่อนจ่าย</h4><span style="flex:1"></span>${rv?`<span class="tp-pill ok" title="${esc(rv.by||'')}">✓ ตรวจแล้ว · ${esc(rv.by||'')} ${tpThaiDate(String(rv.at||'').slice(0,10))}</span><button class="btn btn-ghost btn-xs" onclick="tpUnreview()">ยกเลิก</button>`:''}</div>
       ${tpChecks(j,s).map(c=>`<div class="tp-ck"><span class="ic ${c.s}">${c.s==='ok'?'✓':c.s==='info'?'i':c.s==='warn'?'!':'✕'}</span><div>${c.t}${c.d?`<small>${c.d}</small>`:''}</div></div>`).join('')}</div>
     <div class="tp-grp tp-sec"><div class="tp-sec-h"><h4>📄 ใบเสนอราคาของงานนี้</h4>${ql.length?`<span class="tp-cnt">${ql.length} ใบ</span>`:''}<span style="flex:1"></span>${ql.length?`<button class="btn btn-ghost btn-sm" data-id="${I}" onclick="tpQtPreview(this.dataset.id,0)">ดูทุกใบ</button>`:''}</div>${tpQtCardsHtml(j,lock)}</div>`
@@ -12723,7 +12918,7 @@ function tpSaveDrawer(next){
   const id=tpState.open,j=jobs.find(x=>x.id===id&&!isDeletedRecord(x));if(!j)return;
   const v=k=>{const el=document.getElementById('tpd-'+k);return el?(parseFloat(el.value)||0):Number(j[k]||0);};
   const patch={pc:v('pc'),partR:v('partR'),fuel:v('fuel')};
-  if(tpPayState(j)!=='paid'){patch.pt=v('pt');patch.partC=v('partC');patch.tpPartOwn=!!document.getElementById('tpd-own')?.checked;{const te=document.getElementById('tpd-travel');if(te){const tv=Math.max(0,tpRound(parseFloat(te.value)||0));if(tv||j.tpTravel)patch.tpTravel=tv;}}}
+  if(!tpInPay(tpPayState(j))){patch.pt=v('pt');patch.partC=v('partC');patch.tpPartOwn=!!document.getElementById('tpd-own')?.checked;{const te=document.getElementById('tpd-travel');if(te){const tv=Math.max(0,tpRound(parseFloat(te.value)||0));if(tv||j.tpTravel)patch.tpTravel=tv;}}}
   {const ne=document.getElementById('tpd-note');const nf=ne?finNoteFields(j,ne.value):null;if(nf)Object.assign(patch,nf);}
   const ids=tpVisibleIds(),nx=ids[ids.indexOf(id)+1];
   if(!tpSaveJob(id,patch))return;
@@ -12743,7 +12938,7 @@ function tpPullOne(){
 }
 function tpPullTeam(){
   const paid=tpPaidMap();
-  const list=tpViewJobs().filter(j=>j.team===tpState.team&&tpPayState(j,paid)!=='paid'&&tpPurNew(j).length);
+  const list=tpViewJobs().filter(j=>j.team===tpState.team&&!tpInPay(tpPayState(j,paid))&&tpPurNew(j).length);
   if(!list.length)return;
   if(!confirm(`ดึงยอดจากบิลซื้อเข้า ${list.length} งานของ ${tpState.team}?\n\nค่าแรง/ค่าของของแต่ละงาน จะถูกตั้งเท่ากับยอดรวมบิลซื้อที่ระบุ PR นั้น (แทนค่าที่กรอกไว้)\nตรวจทีละงานได้โดยกดที่แถว`))return;
   if(!guardEdit())return;
@@ -12772,7 +12967,7 @@ async function tpSavePayee(){
   try{
     const r=await fetch(splitUrl('tech_payees','?on_conflict=team'),{method:'POST',headers:sbHeaders({'Prefer':'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify(row)});
     if(!r.ok)throw new Error(await r.text());
-    techPay.payees[team]=row;closeM('m-tp-payee');renderTP();broadcastDataChanged('techpay');
+    techPay.payees[team]={...tpPayee(team),...row};closeM('m-tp-payee');renderTP();broadcastDataChanged('techpay');
   }catch(e){alert('บันทึกข้อมูลผู้รับเงินไม่สำเร็จ: '+e.message);}
 }
 function tpOpenSettings(){
@@ -12823,7 +13018,7 @@ function tpOpenPay(team){
   tpAdv={team,rows:[],out:0};const _ab=document.getElementById('tpm-adv');if(_ab){_ab.style.display='none';_ab.innerHTML='';}
   tpLoadAdv(team);
   document.getElementById('tpm-summary').innerHTML=`<b>${esc(team)}</b> · ${d.picked.length} งาน · จ่ายในนาม <b>${esc(tpPayerProfile().name||tpCoLabel(tpPayCo()))}</b><br>ค่าแรง ฿${money(d.gross)} − หัก ณ ที่จ่าย ฿${money(d.wht)}${d.adjust?` ${d.adjust>0?'+':'−'} ปรับยอด ฿${money(Math.abs(d.adjust))}`:''} = <b>โอนสุทธิ ฿${money(d.net)}</b>${pe.bank?`<br>โอนเข้า ${esc(pe.bank)}`:''}${pe.tax_id?'':'<br><span class="tr">⚠ ยังไม่มีเลขผู้เสียภาษีของผู้รับเงิน — บันทึกได้ แต่ 50 ทวิ จะไม่ครบ</span>'}`;
-  document.getElementById('tpm-date').value=todayISO();
+  {const td=todayISO(),due=tpState.payKeys?.due||'';document.getElementById('tpm-date').value=due>td?due:td;}
   document.getElementById('tpm-ref').value='';
   document.getElementById('tpm-note').value='';
   mfReset('tpm-slip','');
@@ -12862,13 +13057,12 @@ async function tpConfirmPay(){
           try{const rr=await fetch(splitUrl('fin_advance_deductions'),{method:'POST',headers:sbHeaders({'Prefer':'return=minimal'}),body:JSON.stringify(ded)});if(!rr.ok)throw new Error(await rr.text());}
           catch(e){alert('บันทึกจ่ายแล้ว แต่บันทึก "หักเงินเบิก" ในหน้าการเงินไม่สำเร็จ: '+e.message+'\nยอดโอนสุทธิหักไว้แล้ว — แจ้งผู้ดูแลระบบ');}
         }
-        delete tpState.adjust[team];delete tpState.adjustNote[team];d.picked.forEach(j=>tpState.sel.delete(tpKey(j.id)));
+        {const ak=tpState.payKeys?tpState.payKeys.ak:team;delete tpState.adjust[ak];delete tpState.adjustNote[ak];}d.picked.forEach(j=>tpState.sel.delete(tpKey(j.id)));
         closeM('m-tp-pay');
         await ensureTechPayLoaded(true);
-        let closedN=0;try{closedN=await tpCloseJobsPaid(d.picked.map(j=>j.id),`บันทึกจ่ายช่าง ${docNo} (${team})`);}catch(e){console.warn('ปิดงานหลังจ่ายช่างไม่สำเร็จ',e);}
-        const waitN=d.picked.filter(p=>paidWaitBill(jobs.find(x=>x.id===p.id))).length;
-        renderTP();try{renderJobs();renderAdmin();}catch(e){}broadcastDataChanged('techpay');
-        setTimeout(()=>{if(confirm(`บันทึกจ่าย ${team} แล้ว (${docNo})${closedN?`\nวางบิลแล้ว → ปิดงาน ${closedN} งาน`:''}${waitN?`\nยังไม่วางบิล → ยังไม่ปิด ${waitN} งาน (ขึ้น "จ่ายช่างแล้ว รอวางบิล")`:''}\n\nพิมพ์ใบสำคัญรับเงินเลยไหม?`))tpPrintVoucher(id);},50);
+        if(tpState.v!==5)Object.assign(tpState,{v:slipUrl?4:3,payKeys:null,rOpen:'',open:'',hit:id});
+        renderTP();broadcastDataChanged('techpay');
+        setTimeout(()=>{if(confirm(`ออกใบสำคัญรับ ${team} แล้ว (${docNo})${slipUrl?'':'\nยังไม่แนบสลิป → ขึ้น "รอแนบสลิป"'}\n\nพิมพ์ใบสำคัญรับเงินเลยไหม?`))tpPrintVoucher(id);},50);
         return;
       }
       const txt=await res.text();
@@ -12878,20 +13072,18 @@ async function tpConfirmPay(){
     }
     throw new Error('ออกเลขเอกสารไม่สำเร็จ ลองใหม่อีกครั้ง');
   }catch(e){alert('บันทึกจ่ายไม่สำเร็จ: '+e.message);}
-  finally{btn.disabled=false;btn.textContent='บันทึกจ่าย';}
+  finally{btn.disabled=false;btn.textContent='ออกใบสำคัญรับ';}
 }
 async function tpCancelPayout(id){
   if(!guardEdit())return;
   const p=(techPay.payouts||[]).find(x=>x.id===id);if(!p)return;
-  const reason=prompt(`ยกเลิกการจ่าย ${p.doc_no||id} (${p.team} ฿${money(p.net)})?\nงานในงวดนี้จะกลับไปเป็น "ยังไม่จ่าย" และงานที่ระบบปิดให้ตอนจ่าย จะกลับเป็นสถานะเดิม\n\nเหตุผล:`,'');
+  const reason=prompt(`ยกเลิกการจ่าย ${p.doc_no||id} (${p.team} ฿${money(p.net)})?\nงานในใบนี้จะกลับไป "รอจ่าย" (ถ้าวางบิลไว้) · สถานะงานในคิวช่างไม่เปลี่ยน\n\nเหตุผล:`,'');
   if(reason===null)return;
-  const its=tpItemsOf(id).map(it=>({...it}));
   try{
     const r=await fetch(`${SUPABASE_URL}/rest/v1/rpc/tech_pay_cancel`,{method:'POST',headers:sbHeaders(),body:JSON.stringify({p_id:id,p_reason:reason,p_by:getActorName()})});
     if(!r.ok)throw new Error(await r.text());
     writeAuditLog('tech_payout_cancel','tech_payout',id,p,{status:'cancelled',cancel_reason:reason},{...p,status:'cancelled'});
     await ensureTechPayLoaded(true);
-    try{await tpReopenJobsUnpaid(its,`ยกเลิกจ่ายช่าง ${p.doc_no||id}${reason?` · ${reason}`:''}`);}catch(e){console.warn('คืนสถานะงานหลังยกเลิกจ่ายไม่สำเร็จ',e);}
     renderTP();broadcastDataChanged('techpay');
   }catch(e){alert('ยกเลิกไม่สำเร็จ: '+e.message);}
 }
@@ -12928,13 +13120,8 @@ async function finSnapTick(){
   finally{finSnapBusy=false;}
 }
 setTimeout(finSnapTick,30000);setInterval(finSnapTick,120000);
-// ===== ปิดงานอัตโนมัติเมื่อจ่ายช่างแล้ว (2026-11-16) =====
-// ลูกค้าเป็นระบบเครดิต (วางบิล) → งานจบตอนจ่ายช่าง: บันทึกจ่าย → "ปิดงาน" (คิวช่าง + งาน Admin ที่ผูก PR)
-// เฉพาะงานที่ช่างทำเสร็จแล้ว — งานที่จ่ายล่วงหน้าทั้งที่ยังไม่เสร็จ ไม่ปิด ; ยกเลิกเอกสารจ่าย → คืนสถานะตอนจ่าย (tech_payout_items.job_status)
+// ===== สถานะที่จบแล้ว + เปลี่ยนสถานะงานพร้อมงาน Admin ที่ผูก PR =====
 const TP_CLOSED_ST=new Set(['ปิดงาน','ปิดงานสำรวจ','Reject','ยกเลิก']);
-const TP_CLOSE_FROM=new Set([...TP_DONE_STATUSES,'เสร็จงาน','รอจ่าย','ออกใบเสนอราคาแล้ว'].filter(s=>!TP_CLOSED_ST.has(s)));
-// 2026-11-24: ปิดได้ทุกสถานะหลังช่างส่งงาน รวมชื่อสถานะที่ตั้งเพิ่มเอง (เช่น "วางบิลแล้วรอยอดเข้า" / "ใบกำกับ…") — เดิมเฉพาะรายชื่อตายตัว งานเหล่านี้เลยไม่ปิด
-function tpCloseable(st){st=String(st||'').trim();return !TP_CLOSED_ST.has(st)&&(TP_CLOSE_FROM.has(st)||isJobAfterSubmit(st));}
 async function tpSetJobStatusAll(j,status,action,reason=''){
   ensureJobStatus(status);ensureAdminStatus(status);
   const before=clonePlain(j),fields={status};
@@ -12942,68 +13129,9 @@ async function tpSetJobStatusAll(j,status,action,reason=''){
   writeAuditLog(action,'job',j.id,before,fields,clonePlain(j),{reason});
   let rows=[];
   try{rows=await sbFetchJson('admin_tasks',`?select=id,data&data->>jobId=eq.${encodeURIComponent(j.id)}`);}catch(e){console.warn('อ่านงาน Admin ไม่สำเร็จ',e);}
-  for(const t of rows||[]){const d=t.data||{};if(d.deletedAt||d.deleted_at||d.status===status||(status==='ปิดงาน'&&(TP_CLOSED_ST.has(d.status)||d.status==='Job Done')))continue; // จ่ายช่างแล้ว → ปิดงาน Admin ทุกสถานะ (รวม "วางบิลแล้วรอยอดเข้า")
+  for(const t of rows||[]){const d=t.data||{};if(d.deletedAt||d.deleted_at||d.status===status||(status==='ปิดงาน'&&(TP_CLOSED_ST.has(d.status)||d.status==='Job Done')))continue; // ปิดงาน → ปิดงาน Admin ทุกสถานะ (รวม "วางบิลแล้วรอยอดเข้า")
     try{await patchTaskFieldsOnServer(t.id,{status});}catch(e){console.warn('อัปเดตสถานะงาน Admin ไม่สำเร็จ',t.id,e);}}
 }
-async function tpCloseJobsPaid(ids,reasonOf){ // reasonOf: ข้อความ หรือ (id)=>ข้อความ
-  let n=0;
-  try{await ensureAccountingLoaded();if(!clrDoneAt)await clrLoadDone();}catch(e){} // ต้องรู้ว่าวางบิลหรือยัง (โหลดไม่ได้ = ดูจากสถานะอย่างเดียว)
-  for(const id of ids||[]){
-    const j=jobs.find(x=>sameJob(x.id,id)&&!isDeletedRecord(x));
-    if(!j||!tpCloseable(j.status))continue;
-    if(tpWaitBill(j)){writeAuditLog('tech_paid_wait_bill','job',j.id,null,null,null,{reason:typeof reasonOf==='function'?reasonOf(id):(reasonOf||'')});continue;} // ยังไม่วางบิล → ไม่ปิด
-    try{await tpSetJobStatusAll(j,'ปิดงาน','job_close_after_tech_pay',typeof reasonOf==='function'?reasonOf(id):(reasonOf||''));n++;}catch(e){console.warn('ปิดงานไม่สำเร็จ',j.id,e);}
-  }
-  if(n){try{renderJobs();renderAdmin();renderReports();renderDash();}catch(e){}broadcastDataChanged('jobs');}
-  return n;
-}
-async function tpReopenJobsUnpaid(items,reason=''){
-  const paid=tpPaidJobKeys();let n=0;
-  try{await ensureAccountingLoaded();}catch(e){}
-  for(const it of items||[]){
-    let prev=String(it.job_status||'');
-    if(tpPreBill(prev)&&tpHasBillDoc(it.job_id))prev='รอจ่ายช่าง'; // วางบิลไปแล้วหลังจ่าย → กลับมารอจ่ายช่าง ไม่ใช่รอวางบิล
-    if(!prev||TP_CLOSED_ST.has(prev)||paid.has(tpKey(it.job_id)))continue; // ปิดไว้ก่อนจ่ายอยู่แล้ว / ยังอยู่ในเอกสารจ่ายอื่น → ไม่แตะ
-    const j=jobs.find(x=>sameJob(x.id,it.job_id)&&!isDeletedRecord(x));
-    if(!j||j.status!=='ปิดงาน')continue;
-    try{await tpSetJobStatusAll(j,prev,'job_reopen_after_tech_pay_cancel',reason);n++;}catch(e){console.warn('คืนสถานะงานไม่สำเร็จ',j.id,e);}
-  }
-  if(n){try{renderJobs();renderAdmin();renderReports();renderDash();}catch(e){}broadcastDataChanged('jobs');}
-  return n;
-}
-// ===== จ่ายช่างแล้ว แต่ยังไม่วางบิลลูกค้า (2026-12-17) =====
-// จ่ายช่าง → ปิดงานเฉพาะงานที่วางบิลแล้ว ; ยังไม่วางบิล = คงสถานะเดิม + ขึ้น "(จ่ายช่างแล้ว รอวางบิล)" → ออกใบแจ้งหนี้/ใบเสร็จเมื่อไร ระบบปิดงานให้เอง
-// ไม่เก็บธงในงาน: คำนวณจากเอกสารจ่ายช่าง + เอกสารขาย (ยกเลิกจ่าย/ยกเลิกบิลแล้วป้ายเปลี่ยนตามเอง)
-function tpPreBill(st){st=String(st||'').trim();return BILLING_FROM.has(st)||/^(รอ|พร้อม)วางบิล/.test(st)||/ใบกำกับ/.test(st);}
-let tpPaidMemo={src:null,pay:null,map:new Map()},tpBillMemo={src:null,n:-1,set:new Set()};
-function tpPaidMapMemo(){if(tpPaidMemo.src!==techPay.items||tpPaidMemo.pay!==techPay.payouts)tpPaidMemo={src:techPay.items,pay:techPay.payouts,map:tpPaidMap()};return tpPaidMemo.map;}
-function tpHasBillDoc(id){ // ใบแจ้งหนี้ / ใบเสร็จ หรือใบกำกับที่รับเงินแล้ว
-  const L=salesInvoices||[];
-  if(tpBillMemo.src!==L||tpBillMemo.n!==L.length){const set=new Set();L.forEach(d=>{if(d.status&&d.status!=='active')return;const t=d.doc_type||'tax_invoice';if(t==='invoice'||t==='receipt'||(t==='tax_invoice'&&d.payment_status==='paid'))salesInvoiceJobs(d).forEach(p=>set.add(normalizePR(p)));});tpBillMemo={src:L,n:L.length,set};}
-  return tpBillMemo.set.has(normalizePR(id));
-}
-function tpWaitBill(j){return !!j&&tpPreBill(j.status)&&tpCloseable(j.status)&&!tpHasBillDoc(j.id)&&!clrPreBilled(j)&&!clrIsDone('unbilled',String(j.id));} // ยังไม่วางบิล (งานที่ติ๊กเคลียร์ว่าวางบิลนอกระบบแล้ว / เสร็จก่อนวันตัดยอด = ถือว่าวางแล้ว)
-function paidWaitBill(item){ // งาน หรืองาน Admin ที่ผูก PR
-  if(!item)return false;
-  const id=item.jobId!==undefined?item.jobId:item.id;if(!id||!tpPaidMapMemo().has(tpKey(id)))return false;
-  return tpWaitBill(item.jobId!==undefined?liveJobs().find(x=>sameJob(x.id,id)):item);
-}
-function waitBillNote(item){return paidWaitBill(item)?'<div class="wb-note" title="จ่ายเงินช่างแล้ว ยังไม่วางบิลลูกค้า — ออกใบแจ้งหนี้แล้วระบบปิดงานให้เอง">(จ่ายช่างแล้ว รอวางบิล)</div>':'';}
-// วางบิลแล้ว → งานที่จ่ายช่างไปก่อนหน้า = จบ ปิดงานเลย · คืนรายการ PR ที่ปิดแล้ว
-async function tpCloseAfterBilling(prs,reason){
-  if(!(prs||[]).length)return [];
-  await ensureTechPayLoaded(true);if(!techPay.loaded)return [];
-  const paid=tpPaidMap(),done=[];
-  for(const pr of prs){
-    const j=jobs.find(x=>sameJob(x.id,pr)&&!isDeletedRecord(x));
-    if(!j||!paid.has(tpKey(j.id))||!tpCloseable(j.status))continue;
-    try{await tpSetJobStatusAll(j,'ปิดงาน','job_close_after_billing',`${reason} · จ่ายช่างแล้ว ${paid.get(tpKey(j.id)).doc_no||''}`);done.push(pr);}catch(e){console.warn('ปิดงานหลังวางบิลไม่สำเร็จ',j.id,e);}
-  }
-  if(done.length){try{renderJobs();renderAdmin();renderReports();renderDash();}catch(e){}broadcastDataChanged('jobs');}
-  return done;
-}
-// งานที่จ่ายช่างแล้ว + วางบิลแล้ว แต่สถานะยังไม่ "ปิดงาน" (งานที่รอวางบิลอยู่ไม่นับ)
-function tpPaidNotClosed(){const paid=tpPaidMap();return liveJobs().filter(j=>paid.has(tpKey(j.id))&&tpCloseable(j.status)&&!tpWaitBill(j)).map(j=>({j,p:paid.get(tpKey(j.id))}));}
 // ===== 🧹 เคลียร์ยอด (2026-11-24) =====
 // อ่านอย่างเดียว: นับสิ่งที่ค้างของแต่ละเดือน แล้วพาไปแก้ในหน้าที่มีอยู่แล้ว (ไม่มีปุ่มแก้เงินซ้ำกับหน้าอื่น)
 // เดือนของงาน = วันเสร็จงาน (tpDoneDate) · เดือนของเอกสาร = วันที่บนเอกสาร · ก่อนวันตัดยอด = ยอดยกมา (ไม่นับ)
@@ -13063,8 +13191,8 @@ async function clrMark(kind,ids,done){
 // ----- ติ๊กแล้วเลือก "ปิดงานด้วย" ได้ (2026-11-25) — เฉพาะข้อที่เป็นงาน · ไม่เพิ่มสถานะใหม่ ใช้ "ปิดงาน" ที่มีอยู่ -----
 // ติ๊กไว้ให้: จ่ายช่างแล้วยังไม่ปิด / ไม่มีใบเสนอราคา (เช่น งานประกัน) · ข้ออื่นเลือกเอง (ขาดทุน/ยอดไม่ตรง อาจยังรอเก็บเงิน)
 // ปิดงานใช้ setJS ทางเดียวกับคิวช่าง → Admin Tracker / PM / LINE ช่าง เปลี่ยนตาม · "เอากลับ" แค่ยกเลิกซ่อน ไม่เปิดงานคืน
-const CLR_JOB_KINDS=new Set(['unbilled','legacy','stale','nodoc','neg']);
-const CLR_CLOSE_DEF={stale:'close',nodoc:'claim'}; // ค่าเริ่มต้นของตัวเลือกในหน้าต่าง (ข้ออื่น = ไม่เปลี่ยนสถานะ)
+const CLR_JOB_KINDS=new Set(['unbilled','legacy','nodoc','neg']);
+const CLR_CLOSE_DEF={nodoc:'claim'}; // ค่าเริ่มต้นของตัวเลือกในหน้าต่าง (ข้ออื่น = ไม่เปลี่ยนสถานะ)
 const CLR_CLOSE_HINT={unbilled:'ปิดเมื่อวางบิล/เก็บเงินนอกระบบเรียบร้อยแล้ว',legacy:'ยอดไม่ตรงเอกสารไม่เกี่ยวกับสถานะงาน — ปกติไม่ต้องปิด',neg:'งานขาดทุนอาจยังรอเก็บเงิน/จ่ายช่าง — ปิดเฉพาะงานที่จบแล้วจริง',stale:'จ่ายช่างแล้ว ควรปิดงาน',nodoc:'ไม่มีใบเสนอราคาเพราะเป็นงานเคลม/ประกัน → ปิดงานเคลม · ถ้าลืมทำใบเสนอราคา อย่าเพิ่งติ๊ก'};
 let clrTickResolve=null;
 function clrTickDone(ok){const act=document.querySelector('input[name="clr-tick-act"]:checked')?.value||'none';closeM('m-clr-tick');const r=clrTickResolve;clrTickResolve=null;if(r)r(ok?{act}:null);}
@@ -13138,10 +13266,6 @@ function clrCompute(ym,ix){
   rows.push({g:2,k:'legacy',t:'ยอดเดิมไม่ตรงเอกสาร',s:'งานที่เคยพิมพ์ยอดเอง ต่างจากเอกสาร — เลือก “ใช้ตามเอกสาร” หรือ “คงยอดเดิม”',warn:true,
     n:legacy.length,unit:'งาน',amt:null,go:['ตรวจ / เลือก →',`openFinLegacy()`],
     items:legacy.map(j=>({k:j.id,cols:[j.id,`${j.client||''} · ${j.branch||''}`,j.team||'',''],open:`openFinanceEdit('${clrQ(j.id)}')`})),head:['PR','ลูกค้า · สาขา','ทีม','']});
-  const stale=clrSplit('stale',tpOk?tpPaidNotClosed().filter(x=>clrIn(tpDoneDate(x.j),ym)):[],x=>x.j.id,x=>jL(x.j),hid);
-  rows.push({g:2,k:'stale',t:'จ่ายช่างแล้ว แต่สถานะงานยังไม่ปิด',s:'วางบิลและจ่ายช่างครบแล้ว (งานที่รอวางบิลไม่นับ) · กดปิดได้ที่แถบเหลืองในหน้าจ่ายช่าง',warn:true,
-    n:stale.length,unit:'งาน',amt:null,go:['ไปจ่ายช่าง →',`goTo('tech-pay')`],
-    items:stale.map(x=>({k:x.j.id,cols:[x.j.id,x.j.branch||'',x.p.doc_no||''],open:`openDet('${clrQ(x.j.id)}')`})),head:['PR','สาขา','เอกสารจ่าย']});
   // 3 ต้นทุน & ข้อมูลไม่ครบ
   const invM=new Map((purchaseInvoices||[]).filter(v=>v.status!=='cancelled'&&clrIn(v.invoice_date,ym)).map(v=>[v.id,v]));
   const loose=new Map();
@@ -13170,7 +13294,7 @@ function clrCompute(ym,ix){
   rows.forEach(r=>{r.tick=r.k!=='owe';}); // จ่ายช่าง = ต้องจ่ายจริงในหน้าจ่ายช่าง ไม่มีปุ่มซ่อน
   return {ym,rows,hidden:hid,preBilled:preBilled.length,open:rows.filter(r=>r.n>0).length,total:rows.length,kpi:{inc,cost,gp:inc-cost,n:done.length,cash,unpaid:unpaid.reduce((s,d)=>s+saleDocTotal(d),0)},tax};
 }
-function clrJobSel(id){const j=jobs.find(x=>sameJob(x.id,id)&&!isDeletedRecord(x));return j?finJobStatusSel(j)+waitBillNote(j):'';}
+function clrJobSel(id){const j=jobs.find(x=>sameJob(x.id,id)&&!isDeletedRecord(x));return j?finJobStatusSel(j):'';}
 function clrQ(v){return esc(String(v||'')).replace(/'/g,'&#39;');}
 function clrAgeTxt(d){const day=String(d||'').slice(0,10);if(!day)return '—';const n=clrDays(day);return `${tpThaiDate(day)} ${n>90?`<span class="clr-pill bad">${n} วัน</span>`:n>30?`<span class="clr-pill warn">${n} วัน</span>`:''}`;}
 function clrGoSales(ym){saleMonth=ym||'';saleDate='';saleDateTo='';saleRange='';saleDocType='';saleSearch='';goTo('sales-tax');}
@@ -13234,7 +13358,7 @@ function renderClear(){
   // แบบง่าย (2026-11-24 v2): แสดงเฉพาะเรื่องที่ต้องทำ เรียงตามลำดับ · ตัวเลข/ภาษี/วันตัดยอด พับไว้ล่างสุด
   const TODO={unbilled:['งานเสร็จแล้ว ยังไม่วางบิล','ออกใบแจ้งหนี้ให้ลูกค้า','ไปออกบิล'],unpaid:['วางบิลแล้ว ลูกค้ายังไม่จ่าย','เช็กเงินเข้าบัญชี แล้วเปิดบิลกด “รับเงินแล้ว”','ไปเช็กบิล'],
     notax:['รับเงินแล้ว ยังไม่ออกใบกำกับภาษี','ออกใบกำกับภาษีต่อจากบิลนั้น','ไปออกใบกำกับ'],owe:['ยังไม่ได้จ่ายช่าง','จ่ายช่างทีละทีม (ระบบออกใบสำคัญ + 50 ทวิ ให้)','ไปจ่ายช่าง'],
-    legacy:['ยอดเงินในงานไม่ตรงเอกสาร','เลือกว่าจะใช้ยอดตามเอกสาร หรือคงยอดเดิม','ไปเลือก'],stale:['จ่ายช่างแล้ว แต่งานยังไม่ปิด','กดปิดงานที่แถบเหลืองในหน้าจ่ายช่าง','ไปปิดงาน'],
+    legacy:['ยอดเงินในงานไม่ตรงเอกสาร','เลือกว่าจะใช้ยอดตามเอกสาร หรือคงยอดเดิม','ไปเลือก'],
     loose:['บิลซื้อยังไม่ระบุว่าเป็นของงานไหน','ใส่เลข PR ในรายการบิลซื้อ','ไปบิลซื้อ'],nodoc:['งานยังไม่มีใบเสนอราคา','ทำใบเสนอราคา หรือใส่ยอดเองในหน้าต่างการเงิน','ไปดู'],
     neg:['งานขาดทุน (ต้นทุนมากกว่ารายได้)','เช็กว่าลืมคิดค่าอะไหล่ หรือผูกบิลซื้อผิดงาน','']};
   const todo=C.rows.filter(r=>r.n>0),okRows=C.rows.filter(r=>!r.n);
@@ -13263,21 +13387,8 @@ function renderClear(){
     </details>`;
 }
 let clrMoreOpen=false;
-const CLR_TODO_TITLE={unbilled:'งานเสร็จแล้ว ยังไม่วางบิล',legacy:'ยอดเงินในงานไม่ตรงเอกสาร',stale:'จ่ายช่างแล้ว แต่งานยังไม่ปิด',nodoc:'งานยังไม่มีใบเสนอราคา',neg:'งานขาดทุน'};
-const CLR_OK={unbilled:'วางบิลครบ',unpaid:'รับเงินครบ',notax:'ใบกำกับครบ',owe:'จ่ายช่างครบ',legacy:'ยอดตรงเอกสาร',stale:'งานที่จ่ายแล้วปิดครบ',loose:'บิลซื้อผูกงานครบ',nodoc:'มีใบเสนอราคาครบ',neg:'ไม่มีงานขาดทุน'};
-async function tpCloseBackfill(btn){
-  if(!guardEdit())return;
-  const list=tpPaidNotClosed();if(!list.length){renderTP();return;}
-  const lines=list.slice(0,25).map(({j,p})=>`• ${j.id} ${j.branch||''} — ${j.status} (${p.doc_no||'จ่ายแล้ว'})`);
-  if(list.length>25)lines.push(`… และอีก ${list.length-25} งาน`);
-  if(!confirm(`ปิดงานที่จ่ายช่างแล้ว ${list.length} งาน?\n\n${lines.join('\n')}\n\nสถานะจะเปลี่ยนเป็น "ปิดงาน" ทั้งในคิวช่างและงาน Admin`))return;
-  if(btn){btn.disabled=true;btn.textContent='กำลังปิดงาน...';}
-  const _doc=new Map(list.map(({j,p})=>[tpKey(j.id),p.doc_no||'']));
-  const n=await tpCloseJobsPaid(list.map(x=>x.j.id),id=>`กดปุ่ม "ปิดงานที่จ่ายช่างแล้ว" · ${_doc.get(tpKey(id))||'จ่ายแล้ว'}`);
-  renderTP();
-  setTimeout(()=>alert(`ปิดงานแล้ว ${n} งาน${n<list.length?` (ไม่สำเร็จ ${list.length-n} งาน — ลองกดใหม่)`:''}`),30);
-}
-
+const CLR_TODO_TITLE={unbilled:'งานเสร็จแล้ว ยังไม่วางบิล',legacy:'ยอดเงินในงานไม่ตรงเอกสาร',nodoc:'งานยังไม่มีใบเสนอราคา',neg:'งานขาดทุน'};
+const CLR_OK={unbilled:'วางบิลครบ',unpaid:'รับเงินครบ',notax:'ใบกำกับครบ',owe:'จ่ายช่างครบ',legacy:'ยอดตรงเอกสาร',loose:'บิลซื้อผูกงานครบ',nodoc:'มีใบเสนอราคาครบ',neg:'ไม่มีงานขาดทุน'};
 // ----- เอกสาร -----
 // แหล่งข้อมูลเดียวกันทั้งเอกสารร่าง (ยังไม่บันทึก) และเอกสารที่บันทึกจ่ายแล้ว
 function tpDocData(payoutId,team){
@@ -13338,18 +13449,19 @@ function tpSlipHtml(p){
   if(!u.length)return `<div class="tp-slips tm">ไม่ได้แนบสลิป ${bt}</div>`;
   return `<div class="tp-slips"><span class="tm">สลิป${u.length>1?` ${u.length} ไฟล์`:''}</span>${u.map((x,i)=>`<span class="mf-th" data-u="${esc(p.slip_url)}" onclick="event.stopPropagation();mfView(mfUrls(this.dataset.u),${i})" title="กดดูสลิป">${mfIsPdf(x)?'<b>PDF</b>':`<img src="${esc(x)}" alt="สลิป" onerror="this.replaceWith('สลิป')">`}</span>`).join('')}${bt}</div>`;
 }
-// แนบ/แก้สลิปหลังบันทึกจ่ายแล้ว — แก้เฉพาะ slip_url ไม่แตะยอดหรือเลขเอกสาร
+// แนบ/แก้สลิปหลังออกใบสำคัญ — แก้เฉพาะ slip_url + วันที่โอน ไม่แตะยอดหรือเลขเอกสาร · มีสลิป = จ่ายแล้ว ไม่มี = รอแนบสลิป
 let tpSlipCur={id:'',base:''};
 function tpSlipEdit(id){
   if(!guardEdit())return;const p=(techPay.payouts||[]).find(x=>x.id===id);if(!p)return;
   tpSlipCur={id,base:mfUrls(p.slip_url).join('\n')};
-  document.getElementById('tps2-sum').innerHTML=`<b>${esc(p.doc_no||'')}</b> · ${esc(p.team||'')} · โอน ${tpThaiDate(p.paid_at)} · <b>฿${money(p.net)}</b>`;
-  mfReset('tps2-slip',p.slip_url||'');openM('m-tp-slip');
+  document.getElementById('tps2-sum').innerHTML=`<b>${esc(p.doc_no||'')}</b> · ${esc(p.team||'')} · <b>฿${money(p.net)}</b>`;
+  document.getElementById('tps2-date').value=String(p.paid_at||todayISO()).slice(0,10);mfReset('tps2-slip',p.slip_url||'');openM('m-tp-slip');
 }
 async function tpSlipSave(){
   if(!guardEdit())return;
   const {id,base}=tpSlipCur,p=(techPay.payouts||[]).find(x=>x.id===id),btn=document.getElementById('tps2-save'),st=mfState['tps2-slip'];if(!p||!st||btn.disabled)return;
-  if(!st.files.length&&st.urls.join('\n')===base){closeM('m-tp-slip');return;}
+  const day=document.getElementById('tps2-date').value||String(p.paid_at||'').slice(0,10);
+  if(!st.files.length&&st.urls.join('\n')===base&&day===String(p.paid_at||'').slice(0,10)){closeM('m-tp-slip');return;}
   btn.disabled=true;btn.textContent='กำลังบันทึก...';
   try{
     // อีกเครื่องแก้สลิปใบเดียวกัน หรือยกเลิกใบไปแล้ว → ไม่ทับ
@@ -13358,16 +13470,16 @@ async function tpSlipSave(){
     const cur=mfUrls(now.slip_url).join('\n');
     if(cur!==base){st.urls=mfUrls(cur);tpSlipCur.base=cur;mfRender('tps2-slip');throw new Error('มีคนแก้สลิปใบนี้ไปก่อนหน้า — ดึงสลิปล่าสุดมาให้แล้ว ตรวจแล้วกดบันทึกใหม่');}
     const url=await mfUpload('tps2-slip','TPAY-'+p.period_key,(i,n)=>{btn.textContent=n>1?`กำลังอัปสลิป ${i}/${n}...`:'กำลังอัปสลิป...';});
-    const patch={slip_url:url,updated_at:new Date().toISOString(),updated_by:getActorName()};
+    const patch={slip_url:url,...(day!==String(p.paid_at||'').slice(0,10)?{paid_at:day}:{}),updated_at:new Date().toISOString(),updated_by:getActorName()};
     const r=await fetch(splitUrl('tech_payouts',`?id=eq.${encodeURIComponent(id)}&status=eq.paid&select=id`),{method:'PATCH',headers:sbHeaders({'Prefer':'return=representation'}),body:JSON.stringify(patch)});
     if(!r.ok)throw new Error(await r.text());
     if(!(await r.json()).length)throw new Error('ไม่มีสิทธิ์แก้ หรือใบนี้ถูกยกเลิกไปแล้ว');
-    writeAuditLog('tech_payout_slip','tech_payout',id,{slip_url:base},{slip_url:url},{...p,...patch});
+    writeAuditLog('tech_payout_slip','tech_payout',id,{slip_url:base,paid_at:p.paid_at},{slip_url:url,paid_at:day},{...p,...patch});
     const live=(techPay.payouts||[]).find(x=>x.id===id);if(live)Object.assign(live,patch);
     closeM('m-tp-slip');
     // ค่าที่พิมพ์ค้างในแผงงาน (ยังไม่กดบันทึก) ต้องไม่หายตอนวาดใหม่
     const typed=[...document.querySelectorAll('#tp-dw input[id],#tp-dw textarea[id]')].filter(x=>x.type!=='checkbox'&&!x.disabled&&x.value!==x.defaultValue).map(x=>[x.id,x.value]);
-    renderTP();typed.forEach(([k,v])=>{const x=document.getElementById(k);if(x)x.value=v;});broadcastDataChanged('techpay');
+    renderTP();typed.forEach(([k,v])=>{const x=document.getElementById(k);if(x)x.value=v;});if(document.getElementById('m-detail')?.classList.contains('open')&&accountingLoaded)renderJobAccountingSection(currentDetailJobId);broadcastDataChanged('techpay');
   }catch(e){alert('บันทึกสลิปไม่สำเร็จ: '+e.message);}
   finally{btn.disabled=false;btn.textContent='บันทึกสลิป';}
 }
@@ -13510,7 +13622,7 @@ function tpViewSummary(){
 function tpPrintPeriodSummary(){
   if(!tpPayCo()){alert('เลือกบริษัท (ProFix / PP&MP) ก่อนพิมพ์สรุป');return;}
   const {r,payouts,drafts}=tpViewSummary();
-  const rows=[...payouts.map(p=>({team:p.team,payee:p.payee_name,n:tpItemsOf(p.id).length,gross:+p.gross,wht:+p.wht_amount,adj:+p.adjust_amount,net:+p.net,st:`โอนแล้ว ${tpThaiDate(p.paid_at)}${p.transfer_ref?' · '+p.transfer_ref:''}`,no:p.doc_no})),
+  const rows=[...payouts.map(p=>({team:p.team,payee:p.payee_name,n:tpItemsOf(p.id).length,gross:+p.gross,wht:+p.wht_amount,adj:+p.adjust_amount,net:+p.net,st:tpHasSlip(p)?`โอนแล้ว ${tpThaiDate(p.paid_at)}${p.transfer_ref?' · '+p.transfer_ref:''}`:'รอแนบสลิป',no:p.doc_no})),
     ...drafts.map(d=>({team:d.team,payee:tpPayee(d.team).payee_name||'',n:d.picked.length,gross:d.gross,wht:d.wht,adj:d.adjust,net:d.net,st:'ยังไม่โอน',no:''}))];
   const S=k=>tpRound(rows.reduce((s,x)=>s+x[k],0));
   const co=tpPayerProfile();
@@ -13537,10 +13649,10 @@ function tpExportPeriodXlsx(){
   if(!tpXlsxReady())return;
   const {r,payouts,drafts}=tpViewSummary();
   const sum=[['ทีม','ผู้รับเงิน','เลขผู้เสียภาษี','บัญชี','จำนวนงาน','ค่าแรง','หัก ณ ที่จ่าย','ปรับยอด','โอนสุทธิ','สถานะ','วันที่โอน','อ้างอิง','เลขที่เอกสาร'],
-    ...payouts.map(p=>[p.team,p.payee_name||'',p.payee_tax_id||'',p.payee_bank||'',tpItemsOf(p.id).length,+p.gross,+p.wht_amount,+p.adjust_amount,+p.net,'โอนแล้ว',p.paid_at||'',p.transfer_ref||'',p.doc_no||'']),
+    ...payouts.map(p=>[p.team,p.payee_name||'',p.payee_tax_id||'',p.payee_bank||'',tpItemsOf(p.id).length,+p.gross,+p.wht_amount,+p.adjust_amount,+p.net,tpHasSlip(p)?'โอนแล้ว':'รอแนบสลิป',p.paid_at||'',p.transfer_ref||'',p.doc_no||'']),
     ...drafts.map(d=>{const pe=tpPayee(d.team);return [d.team,pe.payee_name||'',pe.tax_id||'',pe.bank||'',d.picked.length,d.gross,d.wht,d.adjust,d.net,'ยังไม่โอน','','',''];})];
   const det=[['ทีม','PR','สาขา','ประเภทงาน','วันที่เสร็จ','ค่าแรง','สถานะจ่าย','เลขที่เอกสาร'],
-    ...payouts.flatMap(p=>tpItemsOf(p.id).map(it=>[p.team,it.job_id,it.job_branch||'',it.job_type||'',it.job_done_date||'',+it.amount,'โอนแล้ว',p.doc_no||''])),
+    ...payouts.flatMap(p=>tpItemsOf(p.id).map(it=>[p.team,it.job_id,it.job_branch||'',it.job_type||'',it.job_done_date||'',+it.amount,tpHasSlip(p)?'โอนแล้ว':'รอแนบสลิป',p.doc_no||''])),
     ...drafts.flatMap(d=>d.picked.map(j=>[d.team,j.id,j.branch||'',j.type||'',tpDoneDate(j),tpLabor(j),'ยังไม่โอน','']))];
   const wb=XLSX.utils.book_new();
   const ws1=XLSX.utils.aoa_to_sheet(sum);ws1['!cols']=sum[0].map((_,i)=>({wch:i<4?20:13}));
@@ -17558,11 +17670,7 @@ async function initApp(){
       (partsLoaded&&parts.length?refreshPartsSilently():ensurePartsLoaded()).then(()=>{if(document.getElementById('page-settings-suppliers')?.classList.contains('active'))renderParts();}).catch(()=>{});
       scanGhostJobsAuto(); // ชั้น 5: ตรวจงานผีอัตโนมัติหลังโหลดเสร็จ (เตือนเองถ้าเจอ ไม่มีปุ่ม)
       loadTechEvents(true).then(()=>{if(document.getElementById('page-jobs')?.classList.contains('active'))renderJobs();}).catch(()=>{});
-      ensureTechPayLoaded().then(async()=>{ // ป้าย "(จ่ายช่างแล้ว รอวางบิล)" — โหลดเอกสารขายเฉพาะเมื่อมีงานที่ต้องเช็ก
-        if(!techPay.loaded)return;const paid=tpPaidMap();
-        if(!liveJobs().some(j=>paid.has(tpKey(j.id))&&tpPreBill(j.status)))return;
-        await Promise.all([ensureAccountingLoaded(),clrLoadDone()].map(p=>Promise.resolve(p).catch(()=>{})));refreshAfterDataChange();
-      }).catch(()=>{});
+      ensureTechPayLoaded().catch(()=>{}); // ยอดค้างจ่ายช่างในแดชบอร์ด + สถานะจ่ายในรายละเอียดงาน
       loadTechnicians().catch(()=>{}); // badge ช่างรออนุมัติ
     }
     startRemoteRefresh();
@@ -17846,6 +17954,7 @@ var JOB_HIST_ACT={create_job:['สร้างงานในคิวช่า�
   approve_report:['ผ่านรายงาน','#16a34a'],return_report_for_fix:['ตีกลับให้แก้','#dc2626'],approve_parts_repair:['อนุมัติอะไหล่','#d97706'],close_survey_job:['ปิดงานสำรวจ','#334155'],
   job_status_from_sales:['เปลี่ยนสถานะ (หน้าเอกสารขาย / PM)','#64748b'],job_status_after_sales_doc:['เปลี่ยนสถานะหลังออกเอกสารขาย','#64748b',1],
   job_close_after_tech_pay:['ปิดงานหลังจ่ายเงินช่าง','#334155',1],tech_paid_wait_bill:['จ่ายช่างแล้ว รอวางบิล (ยังไม่ปิดงาน)','#d97706',1],job_close_after_billing:['ปิดงาน: วางบิลแล้ว และจ่ายช่างแล้ว','#334155',1],job_reopen_after_tech_pay_cancel:['คืนสถานะเดิม เพราะยกเลิกการจ่ายช่าง','#d97706',1],
+  job_close_from_doc:['ปิดงานจากเอกสารขาย','#334155'],job_reopen_from_doc:['เปิดงานคืนจากเอกสารขาย','#d97706'],
   job_claim_close:['ปิดงานเคลม','#334155'],job_claim_undo:['ยกเลิกปิดงานเคลม','#d97706'],update_job_finance:['แก้ข้อมูลการเงิน','#94a3b8'],edit_finance_note:['แก้โน้ตการเงิน','#94a3b8'],update_job_pay:['เปลี่ยนสถานะเก็บเงิน','#94a3b8'],
   update_job_sales_invoice:['ผูกเอกสารขายกับงาน','#94a3b8'],update_job_branch_from_doc:['เปลี่ยนชื่อสาขาจากเอกสาร','#94a3b8'],match_finance_from_sales:['ดึงยอดเงินจากเอกสารขาย','#94a3b8'],finance_use_docs:['ใช้ยอดเงินตามเอกสาร','#94a3b8'],finance_keep_legacy:['ใช้ยอดเงินเดิม','#94a3b8'],
   sales_pm_pull:['ดึงเครื่องจากงาน PM เข้า BOQ','#94a3b8'],admin_add_report_images:['เพิ่มรูปรายงาน','#94a3b8'],admin_delete_report_image:['ลบรูปรายงาน','#dc2626'],job_photo_slots_toggle:['ตั้งค่ารูปแยกช่อง','#94a3b8'],job_pm_old_form_toggle:['ตั้งค่าฟอร์ม PM','#94a3b8'],
@@ -17892,7 +18001,7 @@ function openDet(id){
       <div class="dw-menu-w"><button class="dw-ib" title="เพิ่มเติม" onclick="dwMenu(event)">⋯</button><div class="dw-menu" id="dw-menu"><button onclick="editJob('${jid}')">✏️ แก้ไขงาน</button><button onclick="renumberJob('${jid}')">🔢 เปลี่ยนเลขงาน</button><button onclick="goFinanceForJob('${jid}')">💰 ไปหน้าการเงิน</button><button onclick="openDocBundle('${jid}')">📑 ดาวน์โหลดชุดเอกสาร</button><button onclick="slotToggleJob('${jid}')">📷 รูปแยกช่อง (ทดสอบ): ${j.photoSlots&&j.photoSlots.on?'ปิด':'เปิด'}</button>${photoUnlMenu(j,jid)}${photoStampMenu(j,jid)}${pmOldFormMenu(j,jid)}${claimMenu(j,jid)}</div></div>
       <button class="dw-ib" title="ปิด (Esc)" onclick="closeM('m-detail')">✕</button></div>
     <div class="dw-title">${esc(j.branch||'-')}</div><div class="tm dw-sub">${esc(j.client||'')}${j.type?' · '+esc(j.type):''}</div>
-    <div class="dw-status">${statusSel}${waitBillNote(j)}${claimPill(j)}${isLevel1(j)?level1Badge(j):''}${techAcceptPill(j)?techAcceptPill(j):''}${reviewedByPill(j)}<span style="flex:1"></span>${dwNext(j)}</div>
+    <div class="dw-status">${statusSel}${claimPill(j)}${isLevel1(j)?level1Badge(j):''}${techAcceptPill(j)?techAcceptPill(j):''}${reviewedByPill(j)}<span style="flex:1"></span>${dwNext(j)}</div>
     <div class="dw-steps">${DW_FLOW.map((f,i)=>`<div class="${i<k?'done':i===k?'cur':''}">${f}</div>`).join('')}</div>
     <div class="dw-tabs">${[['ov','ภาพรวม'],['link','ลิงก์ช่าง / ลูกค้า'],['doc','เอกสาร & การเงิน'],['hist','ประวัติ']].map(([t,l])=>`<button type="button" class="dw-tab" data-t="${t}" onclick="dwTabSet('${t}')">${l}</button>`).join('')}</div></div>
   <div class="dw-pane" data-t="ov">
@@ -17913,7 +18022,9 @@ function openDet(id){
   <div class="dw-pane" data-t="hist"><div id="dw-hist"><div class="tm">กำลังโหลดประวัติ...</div></div></div>`;
   dwTabSet(dwTab||'ov');
   jobHistoryLoad(j.id);
+  const _sec=()=>{if(currentDetailJobId===j.id&&accountingLoaded)renderJobAccountingSection(j.id);};
   ensureAccountingLoaded().then(()=>renderJobAccountingSection(j.id));
+  if(canSeeFinance()&&!techPay.loaded)ensureTechPayLoaded().then(_sec);
   openM('m-detail');pfSheetRefresh();
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('m-detail')?.classList.contains('open')&&!document.querySelector('.modal-overlay.open:not(#m-detail)'))closeM('m-detail');});
@@ -18229,7 +18340,7 @@ function openAdminDetail(id){
       <div class="dw-menu-w"><button class="dw-ib" title="เพิ่มเติม" onclick="dwMenu(event)">⋯</button><div class="dw-menu" id="dw-menu"><button onclick="editAdminTask('${tid}')">✏️ แก้ไขงาน</button><button onclick="openJobFromAdmin('${tid}')">🔧 เปิดคิวช่างจาก PR</button><button onclick="closeM('m-detail');deleteAdminTask('${tid}')" style="color:var(--red)">🗑 ลบงาน</button></div></div>
       <button class="dw-ib" title="ปิด (Esc)" onclick="closeM('m-detail')">✕</button></div>
     <div class="dw-title">${esc(t.detail||t.type||t.id)}</div><div class="tm dw-sub">${esc(taskSiteText(t)||'-')}</div>
-    <div class="dw-status">${statusSel}${waitBillNote(t)}${techUpdatePill(t)}<span style="flex:1"></span>${prim}<button class="btn btn-ghost" onclick="editAdminTask('${tid}')">✏️ แก้ไข</button></div>
+    <div class="dw-status">${statusSel}${techUpdatePill(t)}<span style="flex:1"></span>${prim}<button class="btn btn-ghost" onclick="editAdminTask('${tid}')">✏️ แก้ไข</button></div>
     <div style="height:14px"></div></div>
   <div class="dw-pane on">
     ${(()=>{const lj=liveJobs().find(j=>sameJob(j.id,t.jobId||''));if(lj)return adminNoteBlock(lj,t.id)+finNoteBlock(lj,t.id); // หมายเหตุเดียวกับคิวช่าง + โน้ตการเงิน
