@@ -8327,7 +8327,7 @@ function salesCloseInfo(inv){
 function salesCloseBtn(inv){const c=salesCloseInfo(inv);if(!c)return '';return c.left.length?`<button type="button" class="btn btn-primary btn-sm sl-close" onclick="event.stopPropagation();openSalesClose('${esc(inv.id)}')" title="เปลี่ยนสถานะงานในเอกสารนี้เป็น ปิดงาน">ปิดงาน</button>`:'<span class="tp-pill ok sl-closed">✓ ปิดงานแล้ว</span>';}
 function openSalesClose(id){
   const inv=(salesInvoices||[]).find(x=>x.id===id),c=inv&&salesCloseInfo(inv);if(!c||!c.left.length)return;
-  const late=c.left.filter(j=>!isJobAfterSubmit(j.status)).length,meta=SALES_DOC_META[inv.doc_type||'tax_invoice'];
+  const late=c.left.filter(j=>!isJobAfterSubmit(j.status)&&!tpWorkDone(j)).length,meta=SALES_DOC_META[inv.doc_type||'tax_invoice'];
   document.getElementById('m-sales-close')?.remove();
   document.body.insertAdjacentHTML('beforeend',`<div class="modal-overlay open" id="m-sales-close" style="z-index:1200"><div class="modal" style="max-width:480px"><div class="modal-header"><div><div class="modal-title">ปิดงาน ${c.left.length} งาน?</div><div class="tm" style="font-size:12px;margin-top:2px">${esc(meta.title)} ${esc(inv.doc_no||inv.sales_invoice_no||'')}</div></div><button class="close-btn" onclick="document.getElementById('m-sales-close').remove()">×</button></div>
     <div class="modal-body">${c.left.map(j=>`<div class="sl-cj"><div><b>${esc(j.id)}</b><small>${esc(j.branch||'')}</small></div><span class="pf-chip" style="--c:${pfStatusColor(j.status)}">${esc(j.status||'-')}</span></div>`).join('')}${late?`<div class="tp-note warn" style="margin:12px 0 0">มี ${late} งานที่ช่างยังไม่ส่งงาน</div>`:''}</div>
@@ -12129,6 +12129,14 @@ var techPay={loaded:false,loading:null,missing:false,error:'',payouts:[],items:[
 var tpState={period:'',team:'',excluded:new Set(),adjust:{},adjustNote:{}};
 // สถานะที่ถือว่าช่างทำงานเสร็จแล้ว (จ่ายค่าแรงได้) — งานที่ยังรออนุมัติอะไหล่/รอ PO/ยังไม่ส่งงาน ยังไม่เข้างวด
 const TP_DONE_STATUSES=new Set(['ช่างส่งงานแล้ว','แอดมินตรวจแล้ว','เสร็จงาน','รอออกใบกำกับภาษี','รอทำใบกำกับภาษี','รอวางบิล','รอจ่าย','รอจ่ายช่าง','ปิดงาน','ดำเนินการแล้ว','ปิดงานสำรวจ']);
+// "รอเปิด PO" / "ออกใบเสนอราคาแล้ว" เป็นได้ทั้งก่อนซ่อมและหลังซ่อมเสร็จ → ดูจากการส่งงานจริงของช่าง (ต่อ 86)
+// ส่งแบบขออนุมัติ (needQuote) · ส่งก่อนอนุมัติให้เข้าซ่อม/ก่อนส่งกลับแก้ · เป็นแค่ร่าง = ยังไม่เสร็จ
+const TP_PAPER_ST=new Set(['รอเปิด PO','ออกใบเสนอราคาแล้ว']);
+function tpWorkDone(j){
+  const st=String(j&&j.status||'').trim();if(TP_DONE_STATUSES.has(st))return true;if(!TP_PAPER_ST.has(st))return false;
+  const r=j.technicianReport||{},ts=v=>Date.parse(v||'')||0,sub=ts(j.techSubmittedAt)||ts(r.submittedAt);
+  return !!sub&&!r.needQuote&&!r.isDraft&&sub>Math.max(ts(r.approvedForRepairAt),ts(r.returnedForFixAt));
+}
 const TP_TH_MONTH=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 const tpKey=v=>String(v||'').trim().toUpperCase();
 const tpRound=n=>Math.round((Number(n)||0)*100)/100;
@@ -12185,7 +12193,7 @@ function tpUnpaidJobs(periodKey){
   const r=tpPeriodRange(periodKey),paid=tpPaidJobKeys(),start=String(techPay.settings.start_date||'').slice(0,10);
   return liveJobs().filter(j=>{
     if(!j.team||j.team==='ระบุทีมช่าง'||finOf(j).pt<=0)return false;
-    if(!TP_DONE_STATUSES.has(j.status))return false;
+    if(!tpWorkDone(j))return false;
     const d=tpDoneDate(j);if(!d||d>r.end||(start&&d<start))return false;
     return !paid.has(tpKey(j.id));
   });
@@ -12262,7 +12270,7 @@ function tpPaidMap(){
 }
 function tpPayState(j,paid){
   const po=(paid||tpPaidMap()).get(tpKey(j.id));if(po)return tpHasSlip(po)?'paid':'slip';
-  if(!TP_DONE_STATUSES.has(j.status))return 'open';
+  if(!tpWorkDone(j))return 'open';
   const start=String(techPay.settings.start_date||'').slice(0,10),d=tpDoneDate(j);
   if(start&&d&&d<start)return 'pre';
   if(finOf(j).pt<=0&&isClaimJob(j))return 'claim'; // งานเคลมไม่มีค่าแรง = ไม่ค้างจ่าย
@@ -12388,7 +12396,7 @@ function renderTP(){
     <div class="d2-seg tp-half">${[[0,'ทั้งเดือน'],[1,'1–15'],[2,'16–สิ้นเดือน']].map(([h,l])=>`<button type="button" class="${tpState.half===h?'on':''}" onclick="tpState.half=${h};tpState.sel.clear();renderTP()">${l}</button>`).join('')}</div>
   </div>
   <div class="tp-kpis tp-kpis5">
-    <div class="tp-kpi"><div class="l">งานที่ช่างเข้า · ${esc(lab)}</div><div class="v">${js.length} งาน</div><div class="d">เสร็จแล้ว ${js.filter(j=>TP_DONE_STATUSES.has(j.status)).length} · ยังไม่เสร็จ ${js.filter(j=>!TP_DONE_STATUSES.has(j.status)).length}</div></div>
+    <div class="tp-kpi"><div class="l">งานที่ช่างเข้า · ${esc(lab)}</div><div class="v">${js.length} งาน</div><div class="d">เสร็จแล้ว ${js.filter(tpWorkDone).length} · ยังไม่เสร็จ ${js.filter(j=>!tpWorkDone(j)).length}</div></div>
     <div class="tp-kpi"><div class="l">รายรับ (เก็บลูกค้า)</div><div class="v tg">฿${money(inc)}</div><div class="d">ค่าแรง + อะไหล่ + เดินทาง</div></div>
     <div class="tp-kpi"><div class="l">ต้นทุน (ค่าแรงช่าง + ค่าของ)</div><div class="v tr">฿${money(cost)}</div><div class="d">กำไรขั้นต้น ฿${money(inc-cost)}${inc?` · ${Math.round((inc-cost)/inc*100)}%`:''}</div></div>
     <div class="tp-kpi" style="cursor:pointer" onclick="tpState.f='miss';renderTP()"><div class="l">ยังไม่กรอกค่าแรง</div><div class="v ${miss.length?'tr':''}">${miss.length} งาน</div><div class="d">งานเสร็จแล้ว แต่ค่าแรงช่าง = 0</div></div>
@@ -12466,7 +12474,7 @@ function tpbBillHtml(){
   const row=({j,s,d})=>{const k=tpKey(j.id),I=esc(j.id),pt=finOf(j).pt;return `<tr class="tp-jr${tpState.open===j.id?' sel':''}${tpState.hit===j.id?' tp-hit':''}" data-id="${I}" onclick="tpDrawer(this.dataset.id)"><td onclick="event.stopPropagation()">${unk?`<select class="tp-cosel" data-id="${I}" onchange="tpSetJobCo(this.dataset.id,this.value)" title="เลือกบริษัทที่รับงานนี้"><option value="">บริษัท?</option>${TP_COS.map(([c,l])=>`<option value="${c}">${esc(l)}</option>`).join('')}</select>`:`<input type="checkbox" data-id="${I}" ${pt>0?'':'disabled title="กรอกค่าแรงช่างก่อน (กดที่แถว)"'} ${pt>0&&tpState.sel.has(k)?'checked':''} onchange="tpSelJob(this.dataset.id,this.checked)">`}</td>
     <td style="white-space:nowrap">${tpbShort(d)}</td><td><span class="mono ta fw7">${I}</span><div class="tm" style="font-size:12px">${esc(j.branch||'-')}</div>${tpDocChips(j,s)}</td><td style="font-size:12.5px">${esc(j.type||'-')}</td><td><span class="pf-chip" style="--c:${pfStatusColor(j.status)}">${esc(j.status||'-')}</span></td><td class="mono" style="text-align:right">${pt?money(tpLabor(j)):'<span class="tr fw7">+ กรอก</span>'}${tpOwn(j)?`<div class="tm" style="font-size:11px">+ ค่าของ ${money(tpOwn(j))}</div>`:''}</td></tr>`;};
   const yms=[...new Set(mine.map(x=>x.d.slice(0,7)))],date=tpState.bDate||(tpState.bDate=todayISO()),due=tpbDue(date,tpCredit(team)),same=tpbWaiting().some(x=>x.b.team===team&&x.b.due_date===due);
-  return `<div class="tp-grid"><div class="tp-teams">${cards}</div><div><div class="tp-card"><div class="tp-card-h"><div class="tp-card-t" style="flex:1">${esc(team)} · งานที่ยังไม่วางบิล</div>${nLate?`<button type="button" class="btn btn-ghost btn-sm" onclick="tpState.late=!tpState.late;renderTP()">${tpState.late?'ซ่อน':'แสดง'}งานที่ช่างยังไม่ส่ง (${nLate}${lateAmt?` · ฿${money(lateAmt)}`:''})</button>`:''}</div>
+  return `<div class="tp-grid"><div class="tp-teams">${cards}</div><div><div class="tp-card"><div class="tp-card-h"><div class="tp-card-t" style="flex:1">${esc(team)} · งานที่ยังไม่วางบิล</div>${nLate?`<button type="button" class="btn btn-ghost btn-sm" onclick="tpState.late=!tpState.late;renderTP()">${tpState.late?'ซ่อน':'แสดง'}งานยังไม่เสร็จ (${nLate}${lateAmt?` · ฿${money(lateAmt)}`:''})</button>`:''}</div>
     <div class="table-scroll"><table class="tp-jt"><thead><tr><th style="width:${unk?78:32}px">${unk?'บริษัท':ready.length?`<input type="checkbox" id="tpb-all" title="เลือกทุกงานที่ช่างส่งแล้ว" ${ready.every(x=>tpState.sel.has(tpKey(x.j.id)))?'checked':''} onchange="tpbSelAll(this.checked)">`:''}</th><th>วันที่เข้า</th><th>PR / สาขา</th><th>ประเภท</th><th>สถานะงาน</th><th style="text-align:right">ค่าแรงช่าง</th></tr></thead><tbody>${yms.map(m=>`<tr class="tp-gh"><td colspan="6">งานเดือน ${tpMonthLabel(m,0)}</td></tr>`+mine.filter(x=>x.d.startsWith(m)).map(row).join('')).join('')||'<tr><td colspan="6" class="tm" style="text-align:center;padding:26px">ไม่มีงานที่รอวางบิล</td></tr>'}</tbody></table></div></div>
     ${unk?'<div class="tp-note warn" style="margin-top:10px">เลือกบริษัทในช่องหน้าแถวก่อน แล้วงานจะย้ายไปอยู่ใต้บริษัทนั้นให้รับวางบิลได้</div>':mine.length?`<div class="tp-paybar"><div><div class="tp-pbx">เลือก ${sel.length} งาน${sel.length?` (${tpbMonths(sel.map(x=>x.d))})`:''}</div><b>รวม ฿${money(sel.reduce((s,x)=>s+tpTechTotal(x.j),0))}</b>${sel.some(x=>tpOwn(x.j))?`<div class="tp-pbx">ค่าแรง ${money(sel.reduce((s,x)=>s+tpLabor(x.j),0))} + ค่าของช่างสำรอง ${money(sel.reduce((s,x)=>s+tpOwn(x.j),0))}</div>`:''}</div><div><div class="tp-pbx">วันที่ช่างมาวางบิล</div><input type="date" class="tpb-date" id="tpb-date" value="${date}" onchange="if(this.value){tpState.bDate=this.value;renderTP();}"></div><div style="flex:1;min-width:190px"><div class="tp-pbx">เงินออก</div><b style="font-size:18px" id="tpb-due">${tpbDay(due)} ${tpThaiDate(due)}</b>${same?'<div class="tp-pbx">รวมกับบิลเดิมในรอบนี้ จ่ายใบเดียว</div>':''}</div><button class="btn btn-primary" id="tpb-save" ${sel.length?'':'disabled'} onclick="tpbReceive(this)">รับวางบิล</button></div>`:''}</div></div>`;
 }
@@ -12675,7 +12683,7 @@ function tpChecks(j,s){
   if(f.pt<=0&&!isClaimJob(j))out.push({s:'bad',t:'ยังไม่มีค่าแรงช่าง',d:'กรอกในช่อง ค่าแรงช่าง ด้านล่าง'});
   else if(f.how&&f.how.pt==='ov')out.push({s:'info',t:`ค่าแรงช่างแก้เองไว้ ฿${money(f.pt)}`,d:`ตามเอกสาร ฿${money(f.calc?f.calc.pt:0)} · ถ้าจะใช้ตามเอกสาร ลบตัวเลขที่แก้ในหน้า "ดูที่มาของยอด"`});
   else if(String(f.src&&f.src.pt||'').includes('ราคาทีม')&&ql.length)out.push({s:'info',t:'ค่าแรงใช้ราคาทีม',d:'รายการในใบเสนอราคาไม่มีต้นทุนค่าแรง และไม่ตรงกับราคากลาง'});
-  out.push(TP_DONE_STATUSES.has(j.status)?{s:'ok',t:'ช่างส่งงานแล้ว'}:{s:'warn',t:'งานยังไม่เสร็จ / ช่างยังไม่ส่งงาน'});
+  out.push(tpWorkDone(j)?{s:'ok',t:'ช่างส่งงานแล้ว'}:{s:'warn',t:'งานยังไม่เสร็จ / ช่างยังไม่ส่งงาน'});
   return out;
 }
 function tpNeedReview(j,s){if(!finReady()||j.tpReviewed)return false;s=s||tpPayState(j);if(s!=='ready'&&s!=='miss')return false;return tpChecks(j,s).some(c=>c.s==='warn'||c.s==='bad');}
@@ -12683,7 +12691,7 @@ function tpDocChips(j,s){
   if(!finReady())return '';
   const ql=jobQtList(j),on=ql.filter(x=>x.st==='on').map(x=>x.q),ask=ql.filter(x=>x.st==='ask').length,I=esc(j.id),tc=tpTaxCheck(j,on);
   let h=ql.length?`<button type="button" class="tp-dchip qt" data-id="${I}" onclick="event.stopPropagation();tpQtPreview(this.dataset.id,0)" title="ดูใบเสนอราคา">📄 QT ${ql.length} ใบ</button>`
-    :(TP_DONE_STATUSES.has(j.status)&&!isClaimJob(j)?'<span class="tp-dchip none">✕ ไม่มีใบเสนอราคา</span>':'');
+    :(tpWorkDone(j)&&!isClaimJob(j)?'<span class="tp-dchip none">✕ ไม่มีใบเสนอราคา</span>':'');
   if(ask)h+=`<span class="tp-dchip miss">⚠ นับ ${on.length}/${ql.length} ใบ</span>`;
   if(tc&&tc.s==='warn')h+='<span class="tp-dchip miss">⚠ ใบกำกับไม่ครบ</span>';
   if(j.tpReviewed&&!tpInPay(s))h+=`<span class="tp-dchip rv" title="${esc((j.tpReviewed.by||'')+' · '+tpThaiDate(String(j.tpReviewed.at||'').slice(0,10)))}">✓ ตรวจแล้ว</span>`;
@@ -12856,7 +12864,7 @@ function tpSelDraft(team,keys=tpState.payKeys?tpState.payKeys.keys:tpState.sel,a
 // ----- แผงกรอกค่าแรง/ค่าของของงาน -----
 // ยอดรวมของกลุ่มแยกตามสถานะ (โชว์เมื่อมีมากกว่า 1 แบบ) — ให้เทียบกับแท็บวางบิลได้ว่าส่วนต่างอยู่ที่ไหน
 function tpGrpSplit(g,st){
-  const m=new Map();g.forEach(j=>{const a=tpLabor(j);if(!a)return;const s=st.get(j.id),k=s==='open'?(CLR_SKIP_ST.has(String(j.status||'').trim())?'ยกเลิก':'ช่างยังไม่ส่งงาน'):s==='ready'?(tpBillOf(j)?'วางบิลแล้ว':'ยังไม่วางบิล'):TP_PS[s][0];m.set(k,tpRound((m.get(k)||0)+a));});
+  const m=new Map();g.forEach(j=>{const a=tpLabor(j);if(!a)return;const s=st.get(j.id),k=s==='open'?(CLR_SKIP_ST.has(String(j.status||'').trim())?'ยกเลิก':'งานยังไม่เสร็จ'):s==='ready'?(tpBillOf(j)?'วางบิลแล้ว':'ยังไม่วางบิล'):TP_PS[s][0];m.set(k,tpRound((m.get(k)||0)+a));});
   return m.size>1?`<div class="tm" style="font-size:12px;font-weight:400">${[...m].map(([k,v])=>`${k} ฿${money(v)}`).join(' · ')}</div>`:'';
 }
 function tpEnsureDrawer(){
