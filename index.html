@@ -13255,8 +13255,32 @@ table.it{width:100%;border-collapse:collapse;margin-top:8px}.it th{background:#0
 .box{border:1px solid #9ca3af;border-radius:6px;padding:8px 10px;margin-top:8px}
 .slg{display:grid;gap:6mm;height:238mm;margin-top:6mm}.slg>div{min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;color:#6b7280}.slg img{max-width:100%;max-height:100%;object-fit:contain}
 .slg.n2{grid-template-columns:1fr 1fr}.slg.n4{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+.pgno{position:absolute;right:15mm;bottom:6mm;font-size:11px;color:#6b7280}
 @media print{html,body{background:#fff}.toolbar{display:none}.sheet{margin:0;box-shadow:none}}`;
-function tpDocShell(title,body){return `<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><title>${esc(title)}</title><style>${TP_DOC_CSS}</style></head><body><div class="toolbar"><div>${esc(title)}</div><div><button class="btn-ghost" onclick="window.close()">ปิด</button><button class="btn-print" onclick="window.print()">พิมพ์ / Save PDF</button></div></div>${body}</body></html>`;}
+// ใบที่ยาวเกิน A4 → แบ่งเป็นหลายแผ่น (2026-12-30 · ต่อ 81) · ทุกแผ่นมีหัวกระดาษ+เลขที่+หัวตาราง ระยะขอบเท่าแผ่นแรก · ยอดรวม+ลายเซ็นอยู่ด้วยกันแผ่นสุดท้าย
+// ฟังก์ชันนี้ถูกฝังไปรันในหน้าเอกสาร (tpDocShell) จึงห้ามเรียกตัวแปร/ฟังก์ชันอื่นของ console
+function tpPaginate(){
+  const ruler=document.createElement('div');ruler.style.cssText='position:absolute;visibility:hidden;width:1px;height:297mm';document.body.appendChild(ruler);
+  const A4=ruler.getBoundingClientRect().height,LIM=A4-8,h=x=>x.getBoundingClientRect().height;ruler.remove();
+  document.querySelectorAll('.sheet').forEach(first=>{
+    const t=first.querySelector(':scope>table.it');if(!t||h(first)<=A4+1)return;
+    const head=[...first.children].filter(x=>x.matches('.draft,.hd,.meta')),rows=[...t.tBodies[0].rows],tail=[];
+    for(let n=t.nextElementSibling;n;n=n.nextElementSibling)tail.push(n);
+    [...rows,...tail].forEach(x=>x.remove());first.style.minHeight='0';
+    const pages=[first];let p=first,tb=t.tBodies[0];
+    const next=()=>{p=first.cloneNode(false);head.forEach(x=>p.appendChild(x.cloneNode(true)));const nt=t.cloneNode(false);nt.appendChild(t.tHead.cloneNode(true));tb=nt.appendChild(document.createElement('tbody'));p.appendChild(nt);pages[pages.length-1].after(p);pages.push(p);};
+    rows.forEach(r=>{tb.appendChild(r);if(tb.rows.length>1&&h(p)>LIM){next();tb.appendChild(r);}});
+    tail.forEach(x=>p.appendChild(x));
+    if(h(p)>LIM){
+      // ยอดรวม+ลายเซ็นไม่พอที่ → ยกไปแผ่นใหม่ทั้งชุด พร้อม 2 รายการท้าย
+      const mv=tb.rows.length>2?[...tb.rows].slice(-2):[];tail.forEach(x=>x.remove());next();
+      if(mv.length)mv.forEach(r=>tb.appendChild(r));else tb.parentNode.remove();
+      tail.forEach(x=>{p.appendChild(x);if(h(p)>LIM&&x!==tail[0]){next();tb.parentNode.remove();p.appendChild(x);}});
+    }
+    pages.forEach((x,i)=>{x.style.minHeight='';if(pages.length<2)return;const n=document.createElement('div');n.className='pgno';n.textContent=`หน้า ${i+1} / ${pages.length}`;x.appendChild(n);});
+  });
+}
+function tpDocShell(title,body){return `<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><title>${esc(title)}</title><style>${TP_DOC_CSS}</style></head><body><div class="toolbar"><div>${esc(title)}</div><div><button class="btn-ghost" onclick="window.close()">ปิด</button><button class="btn-print" onclick="window.print()">พิมพ์ / Save PDF</button></div></div>${body}<script>(${tpPaginate})()<\/script></body></html>`;}
 function tpCoHead(co){return `<div class="co"><b>${esc(co.name||co.displayName||'')}</b> <span style="color:#6b7280">(${esc(co.branch||'สำนักงานใหญ่')})</span><div>${esc(co.address||'')}</div><div>เลขประจำตัวผู้เสียภาษี ${esc(co.taxId||'-')}${co.phone?' · โทร '+esc(co.phone):''}</div></div>`;}
 // ===== สลิปโอนเงินจ่ายช่าง (2026-12-25 · ต่อ 76) — รูปย่อกดดูได้ + ต่อท้ายใบสำคัญรับเงิน =====
 function tpSlipHtml(p){
@@ -15747,11 +15771,12 @@ function slotShort(l){return String(l||'').replace(/^รูปถ่าย|^ร�
 function slotJobModel(j){
   const r=j&&j.technicianReport||{},S=r.slots;if(!S||!Array.isArray(S.units)||typeof SLOT_TPL==='undefined')return null;
   const by=new Map();reportImages(j).forEach(im=>{if(im&&im.slot&&im.url){if(!by.has(im.slot))by.set(im.slot,[]);by.get(im.slot).push(im);}});
+  // งานที่ช่างส่งแบบ "ขออนุมัติ" (needQuote): ปกติโชว์แค่ช่วงก่อน แต่ถ้าช่างแนบรูประหว่าง/หลังมาแล้วต้องโชว์ช่วงนั้นด้วย (2026-12-26)
   const na=S.na||{},units=S.units,quote=!!r.needQuote;let miss=0,total=0;
   const cell=(id,s)=>{const c={id,label:s.l,opt:!!s.opt,ims:by.get(id)||[],na:na[id]||''};if(!c.opt){total++;if(!c.ims.length&&!c.na)miss++;}return c;};
   const siteKeys=[...new Set(units.flatMap(u=>slotTplOf(u).site||[]))];if(!siteKeys.length&&!units.length)siteKeys.push('front');
   const out=siteKeys.length?[{key:'site',title:'🏪 รูปสาขา',phases:[{l:'ถ่ายครั้งเดียว ใช้ทุกเครื่อง',cells:['front','back'].filter(k=>siteKeys.includes(k)).map(k=>cell('site.'+k,SLOT_SITE[k]))}]}]:[];
-  units.forEach(u=>{const t=slotTplOf(u);out.push({key:u.id,title:`${t.ic} ${slotUnitName(units,u)} · ${t.l}${u.loc?' · '+u.loc:''}`,unit:u,phases:t.phases.filter(p=>!quote||p.cat==='before'||p.k==='r').map(p=>({l:p.l,k:p.k,cells:p.slots.map(s=>cell(`${u.id}.${p.k}.${s.k}`,s))}))});});
+  units.forEach(u=>{const t=slotTplOf(u);out.push({key:u.id,title:`${t.ic} ${slotUnitName(units,u)} · ${t.l}${u.loc?' · '+u.loc:''}`,unit:u,phases:t.phases.filter(p=>!quote||p.cat==='before'||p.k==='r'||p.slots.some(s=>by.has(`${u.id}.${p.k}.${s.k}`))).map(p=>({l:p.l,k:p.k,cells:p.slots.map(s=>cell(`${u.id}.${p.k}.${s.k}`,s))}))});});
   return {sections:out,miss,total,units};
 }
 function rptSlotHtml(j){
